@@ -26,7 +26,7 @@ Rules (agreed in the export-design review):
     ignore_conf <= conf < its class threshold is painted gray (ignore region; kept labels are never painted over).
     ignore_conf defaults to --base-ignore-conf. No human corrections are applied to train (no group/unsure gray
     boxes). Validation keeps the CVAT labels, so the fair-camera evaluation is unchanged. Camera masks still apply
-    unless --no-masks.
+    unless --no-masks; --no-val-masks masks the train cameras only.
   * No resampling here; per-class box counts are written to export_record.json.
 
 Output: dataset/detection/exports/<version>/{images,labels}/{train,val}/, data.yaml,
@@ -257,6 +257,10 @@ def load_masks(mask_dir: Path) -> Dict[str, dict]:
     return {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted(mask_dir.glob("*.json"))}
 
 
+def select_masks(masks: Dict[str, dict], val_cameras: Sequence[str], val_masks: bool) -> Dict[str, dict]:
+    return dict(masks) if val_masks else {camera: mask for camera, mask in masks.items() if camera not in val_cameras}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", required=True, help="export folder name under dataset/detection/exports/")
@@ -287,6 +291,8 @@ def main() -> None:
     parser.add_argument("--base-ignore-conf", type=float, default=0.1,
                         help="with --base-labels: lowest confidence painted gray when the json has no ignore_conf")
     parser.add_argument("--no-masks", action="store_true")
+    parser.add_argument("--no-val-masks", action="store_true",
+                        help="mask only the train cameras; validation frames stay unmasked (same val split as an unmasked export)")
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
 
@@ -306,7 +312,7 @@ def main() -> None:
     group_boxes: Dict[int, List[Box]] = {}
     if args.restore_group_deleted:
         group_boxes = group_boxes_by_frame(json.loads(args.restore_group_deleted.read_text(encoding="utf-8")), args.box_issues)
-    masks = {} if args.no_masks else load_masks(MASK_DIR)
+    masks = {} if args.no_masks else select_masks(load_masks(MASK_DIR), args.val, val_masks=not args.no_val_masks)
     if args.base_labels and (args.pseudo_labels or args.tiny_person_pseudo):
         sys.exit("--base-labels replaces the train labels; it cannot be combined with --pseudo-labels/--tiny-person-pseudo")
     base_thresholds: Dict[int, float] = {}
@@ -472,7 +478,7 @@ def main() -> None:
         "group_deleted_snapshot": str(args.restore_group_deleted) if args.restore_group_deleted else None,
         "boxes_per_class": {split: dict(counts[split]) for split in counts},
         "boxes_dropped_by_mask": dict(dropped_by_mask), "mask_drop_ratio": args.mask_drop_ratio,
-        "masked_cameras": sorted(canvases), "val": list(args.val),
+        "masked_cameras": sorted(canvases), "val_masks": not (args.no_masks or args.no_val_masks), "val": list(args.val),
         "mined_person_frames": mined_record or None,
         "person_repeat": args.person_repeat,
         "tiny_person_pseudo": ({"boxes_added": tiny_added, "conf": args.tiny_person_conf,

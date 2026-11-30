@@ -119,3 +119,10 @@ def test_tiny_person_pseudo_boxes_keep_only_small_unoccupied_persons() -> None:
 
 def test_person_repeat_list_repeats_only_person_frames() -> None:
     assert export.repeated_train_list(["a", "b", "c"], [True, False, True], 3) == ["a", "a", "a", "b", "c", "c", "c"]
+
+
+def test_select_masks_can_leave_validation_cameras_unmasked() -> None:
+    masks = {"C000011": {"polygons": []}, "C000012": {"polygons": []}, "C000056": {"polygons": []}}
+    assert set(export.select_masks(masks, val_cameras=["C000012", "C000056"], val_masks=True)) == set(masks)
+    assert set(export.select_masks(masks, val_cameras=["C000012", "C000056"], val_masks=False)) == {"C000011"}
+    assert set(masks) == {"C000011", "C000012", "C000056"}
