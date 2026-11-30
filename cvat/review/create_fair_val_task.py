@@ -2,8 +2,10 @@
 """Create the fair_val CVAT task and load the base-model prefill as rectangle shapes (finetune-plan.md section 3.6).
 
 Input: dataset/detection/fair_val/{images/, prefill.json} from scripts/detection_data/build_fair_val.py.
-Labels are the 6 project classes; each has a checkbox attribute low_conf (true for prefill boxes below the
-build_fair_val --low-conf threshold, so they can be filtered in the CVAT UI). Writes the task id to
+Labels are the 6 project classes; each has two checkbox attributes for filtering in the CVAT UI: low_conf (prefill
+box below the build_fair_val --low-conf threshold) and overlap (the box survived the cross-class overlap filter, so
+check its label; the dropped box is listed under removed_overlaps in prefill.json). Prefills written before the
+filter existed have no overlap key and load as overlap=false. Writes the task id to
 dataset/detection/fair_val/cvat_task.json.
 
 Run with the CVAT SDK venv (no cv2 / safetrajai needed):
@@ -26,6 +28,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ENV_PATH = PROJECT_ROOT / ".env"
 FAIR_VAL = PROJECT_ROOT / "dataset" / "detection" / "fair_val"
 LABELS = ["person", "car", "scooter", "small_truck", "bus", "truck"]  # utils/modules/safetrajai/classes.py order
+FLAGS = ("low_conf", "overlap")  # checkbox attributes, filled from the prefill box keys of the same name
 
 
 def _setting(name: str) -> str:
@@ -55,8 +58,9 @@ def main() -> None:
                      credentials=(_setting("CVAT_USERNAME"), _setting("CVAT_PASSWORD"))) as client:
         spec = models.TaskWriteRequest(name=args.name, labels=[
             models.PatchedLabelRequest(name=name, type="rectangle", attributes=[
-                models.AttributeRequest(name="low_conf", mutable=False, input_type="checkbox",
-                                        default_value="false", values=["false"])])
+                models.AttributeRequest(name=flag, mutable=False, input_type="checkbox",
+                                        default_value="false", values=["false"])
+                for flag in FLAGS])
             for name in LABELS])
         task = client.tasks.create_from_data(spec=spec, resources=[str(FAIR_VAL / "images" / f["image"]) for f in frames],
                                              data_params={"image_quality": 95, "sorting_method": "predefined"})
@@ -66,10 +70,12 @@ def main() -> None:
         for frame in frames:
             for box in frame["boxes"]:
                 label = labels[box["label"]]
-                attr = label.attributes[0]
+                spec_ids = {attr.name: attr.id for attr in label.attributes}
                 shapes.append(models.LabeledShapeRequest(
                     type="rectangle", frame=frame_index[frame["image"]], label_id=label.id, points=box["xyxy"],
-                    attributes=[models.AttributeValRequest(spec_id=attr.id, value=str(box["low_conf"]).lower())]))
+                    attributes=[models.AttributeValRequest(spec_id=spec_ids[flag],
+                                                           value=str(bool(box.get(flag, False))).lower())
+                                for flag in FLAGS]))
         task.update_annotations(models.PatchedLabeledDataRequest(shapes=shapes))
         record.write_text(json.dumps({"task_id": task.id, "name": args.name, "frames": len(frames),
                                       "prefill_shapes": len(shapes)}, indent=1), encoding="utf-8")

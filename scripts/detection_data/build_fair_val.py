@@ -9,6 +9,10 @@ The prefill is the base model (models/yolo/yolo11x_base.pt, imgsz 640) at conf >
 flagged so the reviewer can find them; every box is reviewed by hand and a separate missed-object pass follows. The
 prefill biases the GT slightly toward the base model; reports must say so.
 
+Cross-class duplicates (two labels on one object, IoU >= --overlap-iou) are filtered before upload: the higher-conf box
+stays and is flagged `overlap`, the other is recorded per frame under `removed_overlaps` in prefill.json
+(safetrajai.detection.prefill.suppress_cross_class_overlaps).
+
 Output: dataset/detection/fair_val/{images/<stem>.jpg, manifest.csv, prefill.json}
 
     python scripts/detection_data/build_fair_val.py --per-camera 50
@@ -23,6 +27,7 @@ import shutil
 import numpy as np
 
 from safetrajai.classes import CLASS_NAMES
+from safetrajai.detection.prefill import DEFAULT_OVERLAP_IOU, suppress_cross_class_overlaps
 from safetrajai.paths import PROJECT_ROOT
 
 DETECTION_ROOT = PROJECT_ROOT / "dataset" / "detection"
@@ -41,6 +46,8 @@ def main() -> None:
     parser.add_argument("--per-camera", type=int, default=50)
     parser.add_argument("--conf", type=float, default=0.1, help="lowest base-model confidence kept in the prefill")
     parser.add_argument("--low-conf", type=float, default=0.3, help="prefill boxes below this are flagged low_conf")
+    parser.add_argument("--overlap-iou", type=float, default=DEFAULT_OVERLAP_IOU,
+                        help="cross-class pairs at or above this IoU keep only the higher-conf box")
     args = parser.parse_args()
     if OUT.exists():
         raise SystemExit(f"{OUT} exists; fair_val is built once (move it aside first)")
@@ -68,7 +75,9 @@ def main() -> None:
         boxes = [{"label": CLASS_NAMES[int(c)], "conf": round(float(s), 4), "xyxy": [round(v, 2) for v in b],
                   "low_conf": float(s) < args.low_conf}
                  for c, s, b in zip(result.boxes.cls.tolist(), result.boxes.conf.tolist(), result.boxes.xyxy.tolist())]
-        prefill.append({"image": f"{stem}.jpg", "width": width, "height": height, "boxes": boxes})
+        kept, removed = suppress_cross_class_overlaps(boxes, iou_thresh=args.overlap_iou)
+        prefill.append({"image": f"{stem}.jpg", "width": width, "height": height, "boxes": kept,
+                        "removed_overlaps": removed})
     with (OUT / "manifest.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(["image", "camera", "seq", "frame_idx", "source_image"])
@@ -76,10 +85,12 @@ def main() -> None:
             writer.writerow([f"{stem_of(row)}.jpg", row["camera"], row["seq"], row["frame_idx"], row["image_path"]])
     (OUT / "prefill.json").write_text(json.dumps({
         "weights": str(WEIGHTS.relative_to(PROJECT_ROOT)), "imgsz": 640, "conf": args.conf, "low_conf": args.low_conf,
-        "frames": prefill}, indent=1, ensure_ascii=False), encoding="utf-8")
+        "overlap_iou": args.overlap_iou, "frames": prefill}, indent=1, ensure_ascii=False), encoding="utf-8")
     n_boxes = sum(len(f["boxes"]) for f in prefill)
     n_low = sum(b["low_conf"] for f in prefill for b in f["boxes"])
-    print(f"{len(prefill)} frames, {n_boxes} prefill boxes ({n_low} low_conf) -> {OUT}")
+    n_removed = sum(len(f["removed_overlaps"]) for f in prefill)
+    print(f"{len(prefill)} frames, {n_boxes} prefill boxes ({n_low} low_conf), "
+          f"{n_removed} cross-class overlaps removed -> {OUT}")
 
 
 if __name__ == "__main__":
