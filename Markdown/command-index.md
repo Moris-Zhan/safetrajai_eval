@@ -98,6 +98,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `scripts/detection_data/count_detection_errors.py` | 在 val split 上以固定信心門檻逐鏡頭、逐類別計算誤報與漏框；`--dump-fp` 輸出誤報清單給 `serve_fp_review.py` |
 | `scripts/detection_data/compare_label_style.py` | `style`：訓練標籤與 cctv_all8 GT 的風格距離關卡；`thresholds`：偽標籤門檻檢查 |
 | `scripts/detection_data/build_fair_val.py` | 從 C000012、C000056 驗證序列平均抽幀，產生基準模型底稿 `dataset/detection/fair_val/prefill.json`，建一次 |
+| `scripts/detection_data/build_train_pilot.py` | 訓練標籤人工修正試點：從 7 支訓練鏡頭挑主動 75＋隨機 75 幀，產生基準模型底稿（`low_conf`／`overlap`／`check_class` 旗標）到 `dataset/detection/train_pilot/`，建一次 |
 
 ### 與 CVAT 往來（需要 `cvat_sdk`）
 
@@ -109,6 +110,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `cvat/review/apply_corrections.py` | 把 `corrections.csv`（欄位 `track_id,action,new_label,reason`；`delete` 或 `relabel`）套用回 CVAT。套用前一定先備份目前標註，套用後重新抓一次驗證 |
 | `cvat/review/create_fair_val_task.py` | 建立 fair_val task、上傳影像並匯入底稿（矩形 shape，每類別有 `low_conf` 屬性），task id 寫入 `fair_val/cvat_task.json` |
 | `cvat/review/export_fair_val.py` | 把 fair_val task 目前的框匯出成 YOLO 標籤、`annotations_<UTC>.json` 快照與 `data.yaml`；可重複執行 |
+| `cvat/review/create_train_pilot_task.py` | 建立訓練標籤修正試點 task：job 1 是主動部分、job 2 是隨機部分，底稿帶 `low_conf`／`overlap`／`check_class` 屬性，task id 與 job 對照寫入 `train_pilot/cvat_task.json` |
 
 ### 覆核輔助（`track_eval` 環境）
 

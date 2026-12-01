@@ -24,8 +24,8 @@ CONFIG_PATHS = sorted(p for d in CONFIG_DIRS for p in (REPO_ROOT / "config" / d)
 # it runs inside its own nuclio Docker container with its own sys.path/runtime, not in
 # this project's Python env, so importing it in-process (as a project CLI script) fails
 # on its local `from model_handler import ...` and isn't a meaningful check anyway.
-# cvat/review/fetch_task_annotations.py, apply_corrections.py, create_fair_val_task.py and
-# export_fair_val.py need
+# cvat/review/fetch_task_annotations.py, apply_corrections.py, create_fair_val_task.py,
+# create_train_pilot_task.py and export_fair_val.py need
 # `cvat_sdk`, which only exists in cvat/deploy/cvat_client_venv (not the project's
 # track_eval env), by design (see each script's docstring); the other scripts in that
 # folder only need cv2/safetrajai/timm/sklearn and stay in the sweep.
@@ -34,6 +34,7 @@ EXCLUDED_SCRIPTS = {
     REPO_ROOT / "cvat" / "review" / "apply_corrections.py",
     REPO_ROOT / "cvat" / "review" / "create_fair_val_task.py",
     REPO_ROOT / "cvat" / "review" / "export_fair_val.py",
+    REPO_ROOT / "cvat" / "review" / "create_train_pilot_task.py",
 }
 # cvat/ (CVAT tooling: review/, nuclio/) sits outside scripts/; its review scripts are swept too.
 # cvat/deploy/ is the gitignored upstream CVAT checkout and SDK venv, never project code.
