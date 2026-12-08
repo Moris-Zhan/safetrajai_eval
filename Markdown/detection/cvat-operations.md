@@ -84,6 +84,12 @@ cd ../../.. && bash cvat/nuclio/deploy.sh > runs/cvat_nuclio/deploy_<日期>.log
 #   docker exec -w /home/django cvat_server python3 manage.py createsuperuser --noinput（不要把值印出來）
 ```
 
+**2026-12-04 23:41 第二次遺失**：環境重啟後 Docker 又是全空，task 1（fair_val）與 task 2（訓練試點，job 2 已修正完、含 123 個 ignore）都消失；fair_val 有本地快照，試點 job 2 沒有匯出，只能重標。內嵌 Docker 看不到 `/mnt/moris`（2026-12-08 用 `-v /:/host:ro` 的容器確認），所以 compose 的 volume 改綁 `/mnt/moris` 也沒用，要等 pod 設定把 `/mnt/moris` 掛進 Docker sidecar。在那之前：
+
+- **每次標註存檔後都跑** `cvat/deploy/cvat_client_venv/bin/python cvat/review/backup_cvat_task.py`，備份寫到 `dataset/detection/cvat_backups/task<id>_<UTC>.zip`（掛載磁碟）。
+- 還原：CVAT 首頁 Tasks →「+」→ Create from backup，選最新的 zip。
+- 2026-12-08 重新部署：nuclio 函式沒有重建（試點用底稿，不需要自動標註）；試點任務重建成 task 1（job 1 主動、job 2 隨機）。
+
 traefik 只接受 `Host: localhost`（`CVAT_HOST` 預設），用 pod 名稱連會 404；瀏覽器要經由 `http://localhost:8080`。
 
 fair_val（`Markdown/detection/finetune-plan.md` 第 3.6 節）的腳本：

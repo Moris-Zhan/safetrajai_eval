@@ -5,7 +5,8 @@ Input: dataset/detection/train_pilot/{images/, prefill.json} from scripts/detect
 The frames are uploaded active part first, then random, with segment size = active part size, so job 1 is the active
 part and job 2 the random part; their correction rates and working times are measured separately.
 Each of the 6 labels carries three checkbox attributes for filtering: low_conf (E0 painted these gray), overlap
-(cross-class filter survivor) and check_class (large vehicle: midsize buses are bus). Writes the task id to
+(cross-class filter survivor) and check_class (large vehicle: midsize buses are bus). A 7th label, ignore, marks
+unidentifiable objects (painted gray at export). Writes the task id to
 dataset/detection/train_pilot/cvat_task.json.
 
     cvat/deploy/cvat_client_venv/bin/python cvat/review/create_train_pilot_task.py
@@ -26,6 +27,7 @@ from create_fair_val_task import LABELS, PROJECT_ROOT, _setting
 
 PILOT = PROJECT_ROOT / "dataset" / "detection" / "train_pilot"
 FLAGS = ("low_conf", "overlap", "check_class")
+IGNORE_LABEL = "ignore"  # training tasks only (labeling-guide.md section 2); never in evaluation GT tasks
 
 
 def main() -> None:
@@ -49,7 +51,7 @@ def main() -> None:
                 models.AttributeRequest(name=flag, mutable=False, input_type="checkbox",
                                         default_value="false", values=["false"])
                 for flag in FLAGS])
-            for name in LABELS])
+            for name in LABELS] + [models.PatchedLabelRequest(name=IGNORE_LABEL, type="rectangle", color="#808080")])
         task = client.tasks.create_from_data(spec=spec, resources=[str(PILOT / "images" / f["image"]) for f in frames],
                                              data_params={"image_quality": 95, "sorting_method": "predefined"})
         labels = {label.name: label for label in task.get_labels()}

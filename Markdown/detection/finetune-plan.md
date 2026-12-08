@@ -236,6 +236,7 @@ Ultralytics val，數字是 mAP50-95：
   - `check_class`：bus／truck／small_truck，或佔畫面 ≥ 1.5% 的 car。
   - 主動部分 1,995 框（low_conf 681、check_class 552）；隨機部分 1,535 框（low_conf 312、check_class 213）。
 - CVAT task 2（`cvat/review/create_train_pilot_task.py`）：job 2 是主動部分（第 0～74 幀），job 3 是隨機部分（第 75～149 幀）。
+- 2026-12-08 重建：原 task 2 在 12-04 環境重啟時遺失（job 2 的修正沒有匯出），依同一份 `prefill.json` 重建成 **task 1**：job 1 是主動部分、job 2 是隨機部分，帶 `ignore` 標籤。舊紀錄移到 `train_pilot/temp/`。主動部分要重標，工時標註為第二次標。之後每次存檔都用 `cvat/review/backup_cvat_task.py` 備份。
 - 工時：這套 CVAT 沒有記錄 analytics 事件，所以每個 job 由使用者自己記開始、結束時間。
 - `ignore` 標籤（2026-12-02 提問決定，job 2 標完後加入）：
   - 定義：放大後仍看不出是不是道路使用者，或無法決定 6 類中的哪一類，就標 `ignore`；認得出類別的模糊物體照常標（`labeling-guide.md` 第 2 節）。
