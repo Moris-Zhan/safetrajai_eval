@@ -86,7 +86,11 @@ cd ../../.. && bash cvat/nuclio/deploy.sh > runs/cvat_nuclio/deploy_<日期>.log
 
 **2026-12-04 23:41 第二次遺失**：環境重啟後 Docker 又是全空，task 1（fair_val）與 task 2（訓練試點，job 2 已修正完、含 123 個 ignore）都消失；fair_val 有本地快照，試點 job 2 沒有匯出，只能重標。內嵌 Docker 看不到 `/mnt/moris`（2026-12-08 用 `-v /:/host:ro` 的容器確認），所以 compose 的 volume 改綁 `/mnt/moris` 也沒用，要等 pod 設定把 `/mnt/moris` 掛進 Docker sidecar。在那之前：
 
-- **每次標註存檔後都跑** `cvat/deploy/cvat_client_venv/bin/python cvat/review/backup_cvat_task.py`，備份寫到 `dataset/detection/cvat_backups/task<id>_<UTC>.zip`（掛載磁碟）。
+- **自動備份**（2026-12-08 起）：`cvat/review/ensure_backup_watch.sh` 在背景啟動 `backup_cvat_task.py --watch`（pidfile 防重複）；專案 `.claude/settings.json` 的 SessionStart hook 每次開新的 Claude 對話都會呼叫它，所以環境重啟後只要開一次對話就會接上。也可以手動執行這支腳本。
+  - 每 10 分鐘檢查一次，任務的 `updated_date` 有變才下載完整備份，檔名 `task<id>_<建立時間>_<備份時間>.zip`（UTC）；用任務編號＋建立時間區分，因為新資料庫會重用編號。
+  - 保留：每個任務保留最近 10 份＋每天最後一份（永久）。
+  - 紀錄在 `cvat_backups/backup.log`；CVAT 沒開時只記一行跳過；其他錯誤寫 `BACKUP_FAILED`，下次成功時自動刪除，SessionStart hook 看到它會發出警告。
+  - 要立刻備份一次：`cvat/deploy/cvat_client_venv/bin/python cvat/review/backup_cvat_task.py [--task <id>]`。
 - 還原：CVAT 首頁 Tasks →「+」→ Create from backup，選最新的 zip。
 - 2026-12-08 重新部署：nuclio 函式沒有重建（試點用底稿，不需要自動標註）；試點任務重建成 task 1（job 1 主動、job 2 隨機）。
 

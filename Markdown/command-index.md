@@ -111,7 +111,8 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `cvat/review/create_fair_val_task.py` | 建立 fair_val task、上傳影像並匯入底稿（矩形 shape，每類別有 `low_conf` 屬性），task id 寫入 `fair_val/cvat_task.json` |
 | `cvat/review/export_fair_val.py` | 把 fair_val task 目前的框匯出成 YOLO 標籤、`annotations_<UTC>.json` 快照與 `data.yaml`；可重複執行 |
 | `cvat/review/create_train_pilot_task.py` | 建立訓練標籤修正試點 task：job 1 是主動部分、job 2 是隨機部分，底稿帶 `low_conf`／`overlap`／`check_class` 屬性，task id 與 job 對照寫入 `train_pilot/cvat_task.json` |
-| `cvat/review/backup_cvat_task.py` | 把 CVAT task 的備份（標註＋影像，CVAT 自己的備份格式）下載到 `dataset/detection/cvat_backups/task<id>_<UTC>.zip`；每次標註存檔後執行，環境重啟後用 CVAT 的「Create from backup」還原 |
+| `cvat/review/backup_cvat_task.py` | 把 CVAT task 的備份（標註＋影像，CVAT 自己的備份格式）下載到 `dataset/detection/cvat_backups/task<id>_<建立時間>_<備份時間>.zip`；不帶參數立刻備份一次，`--watch` 每 10 分鐘只備份有變動的任務（保留最近 10 份＋每天最後一份，紀錄在 `backup.log`）；環境重啟後用 CVAT 的「Create from backup」還原 |
+| `cvat/review/ensure_backup_watch.sh` | 背景啟動 `backup_cvat_task.py --watch`（已在跑就不動作，pidfile），上次失敗時印出警告；由專案 SessionStart hook 自動呼叫 |
 
 ### 覆核輔助（`track_eval` 環境）
 
