@@ -19,6 +19,11 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR/cvat/review/ensure_backup_watch.sh\"",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "echo 'Train-pilot artifact review is active: re-create the session crons (sync check every 15 min, daily 23:00) and run one catch-up sync; see memory train-pilot-artifact-sync.'"
           }
         ]
       }

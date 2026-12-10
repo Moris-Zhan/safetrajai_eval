@@ -237,6 +237,12 @@ Ultralytics val，數字是 mAP50-95：
   - 主動部分 1,995 框（low_conf 681、check_class 552）；隨機部分 1,535 框（low_conf 312、check_class 213）。
 - CVAT task 2（`cvat/review/create_train_pilot_task.py`）：job 2 是主動部分（第 0～74 幀），job 3 是隨機部分（第 75～149 幀）。
 - 2026-12-08 重建：原 task 2 在 12-04 環境重啟時遺失（job 2 的修正沒有匯出），依同一份 `prefill.json` 重建成 **task 1**：job 1 是主動部分、job 2 是隨機部分，帶 `ignore` 標籤。舊紀錄移到 `train_pilot/temp/`。主動部分要重標，工時標註為第二次標。之後每次存檔都用 `cvat/review/backup_cvat_task.py` 備份。
+- 2026-12-08 改用覆核頁（提問 Q1～Q7 都照建議）：逐框在 CVAT 修太累，改成 `fetch_train_pilot.py` → 覆核頁 → `apply_train_pilot_review.py`。同日再改為 claude.ai 私人 artifact 覆核（提問都照使用者決定）：影像上傳到私人 artifact（使用者同意，試點結束後刪除），答案存在 artifact 資料庫，本機覆核頁移除；同步由 Claude 在對話中執行（使用者說「同步」、頁面上的同步請求每 15 分鐘檢查一次、每天 23:00），全自動寫回（先備份、衝突幀跳過）；有不同類別重疊的幀等重疊確認後才寫回。
+  - 預設：`low_conf` 框預設 ignore；與保留標籤 IoU ≥ 0.5 的 `low_conf` 框視為重複、預設刪除；其餘保留原類別。已在 CVAT 改過的幀（第 0～10 幀）預設沿用目前的類別。
+  - 每框可選 6 類／ignore／刪除、改框；每幀可補漏標框。
+  - 送出後的重疊檢查（IoU ≥ 0.7）：同類別重複只留信心高的、蓋在標籤上的 ignore 刪除；不同類別（scooter＋person 除外）列在 `/overlaps` 由人決定。
+  - 寫回 CVAT 前先備份，只寫回標註仍與快照相同的幀，寫完逐幀驗證。
+  - 工時改由頁面記錄（每幀第一次出現在畫面到按「這幀完成」，單幀上限 15 分鐘）；修正率由最終框與快照比對，`to_ignore` 另列。擴大門檻不變。
 - 工時：這套 CVAT 沒有記錄 analytics 事件，所以每個 job 由使用者自己記開始、結束時間。
 - `ignore` 標籤（2026-12-02 提問決定，job 2 標完後加入）：
   - 定義：放大後仍看不出是不是道路使用者，或無法決定 6 類中的哪一類，就標 `ignore`；認得出類別的模糊物體照常標（`labeling-guide.md` 第 2 節）。

@@ -112,6 +112,12 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `cvat/review/export_fair_val.py` | 把 fair_val task 目前的框匯出成 YOLO 標籤、`annotations_<UTC>.json` 快照與 `data.yaml`；可重複執行 |
 | `cvat/review/create_train_pilot_task.py` | 建立訓練標籤修正試點 task：job 1 是主動部分、job 2 是隨機部分，底稿帶 `low_conf`／`overlap`／`check_class` 屬性，task id 與 job 對照寫入 `train_pilot/cvat_task.json` |
 | `cvat/review/backup_cvat_task.py` | 把 CVAT task 的備份（標註＋影像，CVAT 自己的備份格式）下載到 `dataset/detection/cvat_backups/task<id>_<建立時間>_<備份時間>.zip`；不帶參數立刻備份一次，`--watch` 每 10 分鐘只備份有變動的任務（保留最近 10 份＋每天最後一份，紀錄在 `backup.log`）；環境重啟後用 CVAT 的「Create from backup」還原 |
+| `cvat/review/fetch_train_pilot.py` | 抓訓練試點 task 目前的標註，存成覆核頁用的快照 `runs/cvat_review/train_pilot/snapshot_<UTC>.json`（旗標與信心值從 `prefill.json` 對應） |
+| `cvat/review/train_pilot_artifact.html` | 訓練試點覆核頁（claude.ai 私人 artifact 的頁面原始碼）：每框 6 類／ignore／刪除、改框、補漏標，低信心框預設 ignore，記錄每幀工時，答案存在 artifact 資料庫；另有重疊確認與統計分頁、「這批完成，請同步」按鈕 |
+| `cvat/review/sync_train_pilot_review.py` | artifact 覆核的本機端：`plan --answers <db 匯出檔>` 產生 `final_<UTC>.json`（完成且沒有待確認重疊的幀＋修正率＋工時）；`build-data` 產生 artifact 的 `data.json` 與影像 |
+| `cvat/review/sync_train_pilot.sh` | 一次跑完同步：plan → 寫回 CVAT → 新快照 → `data.json`（Claude 先把 artifact 資料庫匯出成 JSON，之後重新發布 `data.json`） |
+| `cvat/review/apply_train_pilot_review.py` | 把 `final_<UTC>.json` 寫回 CVAT：先備份，只寫回標註仍與快照相同的幀（其餘列為衝突），寫完重新抓標註驗證；`--dry-run` 只報告 |
+| `cvat/review/train_pilot_review.py` | 覆核頁與寫回腳本共用的純邏輯（預設判定、最終框、重疊檢查、修正分類），不依賴 cv2／cvat_sdk |
 | `cvat/review/ensure_backup_watch.sh` | 背景啟動 `backup_cvat_task.py --watch`（已在跑就不動作，pidfile），上次失敗時印出警告；由專案 SessionStart hook 自動呼叫 |
 
 ### 覆核輔助（`track_eval` 環境）

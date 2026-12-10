@@ -93,6 +93,20 @@ cd ../../.. && bash cvat/nuclio/deploy.sh > runs/cvat_nuclio/deploy_<日期>.log
   - 要立刻備份一次：`cvat/deploy/cvat_client_venv/bin/python cvat/review/backup_cvat_task.py [--task <id>]`。
 - 還原：CVAT 首頁 Tasks →「+」→ Create from backup，選最新的 zip。
 - 2026-12-08 重新部署：nuclio 函式沒有重建（試點用底稿，不需要自動標註）；試點任務重建成 task 1（job 1 主動、job 2 隨機）。
+- **2026-12-09 14:26 第三次遺失**：Docker 又是全空；12-10 重新部署後以 SDK `client.tasks.create_from_backup(<zip>)` 從 `task1_20261208T002947Z_20261208T085243Z.zip` 還原，task／job 編號不變（task 1、job 1／2），3,515 個框與重啟前最後一份快照逐幀相同，沒有遺失。第一次有自動備份接住。
+
+訓練試點覆核頁（2026-12-08 起，取代在 CVAT 逐框修正；設計見 `finetune-plan.md` 第 4.4 節）：
+
+```bash
+cvat/deploy/cvat_client_venv/bin/python cvat/review/fetch_train_pilot.py              # 1. 快照目前的 CVAT 標註
+python cvat/review/sync_train_pilot_review.py build-data                          # 2. artifact 的 data.json 與影像
+# 3. 發布到私人 artifact（slug abd12e1a-9a2f-4462-9c9f-ad6b726145cc，頁面原始碼 cvat/review/train_pilot_artifact.html），使用者在頁面上覆核
+# 4. 同步：Claude 把 artifact 資料庫（answers、overlaps）匯出成 runs/cvat_review/train_pilot/db_dump_<UTC>.json，再執行
+cvat/review/sync_train_pilot.sh runs/cvat_review/train_pilot/db_dump_<UTC>.json       #    plan → 寫回（自動備份、衝突幀跳過、逐幀驗證）→ 新快照 → data.json
+# 5. 有變動時重新發布 data.json
+```
+
+覆核進行中不要在 CVAT 改同一個 task：快照之後在 CVAT 改過的幀，寫回時會被跳過。寫回後要繼續覆核，先重跑第 1 步再重開頁面。
 
 traefik 只接受 `Host: localhost`（`CVAT_HOST` 預設），用 pod 名稱連會 404；瀏覽器要經由 `http://localhost:8080`。
 
