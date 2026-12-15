@@ -22,10 +22,10 @@ from urllib.parse import urlsplit
 from cvat_sdk import make_client
 
 from create_fair_val_task import PROJECT_ROOT, _setting
-from create_train_pilot_task import FLAGS, PILOT
+from create_train_pilot_task import FLAGS, PILOT, ROUND
 from train_pilot_review import iou
 
-SNAPSHOT_DIR = PROJECT_ROOT / "runs" / "cvat_review" / "train_pilot"
+SNAPSHOT_DIR = PROJECT_ROOT / "runs" / "cvat_review" / ROUND
 
 
 def fetch_frames(client, task_id: int, prefill_frames: list) -> list:

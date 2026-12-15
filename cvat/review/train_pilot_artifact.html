@@ -60,6 +60,12 @@ aside{display:flex;flex-direction:column;min-height:0;background:var(--panel);bo
 .lab{display:flex;width:100%;align-items:center;gap:8px;margin:3px 0;justify-content:flex-start}
 .lab .meta{margin-left:auto}.lab.on{border-color:var(--focus);box-shadow:inset 3px 0 var(--focus)}
 .help{display:grid;gap:4px;font-size:13px}
+.ctx{position:fixed;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.28);padding:4px;min-width:180px}
+.ctx[hidden]{display:none}
+.ctx .hd{font-size:12px;color:var(--mute);padding:2px 8px 4px}
+.ctx button{display:flex;width:100%;align-items:center;gap:8px;border:0;min-height:30px;padding:2px 8px;justify-content:flex-start;background:transparent;border-radius:4px}
+.ctx button:hover,.ctx button:focus-visible{background:light-dark(#eaf1ff,#1d2a44)}
+.ctx button.on{font-weight:700}.ctx button .meta{margin-left:auto;font-size:12px}
 .v{min-height:32px;padding:2px 9px;font-size:13px}
 .v.on{color:#fff;border-color:transparent}
 .strip{display:flex;gap:3px;overflow-x:auto;padding:4px 0}
@@ -119,9 +125,10 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
      <span>滾輪縮放（以游標為中心），拖曳空白處平移</span>
      <span>滑鼠移到右側清單的列上，畫面上的框會高亮；👁 隱藏單一框，🗑 刪除／還原</span>
      <strong>快捷鍵（仿 CVAT）</strong>
+     <span>右鍵點框：跳出類別選單，點一下就換類別（仿 CVAT）；<kbd>Esc</kbd> 或點別處關閉</span>
      <span><kbd>N</kbd> 畫新框（拖曳；類別＝「新框類別」或「標籤」分頁選的類別）</span>
      <span><kbd>1</kbd>–<kbd>6</kbd> 或 <kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>6</kbd> 改選取框的類別；<kbd>7</kbd> 或 <kbd>I</kbd> ignore</span>
-     <span><kbd>Del</kbd> 刪除選取框（再按一次還原）</span>
+     <span><kbd>Del</kbd> 刪除選取框：框會從畫面和物件清單消失；<kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原，或在篩選選「只看 刪除」（或點「標籤」分頁的「刪除」）找回再改類別</span>
      <span><kbd>Tab</kbd>／<kbd>Shift</kbd>+<kbd>Tab</kbd> 依清單順序選下一個／上一個框</span>
      <span><kbd>F</kbd>／<kbd>→</kbd> 下一幀，<kbd>D</kbd>／<kbd>←</kbd> 上一幀</span>
      <span><kbd>Enter</kbd> 這幀完成並跳到下一幀未完成的</span>
@@ -134,6 +141,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
  <section id="overlaps" hidden></section>
  <section id="stats" hidden></section>
 </main>
+<div class="ctx" id="ctx" role="menu" hidden></div>
 <script>
 {
 const CLASSES=["person","car","scooter","small_truck","bus","truck"];
@@ -161,6 +169,16 @@ function write(f){if(!db){$("saveState").textContent="無法儲存（資料庫�
   .catch(e=>{$("saveState").textContent="儲存失敗："+(e&&e.message||e)})}
 function save(f){clearTimeout(saveTimers[f.id]);$("saveState").textContent="未儲存…";saveTimers[f.id]=setTimeout(()=>write(f),400)}
 function flush(){const f=current();if(f&&!f.synced){clearTimeout(saveTimers[f.id]);write(f)}}
+// Database: the claude.ai artifact db, or the local review_server.py (api/db) with the same doc/collection calls.
+function localDb(){const req=(m,u,b)=>fetch(u,{method:m,credentials:"same-origin",headers:b?{"Content-Type":"application/json"}:{},body:b?JSON.stringify(b):undefined})
+  .then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()});
+ return{local:true,doc:p=>({set:v=>req("PUT","api/db/"+p,v)}),
+  collection:c=>({get:()=>req("GET","api/db/"+c).then(l=>({docs:l.map(d=>({id:d.id,data:()=>d.data}))}))})}}
+function openDb(){if(window.claude&&window.claude.use)return window.claude.use("db");
+ return fetch("api/ping",{credentials:"same-origin"}).then(r=>r.ok?localDb():null).catch(()=>null)}
+function pollSync(){fetch("api/sync",{credentials:"same-origin"}).then(r=>r.json()).then(s=>{if(s.running){setTimeout(pollSync,3000);return}
+  $("syncBtn").disabled=false;const ok=s.exit===0;$("saveState").textContent=ok?"同步完成，重新載入中…":`同步有問題（exit ${s.exit}，記錄 ${s.log}）：${(s.tail||[]).slice(-2).join(" / ")}`;
+  if(ok)setTimeout(()=>location.reload(),1200)}).catch(()=>setTimeout(pollSync,5000))}
 
 function hist(f){return history[f.id]||(history[f.id]={undo:[],redo:[]})}
 function mutate(fn){const f=current();if(f.synced)return;const a=answerOf(f),h=hist(f);h.undo.push(JSON.stringify(a));h.redo=[];if(h.undo.length>200)h.undo.shift();
@@ -178,7 +196,9 @@ function setLabel(name){if(!editable())return;$("drawLabel").value=CLASSES.inclu
  mutate(a=>{if(typeof sel==="number")a.boxes[sel]=name;else if(name!=="delete")a.added[+sel.slice(1)].label=name})}
 function toggleDelete(){if(!editable()||sel===null)return;const f=current();
  if(typeof sel==="string"){const k=+sel.slice(1);sel=null;mutate(a=>{a.added.splice(k,1)});return}
- const i=sel;mutate(a=>{a.boxes[i]=verdictOf(f,i)==="delete"?(f.defaults[i]==="delete"?f.shapes[i].label:f.defaults[i]):"delete"})}
+ const i=sel,removing=verdictOf(f,i)!=="delete";if(removing&&$("filterBy").value!=="delete")sel=null;
+ mutate(a=>{a.boxes[i]=removing?"delete":(f.defaults[i]==="delete"?f.shapes[i].label:f.defaults[i])})}
+function shownKey(f,k){return!isHidden(f,k)&&(labelAt(f,k)!=="delete"||$("filterBy").value==="delete")}
 
 function updateProgress(){const all=data.frames;const done=all.filter(f=>f.synced||(answers[f.id]&&answers[f.id].done)).length;
  $("progress").textContent=`已完成 ${done}／${all.length} 幀（已寫回 CVAT ${all.filter(f=>f.synced).length}）`;renderStrip()}
@@ -187,7 +207,7 @@ function renderStrip(){$("strip").replaceChildren(...frames.map((f,k)=>{const b=
  b.onclick=()=>go(k);return b}))}
 
 function go(k){if(!frames.length)return;const prev=current();if(prev&&!prev.synced&&saveTimers[prev.id]){clearTimeout(saveTimers[prev.id]);write(prev)}
- index=Math.max(0,Math.min(frames.length-1,k));sel=null;hover=null;drawing=false;op=null;$("objList").scrollTop=0;const f=current();
+ closeCtx();index=Math.max(0,Math.min(frames.length-1,k));sel=null;hover=null;drawing=false;op=null;$("objList").scrollTop=0;const f=current();
  if(!f.synced){const a=answerOf(f);if(!a.opened){a.opened=Date.now()/1000;save(f)}}
  img=new Image();img.onload=()=>{fit();draw()};img.src="img/"+encodeURIComponent(f.image);
  $("title").textContent=`${f.part==="active"?"主動":"隨機"} · 幀 ${f.frame} · ${f.image}`;
@@ -209,7 +229,7 @@ function draw(){if(!img||!img.naturalWidth)return;const f=current(),cv=$("cv"),c
  if(hide)return;
  const rect=(b,color,dash,w)=>{c.strokeStyle=color;c.lineWidth=w;c.setLineDash(dash?[5,4]:[]);c.strokeRect(b[0]*zoom,b[1]*zoom,(b[2]-b[0])*zoom,(b[3]-b[1])*zoom)};
  const tag=(t,b)=>{c.font="bold 13px sans-serif";c.setLineDash([]);c.lineWidth=3;c.strokeStyle="#000";c.fillStyle="#ffeb3b";const x=b[0]*zoom,y=Math.max(13,b[1]*zoom-3);c.strokeText(t,x,y);c.fillText(t,x,y)};
- keys(f).forEach(k=>{if(isHidden(f,k))return;const v=labelAt(f,k),b=(op&&op.key===k&&op.cur)||boxAt(f,k),isSel=sel===k,isHover=hover===k&&!isSel;
+ keys(f).forEach(k=>{if(!shownKey(f,k))return;const v=labelAt(f,k),b=(op&&op.key===k&&op.cur)||boxAt(f,k),isSel=sel===k,isHover=hover===k&&!isSel;
   if(isSel||isHover){c.fillStyle=isSel?"rgba(47,111,222,0.15)":"rgba(255,235,59,0.22)";c.fillRect(b[0]*zoom,b[1]*zoom,(b[2]-b[0])*zoom,(b[3]-b[1])*zoom)}
   rect(b,COLORS[v],v==="ignore"||v==="delete",isSel||isHover?3:(v==="delete"?1:2));tag(typeof k==="number"?String(k+1):"+"+(+k.slice(1)+1),b)});
  if(sel!==null&&editable()){const b=(op&&op.key===sel&&op.cur)||boxAt(f,sel);c.setLineDash([]);
@@ -242,12 +262,12 @@ function objItem(f,key){const isAdded=typeof key==="string",v=labelAt(f,key),b=b
  item.onmouseleave=()=>{item.classList.remove("hover");if(hover===key){hover=null;draw()}};
  return item}
 function orderedKeys(f){const flagged=k=>typeof k==="number"&&flagsOf(f.shapes[k]).length>0,idx=k=>typeof k==="number"?k:1e6+(+k.slice(1));
- const filter=$("filterBy").value,sort=$("sortBy").value;let ks=keys(f);
+ const filter=$("filterBy").value,sort=$("sortBy").value;let ks=keys(f).filter(k=>filter==="delete"||labelAt(f,k)!=="delete");
  if(filter==="flag")ks=ks.filter(flagged);else if(filter)ks=ks.filter(k=>labelAt(f,k)===filter);
  if(sort==="flag")ks.sort((a,b)=>(flagged(b)-flagged(a))||idx(a)-idx(b));
  else if(sort==="label")ks.sort((a,b)=>(VERDICTS.indexOf(labelAt(f,a))-VERDICTS.indexOf(labelAt(f,b)))||idx(a)-idx(b));
  else ks.sort((a,b)=>idx(a)-idx(b));return ks}
-function renderRows(){const f=current();if(!f)return;const ks=orderedKeys(f),total=keys(f).length;
+function renderRows(){const f=current();if(!f)return;const ks=orderedKeys(f),total=keys(f).filter(k=>labelAt(f,k)!=="delete").length;
  $("objList").replaceChildren(...ks.map(k=>objItem(f,k)),...(ks.length?[]:[el("p",{className:"meta",style:"padding:8px",textContent:"沒有符合篩選的框。"})]));
  $("objCount").textContent=ks.length===total?String(total):`${ks.length}／${total}`;renderLabels()}
 function revealSel(){const list=$("objList"),it=list.querySelector(".obj.sel");if(!it)return;
@@ -255,10 +275,10 @@ function revealSel(){const list=$("objList"),it=list.querySelector(".obj.sel");i
  else if(it.offsetTop+it.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=it.offsetTop+it.offsetHeight-list.clientHeight}
 function renderLabels(){const f=current();if(!f)return;const counts={};keys(f).forEach(k=>{const v=labelAt(f,k);counts[v]=(counts[v]||0)+1});
  $("paneLabels").replaceChildren(el("p",{className:"meta",textContent:"這一幀各類別的框數。點類別＝設為新框類別，再按 N 畫框。"}),
-  ...VERDICTS.map((n,k)=>{const r=el("button",{className:"lab"+($("drawLabel").value===n?" on":""),disabled:n==="delete"});
+  ...VERDICTS.map((n,k)=>{const r=el("button",{className:"lab"+($("drawLabel").value===n?" on":""),title:n==="delete"?"檢視已刪除的框（可還原）":""});
    const sw=el("span",{className:"sw"});sw.style.background=COLORS[n];
    r.append(sw,el("span",{textContent:n==="delete"?"刪除":(k+1)+" "+n}),el("span",{className:"meta",textContent:String(counts[n]||0)}));
-   if(n!=="delete")r.onclick=()=>{$("drawLabel").value=n;setHint();renderLabels()};return r}))}
+   r.onclick=n==="delete"?()=>{$("filterBy").value="delete";sideTab("Objects");renderRows();draw()}:()=>{$("drawLabel").value=n;setHint();renderLabels()};return r}))}
 function sideTab(name){["Objects","Labels","Help"].forEach(n=>{$("pane"+n).hidden=n!==name;$("st"+n).setAttribute("aria-selected",String(n===name))})}
 function scrollToBox(){if(sel===null)return;const b=boxAt(current(),sel),st=$("stage");
  const cx=(b[0]+b[2])/2*zoom,cy=(b[1]+b[3])/2*zoom;if(cx<st.scrollLeft||cx>st.scrollLeft+st.clientWidth||cy<st.scrollTop||cy>st.scrollTop+st.clientHeight){st.scrollLeft=cx-st.clientWidth/2;st.scrollTop=cy-st.clientHeight/2}}
@@ -272,11 +292,25 @@ function hitHandle(p){if(sel===null||!editable())return null;const b=boxAt(curre
  for(const[name,[x,y]]of Object.entries(hs))if(Math.abs(p[0]-x)<=HANDLE&&Math.abs(p[1]-y)<=HANDLE)return name;
  if(p[0]>=b[0]*zoom&&p[0]<=b[2]*zoom&&p[1]>=b[1]*zoom&&p[1]<=b[3]*zoom)return"move";return null}
 function hitBox(p){const f=current(),x=p[0]/zoom,y=p[1]/zoom;
- const hits=keys(f).filter(k=>!isHidden(f,k)).map(k=>[k,boxAt(f,k)]).filter(([,b])=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]);
+ const hits=keys(f).filter(k=>shownKey(f,k)).map(k=>[k,boxAt(f,k)]).filter(([,b])=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]);
  hits.sort((a,b)=>(a[1][2]-a[1][0])*(a[1][3]-a[1][1])-(b[1][2]-b[1][0])*(b[1][3]-b[1][1]));return hits.length?hits[0][0]:null}
 const CURSORS={nw:"nwse-resize",se:"nwse-resize",ne:"nesw-resize",sw:"nesw-resize",n:"ns-resize",s:"ns-resize",e:"ew-resize",w:"ew-resize",move:"move"};
 
-$("cv").addEventListener("pointerdown",e=>{if(!img||hide)return;const p=canvasPoint(e),cv=$("cv");cv.setPointerCapture(e.pointerId);e.preventDefault();
+function closeCtx(){$("ctx").hidden=true}
+function openCtx(x,y){const f=current(),key=sel,isAdded=typeof key==="string",v=labelAt(f,key),m=$("ctx");
+ const head=el("div",{className:"hd",textContent:(isAdded?"新增 +"+(+key.slice(1)+1):"框 #"+(key+1))+"：切換類別"});
+ m.replaceChildren(head,...(isAdded?[...CLASSES,"ignore"]:VERDICTS).map(n=>{const b=el("button",{className:n===v?"on":"",role:"menuitem"});
+  const sw=el("span",{className:"sw"});sw.style.background=COLORS[n];
+  b.append(sw,el("span",{textContent:(n===v?"✓ ":"")+(VLABEL[n]||n)}),el("span",{className:"meta",textContent:n==="delete"?"Del":n==="ignore"?"7":String(CLASSES.indexOf(n)+1)}));
+  b.onclick=()=>{closeCtx();if(n==="delete"){if(v!=="delete")toggleDelete()}else if(n!==v)setLabel(n);setHint()};return b}));
+ m.hidden=false;const r=m.getBoundingClientRect();
+ m.style.left=Math.max(4,Math.min(x,innerWidth-r.width-4))+"px";m.style.top=Math.max(4,Math.min(y,innerHeight-r.height-4))+"px"}
+$("cv").addEventListener("contextmenu",e=>{e.preventDefault();if(!img||hide||!editable()||drawing){closeCtx();return}
+ const k=hitBox(canvasPoint(e));if(k===null){closeCtx();return}
+ sel=k;renderRows();setHint();draw();revealSel();openCtx(e.clientX,e.clientY)});
+document.addEventListener("pointerdown",e=>{if(!$("ctx").hidden&&!$("ctx").contains(e.target))closeCtx()},true);
+$("stage").addEventListener("scroll",closeCtx);window.addEventListener("resize",closeCtx);
+$("cv").addEventListener("pointerdown",e=>{if(e.button===2)return;if(!img||hide)return;const p=canvasPoint(e),cv=$("cv");cv.setPointerCapture(e.pointerId);e.preventDefault();
  if(drawing&&editable()){op={type:"draw",x:p[0]/zoom,y:p[1]/zoom,cur:null};return}
  let h=hitHandle(p);
  if(!h){const k=hitBox(p);if(k!==null){sel=k;renderRows();setHint();h=editable()?"move":null;revealSel()}}
@@ -313,6 +347,7 @@ document.addEventListener("keydown",e=>{if($("review").hidden||["SELECT","INPUT"
  if(ctrl&&lower==="s"){e.preventDefault();flush();return}
  if(/^[1-7]$/.test(k)){if(ctrl)e.preventDefault();setLabel(k==="7"?"ignore":CLASSES[+k-1]);return}
  if(ctrl)return;
+ if(!$("ctx").hidden){closeCtx();if(k==="Escape")return}
  if(k==="Escape"){cancel();return}
  if(k==="Enter"){e.preventDefault();markDone();return}
  if(k==="Delete"||k==="Backspace"){e.preventDefault();toggleDelete();return}
@@ -355,12 +390,15 @@ $("zoomIn").onclick=()=>setZoom(zoom*1.25);$("zoomOut").onclick=()=>setZoom(zoom
 CLASSES.forEach((c,k)=>$("drawLabel").append(el("option",{value:c,textContent:(k+1)+" "+c,selected:c==="car"})));
 $("drawLabel").append(el("option",{value:"ignore",textContent:"7 ignore"}));$("drawLabel").onchange=()=>{setHint();renderLabels()};
 VERDICTS.forEach(n=>$("filterBy").append(el("option",{value:n,textContent:"只看 "+(VLABEL[n]||n)})));
-$("sortBy").onchange=renderRows;$("filterBy").onchange=renderRows;
+$("sortBy").onchange=renderRows;
+$("filterBy").onchange=()=>{const f=current();if(f&&sel!==null&&!shownKey(f,sel))sel=null;renderRows();setHint();draw()};
 ["Objects","Labels","Help"].forEach(n=>{$("st"+n).onclick=()=>sideTab(n)});sideTab("Objects");
 $("part").onchange=()=>{frames=shown();go(Math.max(0,frames.findIndex(f=>!f.synced&&!(answers[f.id]&&answers[f.id].done))))};
 $("syncBtn").onclick=()=>{if(!db){$("saveState").textContent="無法送出（資料庫不可用）";return}flush();
  const done=data.frames.filter(f=>answers[f.id]&&answers[f.id].done&&!f.synced).length;
- db.doc("sync/request").set({at:Date.now()/1000,done_frames:done}).then(()=>{$("saveState").textContent=`已送出同步請求（${done} 幀待寫回），15 分鐘內會處理`})
+ db.doc("sync/request").set({at:Date.now()/1000,done_frames:done}).then(r=>{if(!db.local){$("saveState").textContent=`已送出同步請求（${done} 幀待寫回），15 分鐘內會處理`;return}
+  if(r&&r.sync_started===false){$("saveState").textContent="上一次同步還在進行，請稍後再按";return}
+  $("saveState").textContent=`同步中（${done} 幀待寫回）…`;$("syncBtn").disabled=true;pollSync()})
  .catch(e=>{$("saveState").textContent="送出失敗："+(e&&e.message||e)})};
 window.addEventListener("resize",()=>draw());
 window.addEventListener("beforeunload",()=>{Object.keys(saveTimers).forEach(id=>{const f=data&&data.frames.find(g=>g.id===id);if(f&&!f.synced){clearTimeout(saveTimers[id]);write(f)}})});
@@ -368,7 +406,7 @@ window.addEventListener("beforeunload",()=>{Object.keys(saveTimers).forEach(id=>
 fetch("data.json").then(r=>r.json()).then(d=>{data=d;frames=shown();(data.stale||[]).length&&notice("這些幀的答案來自已變動的快照，沒有寫回，請重新覆核："+data.stale.join(", "));
  renderOverlaps();go(0);updateProgress();
  const timer=setTimeout(()=>notice("資料庫 10 秒內沒有回應：答案可能無法儲存，請重新整理。",true),10000);
- (window.claude&&window.claude.use?window.claude.use("db"):Promise.resolve(null)).then(handle=>{if(!handle){clearTimeout(timer);notice("資料庫不可用（未登入或沒有權限），答案無法儲存。",true);return}db=handle;
+ openDb().then(handle=>{if(!handle){clearTimeout(timer);notice("資料庫不可用（未登入或沒有權限），答案無法儲存。",true);return}db=handle;
   return Promise.all([db.collection("answers").get(),db.collection("overlaps").get()]).then(([as,os])=>{clearTimeout(timer);
    as.docs.forEach(s=>{const v=JSON.parse(JSON.stringify(s.data()));answers[v.frame_id||s.id]=v});os.docs.forEach(s=>{const v=s.data();overlapAnswers[v.frame_id||s.id]=v.choices||{}});
    frames=shown();const first=frames.findIndex(f=>!f.synced&&!(answers[f.id]&&answers[f.id].done));go(first>=0?first:0);updateProgress();renderOverlaps()})})

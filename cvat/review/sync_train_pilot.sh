@@ -2,6 +2,7 @@
 # Train-pilot artifact review sync, after Claude dumped the artifact db to a JSON file:
 #   plan (final_<UTC>.json) -> apply to CVAT (backup, conflict check, verify, synced.json) -> new snapshot -> data.json
 # Claude then republishes artifact/data.json. Usage: cvat/review/sync_train_pilot.sh <db_dump.json>
+# REVIEW_ROUND (default train_pilot) selects dataset/detection/<round> and runs/cvat_review/<round> in every step.
 set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 py=/mnt/moris/miniconda3/envs/track_eval/bin/python

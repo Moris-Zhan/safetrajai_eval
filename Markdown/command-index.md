@@ -98,7 +98,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `scripts/detection_data/count_detection_errors.py` | 在 val split 上以固定信心門檻逐鏡頭、逐類別計算誤報與漏框；`--dump-fp` 輸出誤報清單給 `serve_fp_review.py` |
 | `scripts/detection_data/compare_label_style.py` | `style`：訓練標籤與 cctv_all8 GT 的風格距離關卡；`thresholds`：偽標籤門檻檢查 |
 | `scripts/detection_data/build_fair_val.py` | 從 C000012、C000056 驗證序列平均抽幀，產生基準模型底稿 `dataset/detection/fair_val/prefill.json`，建一次 |
-| `scripts/detection_data/build_train_pilot.py` | 訓練標籤人工修正試點：從 7 支訓練鏡頭挑主動 75＋隨機 75 幀，產生基準模型底稿（`low_conf`／`overlap`／`check_class` 旗標）到 `dataset/detection/train_pilot/`，建一次 |
+| `scripts/detection_data/build_train_pilot.py` | 訓練標籤人工修正試點：從 7 支訓練鏡頭挑主動 75＋隨機 75 幀，產生基準模型底稿（`low_conf`／`overlap`／`check_class` 旗標）到 `dataset/detection/train_pilot/`，建一次；`--random 0 --out <dir> --exclude-manifest <manifest> --take-all <cam...> --per-camera-floor N` 是只用主動分數的後續輪次（第二輪：`dataset/detection/train_r2`） |
 
 ### 與 CVAT 往來（需要 `cvat_sdk`）
 
@@ -116,6 +116,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `cvat/review/train_pilot_artifact.html` | 訓練試點覆核頁（claude.ai 私人 artifact 的頁面原始碼）：每框 6 類／ignore／刪除、改框、補漏標，低信心框預設 ignore，記錄每幀工時，答案存在 artifact 資料庫；另有重疊確認與統計分頁、「這批完成，請同步」按鈕 |
 | `cvat/review/sync_train_pilot_review.py` | artifact 覆核的本機端：`plan --answers <db 匯出檔>` 產生 `final_<UTC>.json`（完成且沒有待確認重疊的幀＋修正率＋工時）；`build-data` 產生 artifact 的 `data.json` 與影像 |
 | `cvat/review/sync_train_pilot.sh` | 一次跑完同步：plan → 寫回 CVAT → 新快照 → `data.json`（Claude 先把 artifact 資料庫匯出成 JSON，之後重新發布 `data.json`） |
+| `cvat/review/review_server.py --round <round>` | 本機版的訓練標籤覆核頁（第二輪起取代 artifact）：答案存在 `runs/cvat_review/<round>/db/`，按「這批完成，請同步」就在本機跑 `sync_train_pilot.sh`；預設只綁定 127.0.0.1:8772，用 localhost 轉送開啟 |
 | `cvat/review/apply_train_pilot_review.py` | 把 `final_<UTC>.json` 寫回 CVAT：先備份，只寫回標註仍與快照相同的幀（其餘列為衝突），寫完重新抓標註驗證；`--dry-run` 只報告 |
 | `cvat/review/train_pilot_review.py` | 覆核頁與寫回腳本共用的純邏輯（預設判定、最終框、重疊檢查、修正分類），不依賴 cv2／cvat_sdk |
 | `cvat/review/ensure_backup_watch.sh` | 背景啟動 `backup_cvat_task.py --watch`（已在跑就不動作，pidfile），上次失敗時印出警告；由專案 SessionStart hook 自動呼叫 |
@@ -143,6 +144,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `cvat/review/serve_review.py` | 8766 | 逐 track 覆核指定類別（預設 small_truck、bus）的完整追蹤標註 |
 | `cvat/review/serve_audit.py` | 8767 | 驗收 Claude 自己的判決；回答寫入 `runs/cvat_review/audit_responses.jsonl`，`/summary` 報告各樣本群的不一致率與 5% 門檻 |
 | `cvat/review/serve_fp_review.py` | 8771 | 抽查 `count_detection_errors.py --dump-fp` 的誤報：真的錯，還是 GT 漏標 |
+| `cvat/review/review_server.py` | 8772 | 訓練標籤覆核（本機版的 artifact 覆核頁），`REVIEW_ROUND` 或 `--round` 指定輪次；預設只綁定 127.0.0.1 |
 
 ## 測試
 

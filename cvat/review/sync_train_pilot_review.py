@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,8 +28,9 @@ _spec = importlib.util.spec_from_file_location("train_pilot_review", Path(__file
 review = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(review)  # sibling module shared with the cvat_client_venv scripts
 
-WORK_DIR = PROJECT_ROOT / "runs" / "cvat_review" / "train_pilot"
-PILOT = PROJECT_ROOT / "dataset" / "detection" / "train_pilot"
+ROUND = os.environ.get("REVIEW_ROUND", "train_pilot")  # same variable as create_train_pilot_task.py
+WORK_DIR = PROJECT_ROOT / "runs" / "cvat_review" / ROUND
+PILOT = PROJECT_ROOT / "dataset" / "detection" / ROUND
 ARTIFACT_DIR = WORK_DIR / "artifact"
 SYNCED = WORK_DIR / "synced.json"
 

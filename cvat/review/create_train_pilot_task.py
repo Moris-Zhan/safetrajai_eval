@@ -7,9 +7,11 @@ part and job 2 the random part; their correction rates and working times are mea
 Each of the 6 labels carries three checkbox attributes for filtering: low_conf (E0 painted these gray), overlap
 (cross-class filter survivor) and check_class (large vehicle: midsize buses are bus). A 7th label, ignore, marks
 unidentifiable objects (painted gray at export). Writes the task id to
-dataset/detection/train_pilot/cvat_task.json.
+dataset/detection/<round>/cvat_task.json; the round is the REVIEW_ROUND environment variable (default train_pilot).
 
     cvat/deploy/cvat_client_venv/bin/python cvat/review/create_train_pilot_task.py
+    REVIEW_ROUND=train_r2 cvat/deploy/cvat_client_venv/bin/python cvat/review/create_train_pilot_task.py \
+        --name "safetrajai train round 2" --segment-size 100
 
 CVAT connection from environment variables or the repo-root .env (CVAT_URL / CVAT_USERNAME / CVAT_PASSWORD);
 the password is never printed.
@@ -18,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -25,7 +28,8 @@ from cvat_sdk import make_client, models
 
 from create_fair_val_task import LABELS, PROJECT_ROOT, _setting
 
-PILOT = PROJECT_ROOT / "dataset" / "detection" / "train_pilot"
+ROUND = os.environ.get("REVIEW_ROUND", "train_pilot")  # dataset/detection/<round>, runs/cvat_review/<round>
+PILOT = PROJECT_ROOT / "dataset" / "detection" / ROUND
 FLAGS = ("low_conf", "overlap", "check_class")
 IGNORE_LABEL = "ignore"  # training tasks only (labeling-guide.md section 2); never in evaluation GT tasks
 
@@ -33,6 +37,8 @@ IGNORE_LABEL = "ignore"  # training tasks only (labeling-guide.md section 2); ne
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--name", default="safetrajai train pilot v1")
+    parser.add_argument("--segment-size", type=int, default=None,
+                        help="frames per CVAT job (default: the active part size, so active and random are two jobs)")
     args = parser.parse_args()
     record = PILOT / "cvat_task.json"
     if record.exists():
@@ -46,7 +52,7 @@ def main() -> None:
     url = urlsplit(_setting("CVAT_URL"))
     with make_client(host=f"{url.scheme}://{url.hostname}", port=url.port,
                      credentials=(_setting("CVAT_USERNAME"), _setting("CVAT_PASSWORD"))) as client:
-        spec = models.TaskWriteRequest(name=args.name, segment_size=n_active, labels=[
+        spec = models.TaskWriteRequest(name=args.name, segment_size=args.segment_size or n_active, labels=[
             models.PatchedLabelRequest(name=name, type="rectangle", attributes=[
                 models.AttributeRequest(name=flag, mutable=False, input_type="checkbox",
                                         default_value="false", values=["false"])

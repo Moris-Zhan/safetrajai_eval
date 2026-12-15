@@ -13,8 +13,14 @@ Prefill boxes: low_conf (conf < --low-conf, the boxes E0 painted gray), overlap 
 check_class (bus/truck/small_truck, or a car covering >= --large-car-frac of the image: midsize buses count as bus,
 dataset-build-rules.md).
 
-Output: dataset/detection/train_pilot/{images/<stem>.jpg, manifest.csv, prefill.json}
+With --random 0 the round is active only (select_active_round): the --take-all cameras give all their candidates,
+every other camera its --per-camera-floor best frames, the rest goes by global score. --exclude-manifest drops frames
+already reviewed in earlier rounds.
+
+Output: <--out>/{images/<stem>.jpg, manifest.csv, prefill.json} (default dataset/detection/train_pilot)
     python scripts/detection_data/build_train_pilot.py --active 75 --random 75
+    python scripts/detection_data/build_train_pilot.py --active 850 --random 0 --out dataset/detection/train_r2 \
+        --exclude-manifest dataset/detection/train_pilot/manifest.csv --take-all C000043 C000085
 """
 from __future__ import annotations
 
@@ -24,6 +30,7 @@ import json
 import random
 import shutil
 from collections import Counter
+from pathlib import Path
 from typing import Mapping, Sequence
 
 from safetrajai.classes import CLASS_NAMES
@@ -83,6 +90,20 @@ def select_frames(pool: Sequence[Mapping], n_active: int, n_random: int, min_per
     return active, random_part
 
 
+def select_active_round(pool: Sequence[Mapping], n: int, per_camera_floor: int,
+                        take_all: set[str] | frozenset[str]) -> list[Mapping]:
+    """Active-only round: every frame of the take_all cameras, each other camera's per_camera_floor best frames,
+    the rest by global score (ties by key, so the result is deterministic)."""
+    ranked = sorted(pool, key=lambda f: (-f["score"], f["key"]))
+    picked = [f for f in ranked if f["camera"] in take_all]
+    for camera in sorted({f["camera"] for f in pool} - set(take_all)):
+        picked += [f for f in ranked if f["camera"] == camera][:per_camera_floor]
+    if len(picked) > n:
+        raise SystemExit(f"take-all cameras and per-camera floors need {len(picked)} frames; n={n} does not fit")
+    taken = {f["key"] for f in picked}
+    return picked + [f for f in ranked if f["key"] not in taken][:n - len(picked)]
+
+
 def stem_of(row: Mapping) -> str:
     return f"{row['camera']}_{row['seq'].rsplit('_', 1)[-1]}_f{int(row['frame_idx']):06d}"
 
@@ -98,12 +119,25 @@ def main() -> None:
     parser.add_argument("--large-car-frac", type=float, default=0.015,
                         help="car boxes covering at least this fraction of the image are flagged check_class")
     parser.add_argument("--overlap-iou", type=float, default=DEFAULT_OVERLAP_IOU)
+    parser.add_argument("--out", default=str(OUT), help="output directory (built once)")
+    parser.add_argument("--exclude-manifest", nargs="*", default=[],
+                        help="manifest.csv files of earlier rounds; their frames are not candidates")
+    parser.add_argument("--take-all", nargs="*", default=[],
+                        help="with --random 0: cameras whose remaining candidates are all taken")
+    parser.add_argument("--per-camera-floor", type=int, default=5,
+                        help="with --random 0: best frames every other camera gets before the global ranking")
     args = parser.parse_args()
-    if OUT.exists():
-        raise SystemExit(f"{OUT} exists; the pilot is built once (move it aside first)")
+    out = Path(args.out)
+    if out.exists():
+        raise SystemExit(f"{out} exists; a round is built once (move it aside first)")
+    reviewed = set()
+    for path in args.exclude_manifest:
+        with open(path, encoding="utf-8") as handle:
+            reviewed |= {row["image"] for row in csv.DictReader(handle)}
 
     with MANIFEST.open(encoding="utf-8") as handle:
-        rows = [row for row in csv.DictReader(handle) if row["camera"] not in EXCLUDED_CAMERAS]
+        rows = [row for row in csv.DictReader(handle)
+                if row["camera"] not in EXCLUDED_CAMERAS and f"{stem_of(row)}.jpg" not in reviewed]
 
     from ultralytics import YOLO
 
@@ -120,31 +154,35 @@ def main() -> None:
         kept = [{**b, "check_class": needs_class_check(b, width * height, args.large_car_frac)} for b in kept]
         pool.append({"camera": row["camera"], "key": stem_of(row), "score": frame_score(kept), "row": row,
                      "width": width, "height": height, "boxes": kept, "removed_overlaps": removed})
-    active, random_part = select_frames(pool, args.active, args.random, args.min_per_camera, args.seed)
+    if args.random == 0:
+        active, random_part = select_active_round(pool, args.active, args.per_camera_floor, set(args.take_all)), []
+    else:
+        active, random_part = select_frames(pool, args.active, args.random, args.min_per_camera, args.seed)
 
-    (OUT / "images").mkdir(parents=True)
+    (out / "images").mkdir(parents=True)
     frames = []
     for part, picked in (("active", active), ("random", random_part)):
         for f in picked:
-            shutil.copy2(DETECTION_ROOT / "images" / f["row"]["image_path"], OUT / "images" / f"{f['key']}.jpg")
+            shutil.copy2(DETECTION_ROOT / "images" / f["row"]["image_path"], out / "images" / f"{f['key']}.jpg")
             frames.append({"image": f"{f['key']}.jpg", "part": part, "score": f["score"], "width": f["width"],
                            "height": f["height"], "boxes": f["boxes"], "removed_overlaps": f["removed_overlaps"]})
-    with (OUT / "manifest.csv").open("w", encoding="utf-8", newline="") as handle:
+    with (out / "manifest.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(["image", "part", "camera", "seq", "frame_idx", "source_image"])
         for part, picked in (("active", active), ("random", random_part)):
             for f in picked:
                 row = f["row"]
                 writer.writerow([f"{f['key']}.jpg", part, row["camera"], row["seq"], row["frame_idx"], row["image_path"]])
-    (OUT / "prefill.json").write_text(json.dumps({
+    (out / "prefill.json").write_text(json.dumps({
         "weights": str(WEIGHTS.relative_to(PROJECT_ROOT)), "imgsz": 640, "conf": args.conf, "low_conf": args.low_conf,
         "large_car_frac": args.large_car_frac, "overlap_iou": args.overlap_iou,
         "overlap_keep_both": sorted(sorted(pair) for pair in DEFAULT_KEEP_BOTH_PAIRS), "seed": args.seed,
-        "candidates": len(pool), "frames": frames}, indent=1, ensure_ascii=False), encoding="utf-8")
+        "candidates": len(pool), "excluded_reviewed": len(reviewed), "take_all": sorted(args.take_all),
+        "per_camera_floor": args.per_camera_floor if args.random == 0 else None, "frames": frames}, indent=1, ensure_ascii=False), encoding="utf-8")
     per_camera = Counter(f["camera"] for f in active + random_part)
     n_boxes = sum(len(f["boxes"]) for f in frames)
     print(f"{len(pool)} candidates -> {len(active)} active + {len(random_part)} random frames, {n_boxes} prefill boxes; "
-          f"per camera {dict(sorted(per_camera.items()))} -> {OUT}")
+          f"per camera {dict(sorted(per_camera.items()))} -> {out}")
 
 
 if __name__ == "__main__":

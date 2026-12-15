@@ -76,3 +76,30 @@ def test_frame_score_counts_uncertain_large_vehicle_and_person_boxes():
     ]
     # low_conf 2 x1, large vehicle 1 x3, person 1 x2
     assert pilot.frame_score(boxes) == 7
+
+
+def make_round_pool() -> list[dict]:
+    return ([frame("A", i, float(i)) for i in range(100)] + [frame("B", i, 0.0) for i in range(12)]
+            + [frame("C", i, 0.0) for i in range(30)])
+
+
+def test_round_takes_all_listed_cameras_floors_the_rest_and_fills_by_score():
+    picked = pilot.select_active_round(make_round_pool(), n=50, per_camera_floor=5, take_all={"C"})
+    per_camera = Counter(f["camera"] for f in picked)
+    assert len(picked) == 50 and len({f["key"] for f in picked}) == 50
+    assert per_camera["C"] == 30 and per_camera["B"] == 5 and per_camera["A"] == 15
+    assert min(f["score"] for f in picked if f["camera"] == "A") == 85.0
+
+
+def test_round_is_deterministic():
+    assert pilot.select_active_round(make_round_pool(), 50, 5, {"C"}) == pilot.select_active_round(
+        make_round_pool(), 50, 5, {"C"})
+
+
+def test_round_too_small_for_take_all_and_floors_is_an_error():
+    try:
+        pilot.select_active_round(make_round_pool(), n=36, per_camera_floor=5, take_all={"C"})
+    except SystemExit as error:
+        assert "fit" in str(error)
+    else:
+        raise AssertionError("expected SystemExit")
