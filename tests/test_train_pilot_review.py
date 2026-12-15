@@ -83,6 +83,14 @@ def test_same_shapes_ignores_order_and_float_noise():
     assert not review.same_shapes(a, [{"label": "truck", "xyxy": [5, 5, 9, 9]}, b[1]])
 
 
+def test_same_shapes_tolerates_snapshot_rounding_across_a_boundary():
+    # The snapshot keeps 2 decimals: 294.6547 came back as 294.65, which rounds to a different 0.1 px (frame 1).
+    written = [{"label": "car", "xyxy": [294.6547082910547, 151.85152416025448, 335.0448706291045, 188.81879138491058]}]
+    stored = [{"label": "car", "xyxy": [294.65, 151.85, 335.04, 188.82]}]
+    assert review.same_shapes(written, stored)
+    assert not review.same_shapes(written, [{"label": "car", "xyxy": [295.65, 151.85, 335.04, 188.82]}])
+
+
 def test_frame_seconds_caps_idle_time():
     assert review.frame_seconds(100.0, 160.0) == 60.0
     assert review.frame_seconds(100.0, 100.0 + 3600) == review.IDLE_CAP_S

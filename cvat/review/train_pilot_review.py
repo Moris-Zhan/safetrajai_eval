@@ -122,9 +122,18 @@ def change_kinds(shapes: Sequence[Mapping], final: Sequence[Mapping]) -> dict[st
     return dict(kinds)
 
 
-def same_shapes(a: Sequence[Mapping], b: Sequence[Mapping]) -> bool:
-    key = lambda items: sorted((s["label"], tuple(round(float(v), 1) for v in s["xyxy"])) for s in items)
-    return key(a) == key(b)
+def same_shapes(a: Sequence[Mapping], b: Sequence[Mapping], tol: float = 0.05) -> bool:
+    """Same labels and boxes up to tol px per coordinate, order ignored (snapshots keep 2 decimals)."""
+    if len(a) != len(b):
+        return False
+    unmatched = list(b)
+    for shape in a:
+        match = next((other for other in unmatched if other["label"] == shape["label"]
+                      and all(abs(float(x) - float(y)) <= tol for x, y in zip(shape["xyxy"], other["xyxy"]))), None)
+        if match is None:
+            return False
+        unmatched.remove(match)
+    return True
 
 
 def frame_seconds(opened: float | None, done: float) -> float | None:
