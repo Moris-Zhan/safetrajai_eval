@@ -140,3 +140,23 @@ def test_part_stats_sums_assisted_work_and_tolerates_older_finals():
               "assisted": {"auto_added_kept": 2, "auto_added_changed": 1, "manual_applied": 0}},
              {"part": "active", "shapes": 3, "changes": {"kept": 3}, "seconds": 30.0}]
     assert review.part_stats(final)["active"]["assisted"] == {"auto_added_kept": 2, "auto_added_changed": 1, "manual_applied": 0}
+
+
+def test_replace_prefill_swaps_boxes_and_part_of_listed_frames_only():
+    original = {"weights": "base.pt", "frames": [
+        {"image": "a.jpg", "part": "active", "boxes": [{"label": "car"}], "removed_overlaps": []},
+        {"image": "b.jpg", "part": "active", "boxes": [{"label": "bus"}], "removed_overlaps": []}]}
+    new = [{"frame": 1, "image": "b.jpg", "boxes": [{"label": "truck"}], "removed_overlaps": [{"label": "car"}]}]
+    merged = review.replace_prefill(original, new, "r2_prelabel_v1", "runs/finetune/r2_prelabel_v1/weights/last.pt")
+    assert merged["frames"][0] == original["frames"][0]
+    assert merged["frames"][1] == {"image": "b.jpg", "part": "active_prelabel", "boxes": [{"label": "truck"}],
+                                   "removed_overlaps": [{"label": "car"}], "prefill_source": "r2_prelabel_v1"}
+    assert merged["prelabel"] == [{"name": "r2_prelabel_v1", "weights": "runs/finetune/r2_prelabel_v1/weights/last.pt",
+                                   "frames": [1]}]
+    assert original["frames"][1]["part"] == "active"  # the input is not changed
+    try:
+        review.replace_prefill(original, [{**new[0], "image": "c.jpg"}], "x", "w")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("an image mismatch must be refused")

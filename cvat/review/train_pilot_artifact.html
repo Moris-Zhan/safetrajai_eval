@@ -84,7 +84,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
 <header>
  <h1>訓練標籤覆核</h1>
  <span class="meta" id="progress">載入中…</span>
- <select id="part" aria-label="部分"><option value="">全部</option><option value="active">主動</option><option value="random">隨機</option></select>
+ <select id="part" aria-label="部分"><option value="">全部</option><option value="active">主動</option><option value="random">隨機</option><option value="active_prelabel">主動（暫時模型底稿）</option></select>
  <select id="order" aria-label="瀏覽順序"><option value="time">依時間</option><option value="cvat">依分數（CVAT 順序）</option></select>
  <button id="tabReview">覆核</button><button id="tabOverlaps">重疊確認 <span id="ovCount"></span></button><button id="tabStats">統計</button>
  <button class="sync" id="syncBtn">這批完成，請同步</button>
@@ -162,7 +162,7 @@ function isHidden(f,k){return hiddenSet(f).has(String(k))}
 
 function el(tag,props,...kids){const n=document.createElement(tag);Object.assign(n,props||{});kids.forEach(k=>n.append(k));return n}
 function notice(text,err){$("notices").append(el("div",{className:"note"+(err?" err":""),textContent:text}))}
-function shown(){const p=$("part").value,list=data.frames.filter(f=>!p||f.part===p);
+function partName(p){return {active:"主動",random:"隨機",active_prelabel:"主動（暫時模型底稿）"}[p]||p} function shown(){const p=$("part").value,list=data.frames.filter(f=>!p||f.part===p);
  if($("order").value!=="time"||!list.every(f=>f.seq!=null))return list;
  return[...list].sort((a,b)=>a.seq<b.seq?-1:a.seq>b.seq?1:a.frame_idx-b.frame_idx)}
 function iou(a,b){const w=Math.min(a[2],b[2])-Math.max(a[0],b[0]),h=Math.min(a[3],b[3])-Math.max(a[1],b[1]);if(w<=0||h<=0)return 0;
@@ -242,7 +242,7 @@ function go(k){if(!frames.length)return;const prev=current();if(prev&&!prev.sync
  if(!f.synced){const a=answerOf(f);if(!a.opened){a.opened=Date.now()/1000;save(f)}}
  if(db&&db.local)loadSuggest(f);
  img=new Image();img.onload=()=>{fit();draw()};img.src="img/"+encodeURIComponent(f.image);
- $("title").textContent=`${f.part==="active"?"主動":"隨機"} · 幀 ${f.frame} · ${f.image}`;
+ $("title").textContent=`${partName(f.part)} · 幀 ${f.frame} · ${f.image}`;
  const notes=[];if(f.synced)notes.push("這幀已寫回 CVAT，只能檢視。");if(f.edited)notes.push("這幀曾在 CVAT 修改過：預設沿用目前的類別。");
  const a=answers[f.id];if(a&&a.snapshot!==data.snapshot&&!f.synced)notes.push("這幀的答案來自較舊的快照；若框的編號對不上，請重新判斷。");
  $("frameNote").hidden=!notes.length;$("frameNote").textContent=notes.join(" ");
@@ -418,7 +418,7 @@ function renderOverlaps(){const box=$("overlaps"),pend=data.pending_overlaps||{}
 
 function renderStats(){const s=data.stats||{},rows=Object.entries(s);const t=el("table",{className:"stats"});
  t.innerHTML="<tr><th>部分</th><th>幀</th><th>框</th><th>修正率</th><th>不含 ignore</th><th>每幀中位數（秒）</th></tr>";
- rows.forEach(([name,v])=>{const tr=el("tr");[name==="active"?"主動":"隨機",v.frames,v.shapes,v.correction_rate==null?"–":(v.correction_rate*100).toFixed(1)+"%",
+ rows.forEach(([name,v])=>{const tr=el("tr");[partName(name),v.frames,v.shapes,v.correction_rate==null?"–":(v.correction_rate*100).toFixed(1)+"%",
   v.correction_rate_without_ignore==null?"–":(v.correction_rate_without_ignore*100).toFixed(1)+"%",v.median_seconds_per_frame==null?"–":Math.round(v.median_seconds_per_frame)].forEach(x=>tr.append(el("td",{textContent:String(x)})));t.append(tr)});
  $("stats").replaceChildren(el("p",{className:"meta",textContent:"只計已寫回 CVAT 的幀，每次同步後更新（資料時間 "+data.built_at.slice(0,16).replace("T"," ")+" UTC）。"}),rows.length?t:el("p",{textContent:"還沒有寫回的幀。"}))}
 

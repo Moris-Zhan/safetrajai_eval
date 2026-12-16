@@ -99,6 +99,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `scripts/detection_data/compare_label_style.py` | `style`：訓練標籤與 cctv_all8 GT 的風格距離關卡；`thresholds`：偽標籤門檻檢查 |
 | `scripts/detection_data/build_fair_val.py` | 從 C000012、C000056 驗證序列平均抽幀，產生基準模型底稿 `dataset/detection/fair_val/prefill.json`，建一次 |
 | `scripts/detection_data/build_train_pilot.py` | 訓練標籤人工修正試點：從 7 支訓練鏡頭挑主動 75＋隨機 75 幀，產生基準模型底稿（`low_conf`／`overlap`／`check_class` 旗標）到 `dataset/detection/train_pilot/`，建一次；`--random 0 --out <dir> --exclude-manifest <manifest> --take-all <cam...> --per-camera-floor N` 是只用主動分數的後續輪次（第二輪：`dataset/detection/train_r2`） |
+| `scripts/detection_data/prelabel_round.py` | 覆核輪次的暫時底稿模型（不是微調候選）：`export` 用試點與這一輪已完成幀的人工標籤匯出（ignore 塗灰，每段序列保留約 20% 已完成幀當比較用）→ 用 `train_finetune.py` 訓練 → `compare` 在保留幀上比較基準模型與暫時模型的底稿各需幾次修改 → `prefill` 對還沒開啟的幀產生新底稿 `dataset/detection/<round>/prefill_<name>.json` |
 
 ### 與 CVAT 往來（需要 `cvat_sdk`）
 
@@ -118,6 +119,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `cvat/review/sync_train_pilot.sh` | 一次跑完同步：plan → 寫回 CVAT → 新快照 → `data.json`（Claude 先把 artifact 資料庫匯出成 JSON，之後重新發布 `data.json`） |
 | `cvat/review/review_server.py --round <round>` | 本機版的訓練標籤覆核頁（第二輪起取代 artifact）：答案存在 `runs/cvat_review/<round>/db/`，按「這批完成，請同步」就在本機跑 `sync_train_pilot.sh`；預設只綁定 127.0.0.1:8772，用 localhost 轉送開啟 |
 | `cvat/review/propagate_labels.py backtest` | 從同一段序列已完成的幀推出建議（補框、改類別、刪除、調整框，框內畫面相似才套用）；`backtest` 在試點與這一輪已完成的幀上做留一法回測，輸出 `runs/cvat_review/<round>/propagate_backtest.json`。`review_server.py` 用它提供自動補框、P 鍵套用相似幀與一致性提示 |
+| `cvat/review/apply_prelabel.py --name <name>` | 把 `prefill_<name>.json` 寫進 CVAT（`REVIEW_ROUND=<round>`，CVAT client venv）：先備份，只換還沒有答案、CVAT 也沒被改過的幀，寫完驗證；`prefill.json` 中這些幀改為 `part: active_prelabel`（原檔留在 `prefill_base.json`），修正率與基準模型底稿分開統計。之後要跑 `fetch_train_pilot.py` 與 `sync_train_pilot_review.py build-data` |
 | `cvat/review/apply_train_pilot_review.py` | 把 `final_<UTC>.json` 寫回 CVAT：先備份，只寫回標註仍與快照相同的幀（其餘列為衝突），寫完重新抓標註驗證；`--dry-run` 只報告 |
 | `cvat/review/train_pilot_review.py` | 覆核頁與寫回腳本共用的純邏輯（預設判定、最終框、重疊檢查、修正分類），不依賴 cv2／cvat_sdk |
 | `cvat/review/ensure_backup_watch.sh` | 背景啟動 `backup_cvat_task.py --watch`（已在跑就不動作，pidfile），上次失敗時印出警告；由專案 SessionStart hook 自動呼叫 |

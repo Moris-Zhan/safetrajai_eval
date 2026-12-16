@@ -205,3 +205,17 @@ def part_stats(final: Sequence[Mapping]) -> dict:
             if seconds else None,
             "mean_seconds_per_frame": round(sum(seconds) / len(seconds), 1) if seconds else None}
     return stats
+
+
+def replace_prefill(prefill: Mapping, new_frames: Sequence[Mapping], name: str, weights: str) -> dict:
+    """prefill.json with the listed frames' boxes swapped for a temporary model's prefill (part active_prelabel)."""
+    frames = [dict(frame) for frame in prefill["frames"]]
+    for item in new_frames:
+        frame = frames[item["frame"]]
+        if frame["image"] != item["image"]:
+            raise ValueError(f"frame {item['frame']}: {item['image']} is not {frame['image']}")
+        frames[item["frame"]] = {**frame, "part": "active_prelabel", "boxes": list(item["boxes"]),
+                                 "removed_overlaps": list(item["removed_overlaps"]), "prefill_source": name}
+    history = list(prefill.get("prelabel", [])) + [{"name": name, "weights": weights,
+                                                    "frames": sorted(item["frame"] for item in new_frames)}]
+    return {**prefill, "frames": frames, "prelabel": history}

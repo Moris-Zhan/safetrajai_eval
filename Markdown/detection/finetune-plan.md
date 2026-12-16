@@ -334,3 +334,8 @@ Ultralytics val，數字是 mAP50-95：
 | Q8 | 縮小遮罩保留小目標；車輛類別改回基準模型的判斷，只保留刪除類修正與騎士規則；每個資料改動先過風格比較 |
 | Q9 | 偽標籤 ≥ 0.3 當標籤、0.1～0.3 塗灰，門檻先在 tune 上驗證 |
 | Q10 | 從基準模型開始，640、AdamW lr0 1e-4、凍結 10 層、50 epoch、last.pt、2 seed；順序是 E0 → v5a → v5b（→ WiSE） |
+- 暫時底稿模型（2026-12-16，使用者決定）：第二輪完成 169 幀時，用人工標籤訓練一個只用來產生底稿的暫時模型，換掉還沒打開的幀的底稿，覆核照常進行。
+  - 名稱 `r2_prelabel_v1`，不是微調候選。資料是試點 150 幀，加上第二輪已完成的幀扣掉保留幀，ignore 框塗灰；保留幀是每段序列約 20% 的已完成幀（34 幀），不參與訓練。
+  - 設定：從基準模型開始，AdamW、lr 1e-4、凍結 10 層、30 epoch，匯出在 `dataset/detection/exports/r2_prelabel_v1`（`scripts/detection_data/prelabel_round.py export`）。
+  - 換底稿前，在保留幀上用相同的底稿規則比較兩個模型，計算改成人工答案需要幾次修改（補框、刪除、改類別、調整框）；暫時模型明顯比較少、使用者同意後才換。
+  - 只換沒有答案、CVAT 也沒被改過的幀（`cvat/review/apply_prelabel.py`，先備份）；這些幀在 `prefill.json` 標成 `part: active_prelabel`，修正率與基準模型底稿分開統計，原檔留在 `prefill_base.json`。
