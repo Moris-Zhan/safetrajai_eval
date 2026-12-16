@@ -117,6 +117,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `cvat/review/sync_train_pilot_review.py` | artifact 覆核的本機端：`plan --answers <db 匯出檔>` 產生 `final_<UTC>.json`（完成且沒有待確認重疊的幀＋修正率＋工時）；`build-data` 產生 artifact 的 `data.json` 與影像 |
 | `cvat/review/sync_train_pilot.sh` | 一次跑完同步：plan → 寫回 CVAT → 新快照 → `data.json`（Claude 先把 artifact 資料庫匯出成 JSON，之後重新發布 `data.json`） |
 | `cvat/review/review_server.py --round <round>` | 本機版的訓練標籤覆核頁（第二輪起取代 artifact）：答案存在 `runs/cvat_review/<round>/db/`，按「這批完成，請同步」就在本機跑 `sync_train_pilot.sh`；預設只綁定 127.0.0.1:8772，用 localhost 轉送開啟 |
+| `cvat/review/propagate_labels.py backtest` | 從同一段序列已完成的幀推出建議（補框、改類別、刪除、調整框，框內畫面相似才套用）；`backtest` 在試點與這一輪已完成的幀上做留一法回測，輸出 `runs/cvat_review/<round>/propagate_backtest.json`。`review_server.py` 用它提供自動補框、P 鍵套用相似幀與一致性提示 |
 | `cvat/review/apply_train_pilot_review.py` | 把 `final_<UTC>.json` 寫回 CVAT：先備份，只寫回標註仍與快照相同的幀（其餘列為衝突），寫完重新抓標註驗證；`--dry-run` 只報告 |
 | `cvat/review/train_pilot_review.py` | 覆核頁與寫回腳本共用的純邏輯（預設判定、最終框、重疊檢查、修正分類），不依賴 cv2／cvat_sdk |
 | `cvat/review/ensure_backup_watch.sh` | 背景啟動 `backup_cvat_task.py --watch`（已在跑就不動作，pidfile），上次失敗時印出警告；由專案 SessionStart hook 自動呼叫 |

@@ -237,7 +237,7 @@ Ultralytics val，數字是 mAP50-95：
   - 主動部分 1,995 框（low_conf 681、check_class 552）；隨機部分 1,535 框（low_conf 312、check_class 213）。
 - CVAT task 2（`cvat/review/create_train_pilot_task.py`）：job 2 是主動部分（第 0～74 幀），job 3 是隨機部分（第 75～149 幀）。
 - 2026-12-08 重建：原 task 2 在 12-04 環境重啟時遺失（job 2 的修正沒有匯出），依同一份 `prefill.json` 重建成 **task 1**：job 1 是主動部分、job 2 是隨機部分，帶 `ignore` 標籤。舊紀錄移到 `train_pilot/temp/`。主動部分要重標，工時標註為第二次標。之後每次存檔都用 `cvat/review/backup_cvat_task.py` 備份。
-- 2026-12-08 改用覆核頁（提問 Q1～Q7 都照建議）：逐框在 CVAT 修太累，改成 `fetch_train_pilot.py` → 覆核頁 → `apply_train_pilot_review.py`。同日再改為 claude.ai 私人 artifact 覆核（提問都照使用者決定）：影像上傳到私人 artifact（使用者同意，試點結束後刪除），答案存在 artifact 資料庫，本機覆核頁移除；同步由 Claude 在對話中執行（使用者說「同步」、頁面上的同步請求每 15 分鐘檢查一次、每天 23:00），全自動寫回（先備份、衝突幀跳過）；有不同類別重疊的幀等重疊確認後才寫回。
+- 2026-12-08 改用覆核頁（提問 Q1～Q7 都照建議）：逐框在 CVAT 修太累，改成 `fetch_train_pilot.py` → 覆核頁 → `apply_train_pilot_review.py`。同日再改為 claude.ai 私人 artifact 覆核（提問都照使用者決定）：影像上傳到私人 artifact（使用者同意；原定試點結束後刪除，2026-12-15 改為保留當作 demo 範例），答案存在 artifact 資料庫，本機覆核頁移除；同步由 Claude 在對話中執行（使用者說「同步」、頁面上的同步請求每 15 分鐘檢查一次、每天 23:00），全自動寫回（先備份、衝突幀跳過）；有不同類別重疊的幀等重疊確認後才寫回。
   - 預設：`low_conf` 框預設 ignore；與保留標籤 IoU ≥ 0.5 的 `low_conf` 框視為重複、預設刪除；其餘保留原類別。已在 CVAT 改過的幀（第 0～10 幀）預設沿用目前的類別。
   - 每框可選 6 類／ignore／刪除、改框；每幀可補漏標框。
   - 送出後的重疊檢查（IoU ≥ 0.7）：同類別重複只留信心高的、蓋在標籤上的 ignore 刪除；不同類別（scooter＋person 除外）列在 `/overlaps` 由人決定。
@@ -279,6 +279,18 @@ Ultralytics val，數字是 mAP50-95：
   - 透過 localhost 轉送（VS Code 連接埠轉送或 `kubectl port-forward`）開啟 `http://localhost:8772/?token=<runs/cvat_review/server_token>`。
 - 腳本用環境變數 `REVIEW_ROUND`（預設 `train_pilot`）切換這一輪的 `dataset/detection/<round>` 與 `runs/cvat_review/<round>`。
 - 中途訓練：人工標籤累積到約 500 幀（試點 150＋新的 350）時，先訓練 E2a，在 tune 與 fair_val 上確認方向。人工標籤沒有讓分數變好時，就停止剩下的覆核。
+- 覆核輔助（2026-12-15，使用者決定）：850 幀只來自 8 段固定鏡頭序列，同一個靜止物體在很多幀重複出現。
+  - 回測（`cvat/review/propagate_labels.py backtest`，試點 150 幀＋第二輪已完成 4 幀，留一法，畫面相似度門檻 0.9）：
+    - 補框（只用人手畫的框，不補 ignore）86 個，73% 和人工答案一致，涵蓋 24% 的人工補框；
+    - 改類別 38%、刪除 22%、調整框 55%。
+  - 原定門檻「90% 和人工答案一致」任何規則都達不到：同一個靜止物體在試點不同幀的人工答案只有 64% 相同（delete 與 ignore 視為相同時 79%），分歧最多的是 delete／ignore 互換與 car／small_truck 互換。
+  - 決定：
+    - 改以操作成本判斷，只自動補框（第一次打開一幀時補上，標記 ⚙ 與來源幀）；
+    - 其他修改改成手動：P 鍵套用同一段序列時間最接近的已完成幀的全部修改（相似度門檻 0.8）；
+    - 頁面預設依時間瀏覽；
+    - 選取的框顯示這個位置之前被標成什麼。
+    - 試點本身的不一致先不處理，E2a 結果不如預期時再回頭處理。
+  - 修正率仍以最終標籤和模型底稿比較（衡量模型錯多少）；自動補框保留、修改、刪除的數量與 P 鍵套用的修改數，另外記在統計的 `assisted`。
 
 ## 5. 驗收
 

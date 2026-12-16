@@ -85,9 +85,11 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
  <h1>訓練標籤覆核</h1>
  <span class="meta" id="progress">載入中…</span>
  <select id="part" aria-label="部分"><option value="">全部</option><option value="active">主動</option><option value="random">隨機</option></select>
+ <select id="order" aria-label="瀏覽順序"><option value="time">依時間</option><option value="cvat">依分數（CVAT 順序）</option></select>
  <button id="tabReview">覆核</button><button id="tabOverlaps">重疊確認 <span id="ovCount"></span></button><button id="tabStats">統計</button>
  <button class="sync" id="syncBtn">這批完成，請同步</button>
  <span class="meta" id="saveState"></span>
+ <span class="meta" id="assistMsg"></span>
 </header>
 <main>
  <div id="notices"></div>
@@ -130,6 +132,8 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;
      <span><kbd>1</kbd>–<kbd>6</kbd> 或 <kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>6</kbd> 改選取框的類別；<kbd>7</kbd> 或 <kbd>I</kbd> ignore</span>
      <span><kbd>Del</kbd> 刪除選取框：框會從畫面和物件清單消失；<kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原，或在篩選選「只看 刪除」（或點「標籤」分頁的「刪除」）找回再改類別</span>
      <span><kbd>Tab</kbd>／<kbd>Shift</kbd>+<kbd>Tab</kbd> 依清單順序選下一個／上一個框</span>
+     <span><kbd>P</kbd> 套用相似幀：把同一段序列時間最接近的已完成幀的修改（補框、改類別、刪除、調整框）套到這一幀，已不在原地的物體不套；<kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原（只有本機版）</span>
+     <span>⚙ 自動補上的框：第一次打開一幀時，從同一段序列已完成的幀補上停在原地的物體（框內畫面相似才補）；不對就刪除或改類別。選取的框會顯示這個位置之前被標成什麼</span>
      <span><kbd>F</kbd>／<kbd>→</kbd> 下一幀，<kbd>D</kbd>／<kbd>←</kbd> 上一幀</span>
      <span><kbd>Enter</kbd> 這幀完成並跳到下一幀未完成的</span>
      <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>／<kbd>Ctrl</kbd>+<kbd>Y</kbd> 重做，<kbd>Ctrl</kbd>+<kbd>S</kbd> 立即存檔</span>
@@ -151,14 +155,41 @@ const COLORS={person:"#e040fb",car:"#29b6f6",scooter:"#ffa726",small_truck:"#26d
 const HANDLE=7;
 const $=id=>document.getElementById(id);
 let data=null,db=null,answers={},overlapAnswers={},frames=[],index=0,sel=null,drawing=false,op=null,zoom=1,img=null,hide=false,hover=null;
-const saveTimers={},history={},hidden={};
+const saveTimers={},history={},hidden={},hints={};
 const flagsOf=s=>[s.low_conf&&"低信心",s.overlap&&"重疊",s.check_class&&"確認類別"].filter(Boolean);
 function hiddenSet(f){return hidden[f.id]||(hidden[f.id]=new Set())}
 function isHidden(f,k){return hiddenSet(f).has(String(k))}
 
 function el(tag,props,...kids){const n=document.createElement(tag);Object.assign(n,props||{});kids.forEach(k=>n.append(k));return n}
 function notice(text,err){$("notices").append(el("div",{className:"note"+(err?" err":""),textContent:text}))}
-function shown(){const p=$("part").value;return data.frames.filter(f=>!p||f.part===p)}
+function shown(){const p=$("part").value,list=data.frames.filter(f=>!p||f.part===p);
+ if($("order").value!=="time"||!list.every(f=>f.seq!=null))return list;
+ return[...list].sort((a,b)=>a.seq<b.seq?-1:a.seq>b.seq?1:a.frame_idx-b.frame_idx)}
+function iou(a,b){const w=Math.min(a[2],b[2])-Math.max(a[0],b[0]),h=Math.min(a[3],b[3])-Math.max(a[1],b[1]);if(w<=0||h<=0)return 0;
+ const i=w*h;return i/((a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-i)}
+function srcName(k){if(!k)return"";const[r,id]=k.split(":");return(r==="train_pilot"?"試點 ":"")+id}
+// Suggestions from reviewed frames of the same sequence (review_server.py /api/suggest; local server only).
+function loadSuggest(f){fetch("api/suggest/"+f.id+"?mode=auto",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(s=>{if(!s)return;
+ hints[f.id]=s.history||{};const a=answers[f.id];
+ if(a&&!f.synced&&!a.done&&!a.assist_checked){if(!hist(f).undo.length&&!a.added.length)
+   a.added.push(...(s.added||[]).map((x,k)=>({label:x.label,xyxy:x.xyxy,auto:"auto",from:s.origin["add:"+k],orig:{label:x.label,xyxy:[...x.xyxy]}})));
+  a.assist_checked=true;a.auto_suggested=a.added.filter(x=>x.auto==="auto").length;save(f)}
+ if(current()===f){renderRows();draw()}}).catch(()=>{})}
+function applySimilar(){const f=current();if(!editable())return;if(!db||!db.local){$("assistMsg").textContent="套用相似幀只有本機版可用";return}
+ $("assistMsg").textContent="尋找相似幀…";
+ fetch("api/suggest/"+f.id+"?mode=manual",{credentials:"same-origin"}).then(r=>r.json()).then(s=>{if(current()!==f)return;
+  if(!s.source){$("assistMsg").textContent="同一段序列還沒有已完成的幀";return}
+  const a=answerOf(f),taken=keys(f).filter(k=>labelAt(f,k)!=="delete").map(k=>boxAt(f,k));
+  const adds=(s.added||[]).filter(x=>!taken.some(b=>iou(b,x.xyxy)>=0.5));
+  const n=Object.keys(s.boxes).length+Object.keys(s.corrections).length+adds.length;
+  if(!n){$("assistMsg").textContent=`${srcName(s.source)} 沒有可套用到這幀的修改`;return}
+  mutate(x=>{x.propagated=x.propagated||{};
+   Object.entries(s.boxes).forEach(([i,v])=>{x.boxes[i]=v;x.propagated[i]=s.source});
+   Object.entries(s.corrections).forEach(([i,b])=>{x.corrections[i]=b;x.propagated[i]=s.source});
+   adds.forEach(y=>x.added.push({label:y.label,xyxy:y.xyxy,auto:"manual",from:s.source}));
+   x.manual_applied=(x.manual_applied||0)+n});
+  $("assistMsg").textContent=`已套用 ${srcName(s.source)} 的 ${n} 項修改（Ctrl+Z 復原）`})
+ .catch(e=>{$("assistMsg").textContent="套用失敗："+(e&&e.message||e)})}
 function current(){return frames[index]}
 function answerOf(f){if(!answers[f.id])answers[f.id]={snapshot:data.snapshot,boxes:{...f.defaults},corrections:{},added:[],opened:null,done:false,done_at:null};return answers[f.id]}
 function editable(){const f=current();return f&&!f.synced}
@@ -207,8 +238,9 @@ function renderStrip(){$("strip").replaceChildren(...frames.map((f,k)=>{const b=
  b.onclick=()=>go(k);return b}))}
 
 function go(k){if(!frames.length)return;const prev=current();if(prev&&!prev.synced&&saveTimers[prev.id]){clearTimeout(saveTimers[prev.id]);write(prev)}
- closeCtx();index=Math.max(0,Math.min(frames.length-1,k));sel=null;hover=null;drawing=false;op=null;$("objList").scrollTop=0;const f=current();
+ closeCtx();$("assistMsg").textContent="";index=Math.max(0,Math.min(frames.length-1,k));sel=null;hover=null;drawing=false;op=null;$("objList").scrollTop=0;const f=current();
  if(!f.synced){const a=answerOf(f);if(!a.opened){a.opened=Date.now()/1000;save(f)}}
+ if(db&&db.local)loadSuggest(f);
  img=new Image();img.onload=()=>{fit();draw()};img.src="img/"+encodeURIComponent(f.image);
  $("title").textContent=`${f.part==="active"?"主動":"隨機"} · 幀 ${f.frame} · ${f.image}`;
  const notes=[];if(f.synced)notes.push("這幀已寫回 CVAT，只能檢視。");if(f.edited)notes.push("這幀曾在 CVAT 修改過：預設沿用目前的類別。");
@@ -231,11 +263,14 @@ function draw(){if(!img||!img.naturalWidth)return;const f=current(),cv=$("cv"),c
  const tag=(t,b)=>{c.font="bold 13px sans-serif";c.setLineDash([]);c.lineWidth=3;c.strokeStyle="#000";c.fillStyle="#ffeb3b";const x=b[0]*zoom,y=Math.max(13,b[1]*zoom-3);c.strokeText(t,x,y);c.fillText(t,x,y)};
  keys(f).forEach(k=>{if(!shownKey(f,k))return;const v=labelAt(f,k),b=(op&&op.key===k&&op.cur)||boxAt(f,k),isSel=sel===k,isHover=hover===k&&!isSel;
   if(isSel||isHover){c.fillStyle=isSel?"rgba(47,111,222,0.15)":"rgba(255,235,59,0.22)";c.fillRect(b[0]*zoom,b[1]*zoom,(b[2]-b[0])*zoom,(b[3]-b[1])*zoom)}
-  rect(b,COLORS[v],v==="ignore"||v==="delete",isSel||isHover?3:(v==="delete"?1:2));tag(typeof k==="number"?String(k+1):"+"+(+k.slice(1)+1),b)});
+  rect(b,COLORS[v],v==="ignore"||v==="delete",isSel||isHover?3:(v==="delete"?1:2));tag((typeof k==="number"?String(k+1):"+"+(+k.slice(1)+1))+(assistOf(f,k)?"⚙":""),b)});
  if(sel!==null&&editable()){const b=(op&&op.key===sel&&op.cur)||boxAt(f,sel);c.setLineDash([]);
   Object.values(handles(b)).forEach(([x,y])=>{c.fillStyle="#fff";c.strokeStyle="#2f6fde";c.lineWidth=1.5;c.fillRect(x-4,y-4,8,8);c.strokeRect(x-4,y-4,8,8)})}
  if(op&&op.type==="draw"&&op.cur)rect(op.cur,COLORS[$("drawLabel").value],false,2)}
 
+function assistOf(f,k){const a=answers[f.id];if(!a||f.synced)return null;
+ if(typeof k==="number")return a.propagated&&a.propagated[k]?{kind:"manual",from:a.propagated[k]}:null;
+ const x=a.added[+k.slice(1)];return x&&x.auto?{kind:x.auto,from:x.from}:null}
 function objItem(f,key){const isAdded=typeof key==="string",v=labelAt(f,key),b=boxAt(f,key),s=isAdded?null:f.shapes[key],flags=s?flagsOf(s):[];
  const item=el("div",{className:"obj"+(sel===key?" sel":"")+(hover===key?" hover":"")+(v==="delete"?" del":"")+(isHidden(f,key)?" hid":"")});
  item.dataset.key=String(key);
@@ -248,12 +283,16 @@ function objItem(f,key){const isAdded=typeof key==="string",v=labelAt(f,key),b=b
   onclick:e=>{e.stopPropagation();const hs=hiddenSet(f),sk=String(key);if(hs.has(sk))hs.delete(sk);else{hs.add(sk);if(sel===key)sel=null}renderRows();setHint();draw()}});
  const bin=el("button",{className:"ib",textContent:"🗑",disabled:!!f.synced,title:isAdded?"刪除這個新框":(v==="delete"?"還原（取消刪除）":"刪除（Del）"),
   onclick:e=>{e.stopPropagation();sel=key;toggleDelete();setHint()}});
- const id=el("span",{className:"id",textContent:(flags.length?"★":"")+(isAdded?"+"+(+key.slice(1)+1):"#"+(key+1))});
- if(flags.length)id.title=flags.join("、");
+ const assist=assistOf(f,key),assistText=assist?(assist.kind==="auto"?"自動補上，來自 ":"按 P 套用，來自 ")+srcName(assist.from):"";
+ const id=el("span",{className:"id",textContent:(flags.length?"★":"")+(assist?"⚙":"")+(isAdded?"+"+(+key.slice(1)+1):"#"+(key+1))});
+ if(flags.length||assist)id.title=[...flags,assistText].filter(Boolean).join("、");
  item.append(el("div",{className:"line"},sw,id,pick,el("span",{className:"conf",textContent:s&&s.conf!=null?s.conf.toFixed(2):""}),eye,bin));
  if(sel===key){const det=el("div",{className:"det"});
   det.append(el("span",{textContent:s?`預標：${s.label}${s.conf==null?"":"（信心 "+s.conf.toFixed(2)+"）"}`:"新增的框"}));
   if(flags.length)det.append(el("span",{textContent:"旗標："+flags.join("、")}));
+  if(assist)det.append(el("span",{textContent:"⚙ "+assistText}));
+  const past=!isAdded&&hints[f.id]&&hints[f.id][key];
+  if(past)det.append(el("span",{textContent:"這個位置之前標成："+Object.entries(past).sort((x,y)=>y[1]-x[1]).map(([v,n])=>`${VLABEL[v]||v} ×${n}`).join("、")}));
   det.append(el("span",{textContent:`x ${Math.round(b[0])}　y ${Math.round(b[1])}　w ${Math.round(b[2]-b[0])}　h ${Math.round(b[3]-b[1])}`}));
   const a=answers[f.id];if(!isAdded&&!f.synced&&a&&a.corrections[key])det.append(el("button",{className:"v",textContent:"還原框位置",onclick:e=>{e.stopPropagation();mutate(x=>{delete x.corrections[key]})}}));
   item.append(det)}
@@ -355,6 +394,7 @@ document.addEventListener("keydown",e=>{if($("review").hidden||["SELECT","INPUT"
  if(lower==="f"||k==="ArrowRight"){go(index+1);return}
  if(lower==="d"||k==="ArrowLeft"){go(index-1);return}
  if(lower==="n"){startDraw();return}
+ if(lower==="p"){applySimilar();return}
  if(lower==="i"){setLabel("ignore");return}
  if(lower==="h"){hide=!hide;draw();return}
  if(k==="+"||k==="="){setZoom(zoom*1.25);return}
@@ -393,6 +433,7 @@ VERDICTS.forEach(n=>$("filterBy").append(el("option",{value:n,textContent:"只�
 $("sortBy").onchange=renderRows;
 $("filterBy").onchange=()=>{const f=current();if(f&&sel!==null&&!shownKey(f,sel))sel=null;renderRows();setHint();draw()};
 ["Objects","Labels","Help"].forEach(n=>{$("st"+n).onclick=()=>sideTab(n)});sideTab("Objects");
+$("order").onchange=()=>{frames=shown();go(Math.max(0,frames.findIndex(f=>!f.synced&&!(answers[f.id]&&answers[f.id].done))))};
 $("part").onchange=()=>{frames=shown();go(Math.max(0,frames.findIndex(f=>!f.synced&&!(answers[f.id]&&answers[f.id].done))))};
 $("syncBtn").onclick=()=>{if(!db){$("saveState").textContent="無法送出（資料庫不可用）";return}flush();
  const done=data.frames.filter(f=>answers[f.id]&&answers[f.id].done&&!f.synced).length;

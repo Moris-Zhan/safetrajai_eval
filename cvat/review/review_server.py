@@ -9,7 +9,10 @@ Serves cvat/review/train_pilot_artifact.html at /, plus data.json and img/ from 
 stored as runs/cvat_review/<round>/db/<collection>/<id>.json (collections answers, overlaps, sync; atomic writes).
 PUT /api/db/sync/request (the page's "這批完成，請同步" button) dumps the db to db_dump_<UTC>.json and runs
 cvat/review/sync_train_pilot.sh with REVIEW_ROUND=<round> in the background (one at a time; log sync_<UTC>.log);
-GET /api/sync reports its state. Every request needs the access token (?token= once, then a cookie), shared with the
+GET /api/sync reports its state. GET /api/suggest/<frame id>?mode=auto|manual returns suggestions copied from the
+reviewed frames of the same sequence (cvat/review/propagate_labels.py): auto = boxes to add when a frame is opened
+for the first time plus how each model box was labelled at the same place before; manual = every change of the
+nearest reviewed frame (the page's P key). Every request needs the access token (?token= once, then a cookie), shared with the
 other review servers (runs/cvat_review/server_token).
 
     /mnt/moris/miniconda3/envs/track_eval/bin/python cvat/review/review_server.py --round train_r2 [--host 127.0.0.1] [--port 8772]
@@ -20,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import hmac
+import importlib.util
 import json
 import os
 import re
@@ -110,7 +114,51 @@ class SyncRunner:
             self.lock.release()
 
 
-def make_handler(store: DocStore, artifact_dir: Path, sync: SyncRunner, token: str) -> type:
+class Suggester:
+    AUTO_SIMILARITY = 0.9
+    MANUAL_SIMILARITY = 0.8
+    MAX_SOURCES = 30
+
+    def __init__(self, round_name: str, store: DocStore) -> None:
+        spec = importlib.util.spec_from_file_location("propagate_labels", Path(__file__).with_name("propagate_labels.py"))
+        self.prop = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.prop)
+        self.round_name, self.store = round_name, store
+        self.lock = threading.Lock()
+        self.load_image = self.prop.image_loader()
+        self.pilot = None if round_name == "train_pilot" else self.prop.pilot_frames()
+        self.meta = self.prop._manifest(round_name)
+        self.snapshot_name, self.snapshot, self.older = None, None, {}
+
+    def _older(self, name: str) -> dict:
+        if name not in self.older:
+            self.older[name] = json.loads((self.prop.newest_snapshot(self.round_name).parent / name).read_text(encoding="utf-8"))
+        return self.older[name]
+
+    def suggest(self, frame_id: str, mode: str) -> dict | None:
+        if mode not in ("auto", "manual"):
+            raise ValueError(f"unknown mode {mode}")
+        with self.lock:
+            newest = self.prop.newest_snapshot(self.round_name)
+            if newest.name != self.snapshot_name:
+                self.snapshot_name, self.snapshot = newest.name, json.loads(newest.read_text(encoding="utf-8"))
+            answers = {doc["id"]: doc["data"] for doc in self.store.list("answers")}
+            frames = self.prop.round_frames(self.round_name, answers, self.snapshot, self.meta, self._older)
+            target = next((f for f in frames if f"f{f['frame']}" == frame_id), None)
+            if target is None:
+                return None
+            reviewed = [f for f in frames if f["final"] is not None] + (self.pilot or [])
+            if mode == "manual":
+                sources = self.prop.nearest_sources(target, reviewed, 1)
+                result = self.prop.suggest(target, sources, self.load_image, self.MANUAL_SIMILARITY, include_ignore_adds=True)
+                return {**result, "source": sources[0]["key"] if sources else None}
+            sources = self.prop.nearest_sources(target, reviewed, self.MAX_SOURCES)
+            result = self.prop.suggest(target, sources, self.load_image, self.AUTO_SIMILARITY, rules=("add",))
+            return {**result, "history": self.prop.place_history(target, sources, self.load_image, self.AUTO_SIMILARITY)}
+
+
+def make_handler(store: DocStore, artifact_dir: Path, sync: SyncRunner, token: str,
+                 suggester: Suggester | None = None) -> type:
     if not token:
         raise ValueError("token must not be empty: the page serves CCTV frames")
 
@@ -157,6 +205,18 @@ def make_handler(store: DocStore, artifact_dir: Path, sync: SyncRunner, token: s
                 self._json(200, {"round": sync.round_name})
             elif path == "/api/sync":
                 self._json(200, sync.state)
+            elif path.startswith("/api/suggest/"):
+                frame_id = path[len("/api/suggest/"):]
+                mode = parse_qs(urlsplit(self.path).query).get("mode", ["auto"])[0]
+                if suggester is None or not SAFE_ID.match(frame_id):
+                    self._json(404, {"error": "not found"})
+                    return
+                try:
+                    result = suggester.suggest(frame_id, mode)
+                except ValueError as error:
+                    self._json(400, {"error": str(error)})
+                    return
+                self._json(404, {"error": "unknown frame"}) if result is None else self._json(200, result)
             elif path.startswith("/api/db/"):
                 try:
                     self._json(200, store.list(path[len("/api/db/"):]))
@@ -190,7 +250,7 @@ def make_handler(store: DocStore, artifact_dir: Path, sync: SyncRunner, token: s
 
         def log_message(self, format: str, *args: Any) -> None:
             line = f"{self.address_string()} - {format % args}"
-            if "/img/" not in line and "/api/db/" not in line:
+            if "/img/" not in line and "/api/db/" not in line and "/api/suggest/" not in line:
                 print(redact_token(line), flush=True)
 
     return Handler
@@ -211,7 +271,8 @@ def main() -> None:
     token = args.token or load_or_create_token(TOKEN_PATH)
     store = DocStore(work_dir / "db")
     server = ThreadingHTTPServer((args.host, args.port),
-                                 make_handler(store, artifact_dir, SyncRunner(store, work_dir, args.round), token))
+                                 make_handler(store, artifact_dir, SyncRunner(store, work_dir, args.round), token,
+                                              Suggester(args.round, store)))
     server.daemon_threads = True
     print(f"train-label review {args.round} on {args.host}:{args.port}, db {store.root} (Ctrl+C to stop)", flush=True)
     print(f"URL (replace the host with one that reaches this machine): "

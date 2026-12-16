@@ -142,6 +142,17 @@ def frame_seconds(opened: float | None, done: float) -> float | None:
     return min(done - opened, IDLE_CAP_S)
 
 
+def assisted_counts(answer: Mapping) -> dict[str, int]:
+    """Suggested work in an answer: auto-added boxes kept as suggested or changed, and changes applied with the
+    page's P key (manual_applied); a suggested box keeps its suggestion in "orig", and auto_suggested counts the
+    suggestions, so the ones the person deleted are auto_added_rejected."""
+    auto = [box for box in answer.get("added", []) if box.get("auto") == "auto" and box.get("orig")]
+    kept = sum(box["orig"]["label"] == box["label"] and not _moved(box["orig"]["xyxy"], box["xyxy"]) for box in auto)
+    return {"auto_added_kept": kept, "auto_added_changed": len(auto) - kept,
+            "auto_added_rejected": max(0, int(answer.get("auto_suggested", 0)) - len(auto)),
+            "manual_applied": int(answer.get("manual_applied", 0))}
+
+
 def plan_sync(frames: Sequence[Mapping], answers: Mapping[str, Mapping], choices: Mapping[str, Mapping[str, str]],
               snapshot: str, synced: set, unchanged_since: Mapping[str, set] | None = None) -> dict:
     """What a sync writes to CVAT. frames come from the current snapshot (its file name is `snapshot`); an answer
@@ -165,7 +176,7 @@ def plan_sync(frames: Sequence[Mapping], answers: Mapping[str, Mapping], choices
         boxes = resolve(kept, conflicts, chosen)
         final.append({"frame": item["frame"], "image": item["image"], "part": item["part"],
                       "edited_in_cvat": item["edited"], "boxes": boxes, "shapes": len(item["shapes"]),
-                      "changes": change_kinds(item["shapes"], boxes),
+                      "changes": change_kinds(item["shapes"], boxes), "assisted": assisted_counts(answer),
                       "seconds": frame_seconds(answer.get("opened"), answer["done_at"]) if answer.get("done_at") else None})
     return {"final": final, "pending_overlaps": pending, "stale": stale}
 
@@ -173,10 +184,11 @@ def plan_sync(frames: Sequence[Mapping], answers: Mapping[str, Mapping], choices
 def part_stats(final: Sequence[Mapping]) -> dict:
     parts: dict = {}
     for item in final:
-        part = parts.setdefault(item["part"], {"frames": 0, "shapes": 0, "changes": Counter(), "seconds": []})
+        part = parts.setdefault(item["part"], {"frames": 0, "shapes": 0, "changes": Counter(), "seconds": [], "assisted": Counter()})
         part["frames"] += 1
         part["shapes"] += item["shapes"]
         part["changes"].update(item["changes"])
+        part["assisted"].update(item.get("assisted", {}))
         if item.get("seconds") is not None:
             part["seconds"].append(item["seconds"])
     stats = {}
@@ -185,7 +197,7 @@ def part_stats(final: Sequence[Mapping]) -> dict:
         seconds = sorted(part["seconds"])
         middle = len(seconds) // 2
         stats[name] = {
-            "frames": part["frames"], "shapes": part["shapes"], "changes": dict(part["changes"]),
+            "frames": part["frames"], "shapes": part["shapes"], "changes": dict(part["changes"]), "assisted": dict(part["assisted"]),
             "correction_rate": round(changed / part["shapes"], 4) if part["shapes"] else None,
             "correction_rate_without_ignore": round((changed - part["changes"]["to_ignore"]) / part["shapes"], 4)
             if part["shapes"] else None,

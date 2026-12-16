@@ -133,3 +133,10 @@ def test_part_stats_rates_and_times():
     assert stats["frames"] == 2 and stats["shapes"] == 10
     assert stats["correction_rate"] == 0.2 and stats["correction_rate_without_ignore"] == 0.1
     assert stats["median_seconds_per_frame"] == 90.0
+
+
+def test_part_stats_sums_assisted_work_and_tolerates_older_finals():
+    final = [{"part": "active", "shapes": 4, "changes": {"kept": 4}, "seconds": 60.0,
+              "assisted": {"auto_added_kept": 2, "auto_added_changed": 1, "manual_applied": 0}},
+             {"part": "active", "shapes": 3, "changes": {"kept": 3}, "seconds": 30.0}]
+    assert review.part_stats(final)["active"]["assisted"] == {"auto_added_kept": 2, "auto_added_changed": 1, "manual_applied": 0}

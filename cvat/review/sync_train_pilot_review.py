@@ -15,6 +15,7 @@ The whole sync (plan -> apply -> fetch -> build-data) is cvat/review/sync_train_
 from __future__ import annotations
 
 import argparse
+import csv
 import importlib.util
 import json
 import os
@@ -93,6 +94,8 @@ def build_data() -> Path:
     finals = sorted(WORK_DIR.glob("final_*.json"))
     last = json.loads(finals[-1].read_text(encoding="utf-8")) if finals else {}
     synced = synced_frames()
+    with (PILOT / "manifest.csv").open(encoding="utf-8") as handle:
+        order = {row["image"]: (row["seq"], int(row["frame_idx"])) for row in csv.DictReader(handle)}
     (ARTIFACT_DIR / "img").mkdir(parents=True, exist_ok=True)
     for frame in frames:
         target = ARTIFACT_DIR / "img" / frame["image"]
@@ -103,6 +106,7 @@ def build_data() -> Path:
             "pending_overlaps": last.get("pending_overlaps", {}), "stale": last.get("stale", []),
             "frames": [{"id": f"f{f['frame']}", "frame": f["frame"], "image": f["image"], "part": f["part"],
                         "width": f["width"], "height": f["height"], "edited": f["edited"], "synced": f["frame"] in synced,
+                        "seq": order[f["image"]][0], "frame_idx": order[f["image"]][1],
                         "shapes": [{"label": s["label"], "xyxy": [round(v, 1) for v in s["xyxy"]],
                                     "conf": s.get("conf"), "low_conf": s.get("low_conf", False),
                                     "overlap": s.get("overlap", False), "check_class": s.get("check_class", False)}
