@@ -17,10 +17,10 @@ With --random 0 the round is active only (select_active_round): the --take-all c
 every other camera its --per-camera-floor best frames, the rest goes by global score. --exclude-manifest drops frames
 already reviewed in earlier rounds.
 
-Output: <--out>/{images/<stem>.jpg, manifest.csv, prefill.json} (default dataset/detection/train_pilot)
+Output: <--out>/{images/<stem>.jpg, manifest.csv, prefill.json} (default dataset/detection/human/review/train_pilot)
     python scripts/detection_data/build_train_pilot.py --active 75 --random 75
-    python scripts/detection_data/build_train_pilot.py --active 850 --random 0 --out dataset/detection/train_r2 \
-        --exclude-manifest dataset/detection/train_pilot/manifest.csv --take-all C000043 C000085
+    python scripts/detection_data/build_train_pilot.py --active 850 --random 0 --out dataset/detection/human/review/train_r2 \
+        --exclude-manifest dataset/detection/human/review/train_pilot/manifest.csv --take-all C000043 C000085
 """
 from __future__ import annotations
 
@@ -38,8 +38,8 @@ from safetrajai.detection.prefill import DEFAULT_KEEP_BOTH_PAIRS, DEFAULT_OVERLA
 from safetrajai.paths import PROJECT_ROOT
 
 DETECTION_ROOT = PROJECT_ROOT / "dataset" / "detection"
-MANIFEST = DETECTION_ROOT / "splits" / "pilot_v1" / "manifest.csv"
-OUT = DETECTION_ROOT / "train_pilot"
+MANIFEST = DETECTION_ROOT / "pseudo" / "pilot_v1" / "manifest.csv"
+OUT = DETECTION_ROOT / "human" / "review" / "train_pilot"
 WEIGHTS = PROJECT_ROOT / "models" / "yolo" / "yolo11x_base.pt"
 EXCLUDED_CAMERAS = ("C000012", "C000056", "C000025")
 LARGE_VEHICLES = frozenset({"bus", "truck", "small_truck"})
@@ -144,7 +144,7 @@ def main() -> None:
     model = YOLO(str(WEIGHTS))
     pool = []
     for row in rows:
-        result = model.predict(str(DETECTION_ROOT / "images" / row["image_path"]), imgsz=640, conf=args.conf,
+        result = model.predict(str(DETECTION_ROOT / "pseudo" / "pilot_v1" / "images" / row["image_path"]), imgsz=640, conf=args.conf,
                                verbose=False)[0]
         height, width = result.orig_shape
         boxes = [{"label": CLASS_NAMES[int(c)], "conf": round(float(s), 4), "xyxy": [round(v, 2) for v in b],
@@ -163,7 +163,7 @@ def main() -> None:
     frames = []
     for part, picked in (("active", active), ("random", random_part)):
         for f in picked:
-            shutil.copy2(DETECTION_ROOT / "images" / f["row"]["image_path"], out / "images" / f"{f['key']}.jpg")
+            shutil.copy2(DETECTION_ROOT / "pseudo" / "pilot_v1" / "images" / f["row"]["image_path"], out / "images" / f"{f['key']}.jpg")
             frames.append({"image": f"{f['key']}.jpg", "part": part, "score": f["score"], "width": f["width"],
                            "height": f["height"], "boxes": f["boxes"], "removed_overlaps": f["removed_overlaps"]})
     with (out / "manifest.csv").open("w", encoding="utf-8", newline="") as handle:

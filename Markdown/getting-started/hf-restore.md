@@ -43,9 +43,9 @@ from huggingface_hub import snapshot_download
 
 REPO, REV = "Moris555/safetrajai-eval", "gt-2026-09-23"
 
-# 人工 GT 與子集清單 → dataset/eval/cctv_all8/
+# 人工 GT 與子集清單 → dataset/track/cctv_all8/
 snapshot_download(REPO, repo_type="dataset", revision=REV,
-                  local_dir="dataset/eval/cctv_all8",
+                  local_dir="dataset/track/cctv_all8",
                   allow_patterns=["annotations_all8/**", "mot_annotations_all8/**", "subsets.yaml"])
 
 # 完整影片 → dataset/raw/videos/C000025/
@@ -58,7 +58,7 @@ EOF
 完成後的結構與 `config/datasets.yaml` 的 `cctv_all8` 一致：
 
 ```
-dataset/eval/cctv_all8/
+dataset/track/cctv_all8/
   annotations_all8/annotation_<seq>/
   mot_annotations_all8/mot_annotation_<seq>/
   subsets.yaml
@@ -67,18 +67,18 @@ dataset/raw/videos/C000025/<video>.mp4
 
 ### 2.3 重建 tune／holdout 子集
 
-本機的子集原本是 symlink，HF 不保存 symlink，所以依 `subsets.yaml` 重建（`scripts/reid_train/fusion_distance_stats.py` 預設讀 `dataset/eval/cctv_all8_subsets/tune/`）：
+本機的子集原本是 symlink，HF 不保存 symlink，所以依 `subsets.yaml` 重建（`scripts/reid_train/fusion_distance_stats.py` 預設讀 `dataset/track/cctv_all8_subsets/tune/`）：
 
 ```bash
 python - <<'EOF'
 import os, yaml
 from pathlib import Path
 
-root = Path("dataset/eval/cctv_all8")
+root = Path("dataset/track/cctv_all8")
 subsets = yaml.safe_load((root / "subsets.yaml").read_text(encoding="utf-8"))
 for name, seqs in subsets.items():
     for kind, prefix in [("annotations_all8", "annotation_"), ("mot_annotations_all8", "mot_annotation_")]:
-        dst_dir = Path("dataset/eval/cctv_all8_subsets") / name / kind
+        dst_dir = Path("dataset/track/cctv_all8_subsets") / name / kind
         dst_dir.mkdir(parents=True, exist_ok=True)
         for seq in seqs:
             src, dst = root / kind / f"{prefix}{seq}", dst_dir / f"{prefix}{seq}"
@@ -94,9 +94,9 @@ EOF
 只比對檔案數，不要對資料目錄做全量 checksum（見 README 的「資料使用規則」）：
 
 ```bash
-ls dataset/eval/cctv_all8/annotations_all8 | wc -l        # 6
-ls dataset/eval/cctv_all8/mot_annotations_all8 | wc -l    # 6
-ls dataset/eval/cctv_all8_subsets/{tune,holdout}/annotations_all8
+ls dataset/track/cctv_all8/annotations_all8 | wc -l        # 6
+ls dataset/track/cctv_all8/mot_annotations_all8 | wc -l    # 6
+ls dataset/track/cctv_all8_subsets/{tune,holdout}/annotations_all8
 ```
 
 ## 3. Re-ID 資料與模型：`safetrajai-source`

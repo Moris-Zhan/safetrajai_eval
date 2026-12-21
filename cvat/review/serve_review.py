@@ -36,8 +36,8 @@ from safetrajai.paths import PROJECT_ROOT
 from safetrajai.picker.server import load_or_create_token, redact_token
 
 ANNOTATIONS_PATH = PROJECT_ROOT / "runs" / "cvat_review" / "pilot_v1_annotations.json"
-MANIFEST_PATH = PROJECT_ROOT / "dataset" / "detection" / "splits" / "pilot_v1" / "manifest.csv"
-IMAGES_ROOT = PROJECT_ROOT / "dataset" / "detection" / "images"
+MANIFEST_PATH = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
+IMAGES_ROOT = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images"
 DEFAULT_TOKEN_PATH = PROJECT_ROOT / "runs" / "cvat_review" / "server_token"
 DEFAULT_CLASSES = ["small_truck", "bus"]
 PAGE_SIZE = 25

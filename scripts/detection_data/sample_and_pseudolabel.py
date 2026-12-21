@@ -10,13 +10,12 @@ Pilot 檔案清單（PILOT_FILES）：9 支鏡頭裡 8 支各只有 1 個原始�
 `C000054` 有 31 個檔案，取其中相隔最遠的 2 個（第一個與最後一個時間戳記），
 盡量涵蓋不同日期／時段的車流樣態，符合共識第 4 點「各取 1～2 個檔案」。
 
-輸出（dataset/detection/，images/、labels/ 是版本無關的累積池，splits/<version>/ 才是
-版本化的清單，仿照 dataset/reid/crops 的慣例）：
-    dataset/detection/images/<seq>/<frame_idx:06d>.jpg
-    dataset/detection/labels/<seq>/<frame_idx:06d>.txt   (YOLO 格式：cls xc yc w h，正規化；
+輸出（dataset/detection/pseudo/<version>/，模型偽標籤、未經人工，每個版本自成一個資料夾）：
+    dataset/detection/pseudo/<version>/images/<seq>/<frame_idx:06d>.jpg
+    dataset/detection/pseudo/<version>/labels/<seq>/<frame_idx:06d>.txt   (YOLO 格式：cls xc yc w h，正規化；
                                                            沒有偵測到任何框的幀也會寫 0-byte 空檔，
                                                            明確標示「已取樣、已推論、背景幀」)
-    dataset/detection/splits/<version>/manifest.csv
+    dataset/detection/pseudo/<version>/manifest.csv
 
 用法：
     python scripts/detection_data/sample_and_pseudolabel.py
@@ -38,7 +37,7 @@ from safetrajai.tracking.config import load_track_config
 
 TRACK_CONFIG_PATH = CONFIG_DIR / "tracking" / "botsort_reid_timm.yaml"
 
-DETECTION_ROOT = PROJECT_ROOT / "dataset" / "detection"
+PSEUDO_ROOT = PROJECT_ROOT / "dataset" / "detection" / "pseudo"
 VIDEO_ROOT = PROJECT_ROOT / "dataset" / "raw" / "videos"
 
 # (camera, 檔名)；C000054 刻意取時間跨度最大的頭尾兩個檔案，其餘 8 支鏡頭各只有 1 個原始檔。
@@ -56,7 +55,8 @@ PILOT_FILES = [
 ]
 
 
-def sample_video(detector: Detector, iou: float, imgsz: int, camera: str, filename: str, interval_sec: float):
+def sample_video(detector: Detector, iou: float, imgsz: int, camera: str, filename: str, interval_sec: float,
+                 version: str):
     video_path = VIDEO_ROOT / camera / filename
     seq = Path(filename).stem
     cap = cv2.VideoCapture(str(video_path))
@@ -65,8 +65,8 @@ def sample_video(detector: Detector, iou: float, imgsz: int, camera: str, filena
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     step = max(1, round(fps * interval_sec))
 
-    images_dir = DETECTION_ROOT / "images" / seq
-    labels_dir = DETECTION_ROOT / "labels" / seq
+    images_dir = PSEUDO_ROOT / version / "images" / seq
+    labels_dir = PSEUDO_ROOT / version / "labels" / seq
     images_dir.mkdir(parents=True, exist_ok=True)
     labels_dir.mkdir(parents=True, exist_ok=True)
 
@@ -108,7 +108,7 @@ def sample_video(detector: Detector, iou: float, imgsz: int, camera: str, filena
 
 
 def write_manifest(rows: list[dict], version: str) -> Path:
-    manifest_dir = DETECTION_ROOT / "splits" / version
+    manifest_dir = PSEUDO_ROOT / version
     manifest_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = manifest_dir / "manifest.csv"
     fieldnames = (
@@ -136,7 +136,7 @@ def main() -> None:
     all_rows = []
     for camera, filename in PILOT_FILES:
         print(f"[{camera}] 取樣 {filename} ...")
-        rows = sample_video(detector, cfg.iou, cfg.imgsz, camera, filename, args.interval_sec)
+        rows = sample_video(detector, cfg.iou, cfg.imgsz, camera, filename, args.interval_sec, args.version)
         print(f"[{camera}]   {len(rows)} 幀，共 {sum(r['num_boxes'] for r in rows)} 個框")
         all_rows.extend(rows)
 

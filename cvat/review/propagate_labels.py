@@ -201,7 +201,7 @@ def score(target: Mapping, suggestion: Mapping) -> dict[str, Counter]:
 # --- loading the reviewed frames -------------------------------------------------------------------------------
 
 def _manifest(round_name: str) -> dict[str, dict]:
-    path = PROJECT_ROOT / "dataset" / "detection" / round_name / "manifest.csv"
+    path = PROJECT_ROOT / "dataset" / "detection" / "human" / "review" / round_name / "manifest.csv"
     with path.open(encoding="utf-8") as handle:
         return {row["image"]: row for row in csv.DictReader(handle)}
 
@@ -275,7 +275,7 @@ def image_loader() -> ImageLoader:
 
     @lru_cache(maxsize=256)
     def load(round_name: str, image: str) -> np.ndarray:
-        found = cv2.imread(str(PROJECT_ROOT / "dataset" / "detection" / round_name / "images" / image), cv2.IMREAD_GRAYSCALE)
+        found = cv2.imread(str(PROJECT_ROOT / "dataset" / "detection" / "human" / "review" / round_name / "images" / image), cv2.IMREAD_GRAYSCALE)
         if found is None:
             raise FileNotFoundError(image)
         return found

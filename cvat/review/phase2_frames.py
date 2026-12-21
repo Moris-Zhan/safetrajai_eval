@@ -29,8 +29,8 @@ import cv2
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
-MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "splits" / "pilot_v1" / "manifest.csv"
-IMAGES = PROJECT_ROOT / "dataset" / "detection" / "images"
+MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
+IMAGES = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images"
 PER_SEQUENCE = 10
 CLASS_COLORS: Dict[str, Tuple[int, int, int]] = {  # BGR
     "person": (0, 255, 255), "car": (0, 255, 0), "scooter": (255, 0, 255),

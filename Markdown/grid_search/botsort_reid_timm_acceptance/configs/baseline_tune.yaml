@@ -2,7 +2,7 @@ paths:
   dataset: cctv_all8
   TRACKEVAL_OUT_DIR: trackeval_output
   OUTPUT_ROOT: /mnt/moris/Dcoker_Project/Project/safetrajai_eval/runs/reid_domain/accept/baseline/tune
-  SOURCE_VIDEO_DIR: ./dataset/eval/cctv_all8_subsets/tune/
+  SOURCE_VIDEO_DIR: ./dataset/track/cctv_all8_subsets/tune/
 models:
   det_model_path: ./models/yolo/yolo11x_dennis.pt
 trackeval:

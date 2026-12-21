@@ -31,7 +31,7 @@ _spec.loader.exec_module(review)  # sibling module shared with the cvat_client_v
 
 ROUND = os.environ.get("REVIEW_ROUND", "train_pilot")  # same variable as create_train_pilot_task.py
 WORK_DIR = PROJECT_ROOT / "runs" / "cvat_review" / ROUND
-PILOT = PROJECT_ROOT / "dataset" / "detection" / ROUND
+PILOT = PROJECT_ROOT / "dataset" / "detection" / "human" / "review" / ROUND
 ARTIFACT_DIR = WORK_DIR / "artifact"
 SYNCED = WORK_DIR / "synced.json"
 

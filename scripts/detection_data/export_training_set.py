@@ -54,8 +54,8 @@ from safetrajai.classes import CLASS_NAMES
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DETECTION_ROOT = PROJECT_ROOT / "dataset" / "detection"
-MANIFEST = DETECTION_ROOT / "splits" / "pilot_v1" / "manifest.csv"
-IMAGES = DETECTION_ROOT / "images"
+MANIFEST = DETECTION_ROOT / "pseudo" / "pilot_v1" / "manifest.csv"
+IMAGES = DETECTION_ROOT / "pseudo" / "pilot_v1" / "images"
 MASK_DIR = PROJECT_ROOT / "config" / "detection_masks"
 REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
 EVAL_CAMERA = "C000025"
@@ -391,7 +391,7 @@ def main() -> None:
         if image is None:
             sys.exit(f"cannot read {row['image_path']}")
         height, width = image.shape[:2]
-        source_boxes = (pseudo_boxes(DETECTION_ROOT / "labels" / row["label_path"], width, height)
+        source_boxes = (pseudo_boxes(DETECTION_ROOT / "pseudo" / "pilot_v1" / "labels" / row["label_path"], width, height)
                         if args.pseudo_labels else frame_boxes.get(row_index, []))
         restored_frames += row_index in group_boxes
         split = "val" if is_validation(camera, sequence, args.val) else "train"

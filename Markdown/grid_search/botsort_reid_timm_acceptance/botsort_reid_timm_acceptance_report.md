@@ -11,7 +11,7 @@
 - 工具：`scripts/reid_train/acceptance_grid.py`（`configs` 產生設定、`summarize` 彙總並逐類別判定）。
 - 基準（baseline）：`botsort_reid_timm.yaml` 原樣（6 類 `use_reid: false`）。
 - 候選（6 組，逐類別獨立測試，其餘類別維持關閉）：每組只把一個類別的 `use_reid` 改為 `true`、`model` 改為目前唯一保留的正式模型 `models/class_reid_weights/dinov2s_v3/model.pt`，R1 的其他參數（`center_dist_weight`、`track_buffer`、`match_thresh` 等）全部不動。
-- 資料：`dataset/eval/cctv_all8_subsets/{tune,holdout}/`。這兩個子集合起來就是 `cctv_all8` 的全部 6 支序列（tune 4 支、holdout 2 支，均為 C000025），與本次 grid search 覆蓋度補強工作全程使用的全 6 序列資料範圍一致。
+- 資料：`dataset/track/cctv_all8_subsets/{tune,holdout}/`。這兩個子集合起來就是 `cctv_all8` 的全部 6 支序列（tune 4 支、holdout 2 支，均為 C000025），與本次 grid search 覆蓋度補強工作全程使用的全 6 序列資料範圍一致。
 - 判定依 `utils/modules/safetrajai/reid/acceptance.py::judge_class()`：候選的 IDSW、IDP、AssA、CLEAR TP 都不能比基準差，而且 IDSW 要減少或 IDP 要上升；沒有 GT 的類別不判定為通過。
 - 共執行 14 次 `track_eval.py`（baseline + 6 類別 × tune/holdout），全部 exit code 0。
 

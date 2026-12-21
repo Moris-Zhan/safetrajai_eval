@@ -54,8 +54,8 @@ def main() -> None:
     parser.add_argument("--annotations", type=Path,
                          default=PROJECT_ROOT / "runs" / "cvat_review" / "pilot_v1_annotations.json")
     parser.add_argument("--manifest", type=Path,
-                         default=PROJECT_ROOT / "dataset" / "detection" / "splits" / "pilot_v1" / "manifest.csv")
-    parser.add_argument("--images-root", type=Path, default=PROJECT_ROOT / "dataset" / "detection" / "images")
+                         default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv")
+    parser.add_argument("--images-root", type=Path, default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images")
     parser.add_argument("--label", required=True)
     parser.add_argument("--track-ids-csv", type=Path, required=True, help="dedup_clusters.py 產生的 singles CSV")
     parser.add_argument("--k", type=int, required=True)

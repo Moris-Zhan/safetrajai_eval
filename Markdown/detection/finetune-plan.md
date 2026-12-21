@@ -5,7 +5,7 @@
 **名詞**：「基準模型」（程式與輸出欄位用 `base`）指 `models/yolo/yolo11x_dennis.pt`。新工具改讀複本 `models/yolo/yolo11x_base.pt`。既有情境 config 與 golden 仍引用原檔名，不改。
 
 **目標**（使用者 2026-11-25）：新模型的偵測結果要比基準模型好，同時滿足兩個條件：
-1. 在 `dataset/eval/cctv_all8/annotations_all8`（C000025，6 段人工 GT）上贏過基準模型。
+1. 在 `dataset/track/cctv_all8/annotations_all8`（C000025，6 段人工 GT）上贏過基準模型。
 2. 在公平鏡頭 C000012＋C000056 上，不能比基準模型差。
 
 第 2 條是因為基準模型訓練時用過 C000025（使用者確認），單看 C000025 會偏向基準模型的記憶。
@@ -62,7 +62,7 @@ Ultralytics val，數字是 mAP50-95：
 ## 2. 原則
 
 1. **C000025 永遠不進訓練資料**（smoke 測試會檢查）。基準模型在 C000025 上的推論只用於診斷與門檻驗證。
-2. **cctv_all8 分成 tune 與 holdout**（`dataset/eval/cctv_all8_subsets/`）：
+2. **cctv_all8 分成 tune 與 holdout**（`dataset/track/cctv_all8_subsets/`）：
    - tune：145630_1/2、150634_1/2，共 4 段，所有比較與選擇都在這裡做。
    - holdout：152639_1/2，沒有 truck。只在最後驗收時跑，**總共最多 3 次**，並記錄用了幾次。
 3. **風格以 GT 為準**。每個資料改動都要先用風格比較（第 3.5 節）量化，確認讓資料更接近 GT 才採用。不再做逐條審查；人工只修正明確的錯誤。
@@ -225,7 +225,7 @@ Ultralytics val，數字是 mAP50-95：
   - 改以人工修正訓練標籤為主；驗收同時看整體分數與弱勢類別（bus、person、scooter 小框）。
   - 塗灰框（base conf 0.1～0.3）也由人工確認：真的物體改成標籤，不是物體的就刪除。
   - 試點只量成本與修正量，不訓練。
-- 取樣：`scripts/detection_data/build_train_pilot.py`，輸出到 `dataset/detection/train_pilot/`。
+- 取樣：`scripts/detection_data/build_train_pilot.py`，輸出到 `dataset/detection/human/review/train_pilot/`。
   - 候選是 7 支訓練鏡頭的 pilot_v1 影格，共 2,492 幀。
   - 主動 75 幀：依 `low_conf` 框 ×1、bus／truck／small_truck ×3、person ×2 計分；每支鏡頭先取自己最高分的 5 幀，其餘依全體分數取。
   - 隨機 75 幀：先把每支鏡頭兩部分合計補到至少 10 幀，其餘均勻抽樣（seed 0）。
@@ -270,14 +270,14 @@ Ultralytics val，數字是 mAP50-95：
 - 規模：試點 150 幀＋新的 850 幀。新的 850 幀全部依主動分數挑，從扣掉試點後的 2,342 幀候選中選出。
   - C000043、C000085 收進全部剩下的幀。
   - 其餘鏡頭每支至少 60 幀（使用者決定），剩下的名額依分數取。
-  - 結果：C000011 60、C000033 207、C000043 30、C000048 60、C000054 402、C000085 31、C000256 60，共 20,019 個底稿框，在 `dataset/detection/train_r2/`。
+  - 結果：C000011 60、C000033 207、C000043 30、C000048 60、C000054 402、C000085 31、C000256 60，共 20,019 個底稿框，在 `dataset/detection/human/review/train_r2/`。
   - 只保底 5 幀的舊取樣（C000054 446 幀）已移到 `dataset/detection/temp/train_r2_floor5`。
 - CVAT：task 2，含 `ignore` 標籤，每 100 幀一個 job（job 3～11）。底稿規則和試點相同。
 - 覆核工具：改用本機的 `cvat/review/review_server.py`，頁面和試點的 artifact 相同，答案存在 `runs/cvat_review/train_r2/db/`。
   - 影像不離開這台機器。
   - 按「這批完成，請同步」時，伺服器在本機跑完整套同步，不需要 Claude 匯出資料庫。
   - 透過 localhost 轉送（VS Code 連接埠轉送或 `kubectl port-forward`）開啟 `http://localhost:8772/?token=<runs/cvat_review/server_token>`。
-- 腳本用環境變數 `REVIEW_ROUND`（預設 `train_pilot`）切換這一輪的 `dataset/detection/<round>` 與 `runs/cvat_review/<round>`。
+- 腳本用環境變數 `REVIEW_ROUND`（預設 `train_pilot`）切換這一輪的 `dataset/detection/human/review/<round>` 與 `runs/cvat_review/<round>`。
 - 中途訓練：人工標籤累積到約 500 幀（試點 150＋新的 350）時，先訓練 E2a，在 tune 與 fair_val 上確認方向。人工標籤沒有讓分數變好時，就停止剩下的覆核。
 - 覆核輔助（2026-12-15，使用者決定）：850 幀只來自 8 段固定鏡頭序列，同一個靜止物體在很多幀重複出現。
   - 回測（`cvat/review/propagate_labels.py backtest`，試點 150 幀＋第二輪已完成 4 幀，留一法，畫面相似度門檻 0.9）：

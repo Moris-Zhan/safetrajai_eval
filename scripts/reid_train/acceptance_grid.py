@@ -3,7 +3,7 @@
 Re-ID 追蹤驗收：產生驗收設定與彙總結果（spec: reid-model；change separability-gate-object-pairs D4）。
 
 configs：以情境設定（預設 config/tracking/botsort_reid_timm.yaml）為底，套用 --set CLASS.KEY=VALUE，為每個子集
-  （dataset/eval/cctv_all8_subsets/<subset>/）各寫一份設定到 <out-root>/configs/<name>_<subset>.yaml，
+  （dataset/track/cctv_all8_subsets/<subset>/）各寫一份設定到 <out-root>/configs/<name>_<subset>.yaml，
   輸出目錄（OUTPUT_ROOT）為 <out-root>/<name>/<subset>/；寫出後以 load_track_config() 驗證。
   執行：python track_eval.py --config <out-root>/configs/<name>_<subset>.yaml > <out-root>/<name>/<subset>/run.log 2>&1
 summarize：讀取各組的 TrackEval <class>_summary.txt 與 run.log，彙總（IDSW、CLEAR TP 加總；IDP 由
@@ -33,7 +33,7 @@ from safetrajai.reid.acceptance import aggregate, apply_overrides, judge_class, 
 from safetrajai.tracking.config import load_track_config
 
 DEFAULT_OUT_ROOT = PROJECT_ROOT / "runs" / "reid_domain" / "accept"
-SUBSET_ROOT = Path("dataset") / "eval" / "cctv_all8_subsets"
+SUBSET_ROOT = Path("dataset") / "track" / "cctv_all8_subsets"
 METRICS = ("IDSW", "CLR_TP", "IDP", "AssA", "HOTA", "GT_Dets")
 
 

@@ -4,7 +4,7 @@
 （spec: reid-fusion、reid-model；change align-reid-training-domain D4）。
 
 輸入：
-  - --tune-root   調參子集（預設 dataset/eval/cctv_all8_subsets/tune/）；只接受 C000025 的 145630、150634 時段，
+  - --tune-root   調參子集（預設 dataset/track/cctv_all8_subsets/tune/）；只接受 C000025 的 145630、150634 時段，
                   出現其他序列（例如保留序列 152639）時以錯誤停止
   - --weights     Re-ID 權重（safetrajai-reid-v1 格式），以 Custom_ReID 與追蹤時相同的裁切（緊框）與前處理抽特徵；
                   --legacy-crop 改用修改前的裁切（框放大 1.02 倍、加 10px 邊），只用來量測參考
@@ -109,7 +109,7 @@ def tune_metrics(path: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--weights", default=str(PROJECT_ROOT / "models" / "class_reid_weights" / "dinov2s_v3" / "model.pt"))
-    parser.add_argument("--tune-root", default=str(PROJECT_ROOT / "dataset" / "eval" / "cctv_all8_subsets" / "tune"))
+    parser.add_argument("--tune-root", default=str(PROJECT_ROOT / "dataset" / "track" / "cctv_all8_subsets" / "tune"))
     parser.add_argument("--version", default="v3", help="資料集版本（val 分布只作對照）")
     parser.add_argument("--pack-dir", default=None, help="預設 ~/.cache/safetrajai/reid_packs/<version>/")
     parser.add_argument("--config", default=str(CONFIG_DIR / "tracking" / "botsort_reid_timm.yaml"),

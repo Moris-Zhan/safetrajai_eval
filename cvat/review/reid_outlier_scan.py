@@ -73,8 +73,8 @@ def main() -> None:
     parser.add_argument("--annotations", type=Path,
                          default=PROJECT_ROOT / "runs" / "cvat_review" / "pilot_v1_annotations.json")
     parser.add_argument("--manifest", type=Path,
-                         default=PROJECT_ROOT / "dataset" / "detection" / "splits" / "pilot_v1" / "manifest.csv")
-    parser.add_argument("--images-root", type=Path, default=PROJECT_ROOT / "dataset" / "detection" / "images")
+                         default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv")
+    parser.add_argument("--images-root", type=Path, default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images")
     parser.add_argument("--label", required=True)
     parser.add_argument("--reference-ids", required=True, help="已確認正確的 track id，逗號分隔")
     parser.add_argument("--exclude-ids", default="", help="不納入掃描的 track id（例如剛修正過的），逗號分隔")

@@ -20,7 +20,7 @@
 ```yaml
 datasets:
   cctv_all8:
-    root: "./dataset/eval/cctv_all8/"
+    root: "./dataset/track/cctv_all8/"
     role: eval
     layout: annotated
     cameras: [C000025]

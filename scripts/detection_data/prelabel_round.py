@@ -7,7 +7,7 @@ Not a fine-tune candidate: the model only replaces the prefill of the round it w
            (ignore boxes painted gray, no label); about a fifth of each sequence's done round frames is held out as val
   compare  base model vs --weights on the held-out frames: prefill with the round's rules (conf, low_conf, cross-class
            overlap filter, default verdicts), edits needed to reach the person's final boxes -> runs/finetune/<name>/
-  prefill  --weights on the round's frames that have no answer yet -> dataset/detection/<round>/prefill_<name>.json
+  prefill  --weights on the round's frames that have no answer yet -> dataset/detection/human/review/<round>/prefill_<name>.json
 
 Usage (conda env track_eval):
     python scripts/detection_data/prelabel_round.py export --name r2_prelabel_v1
@@ -103,7 +103,7 @@ def training_sample(image: np.ndarray, boxes: Sequence[Mapping]) -> tuple[np.nda
 
 
 def image_path(frame: Mapping) -> Path:
-    return DETECTION_ROOT / frame["round"] / "images" / frame["image"]
+    return DETECTION_ROOT / "human" / "review" / frame["round"] / "images" / frame["image"]
 
 
 def reviewed_frames(round_name: str) -> tuple[list[dict], list[dict]]:
@@ -144,7 +144,7 @@ def export(args: argparse.Namespace) -> None:
 
 
 def prefill_settings(round_name: str) -> dict:
-    data = json.loads((DETECTION_ROOT / round_name / "prefill.json").read_text(encoding="utf-8"))
+    data = json.loads((DETECTION_ROOT / "human" / "review" / round_name / "prefill.json").read_text(encoding="utf-8"))
     return {key: data[key] for key in ("imgsz", "conf", "low_conf", "large_car_frac", "overlap_iou")}
 
 
@@ -197,18 +197,18 @@ def prefill(args: argparse.Namespace) -> None:
     record = json.loads((EXPORTS / args.name / "export_record.json").read_text(encoding="utf-8"))
     round_name = record["round"]
     answered = set(prop.stored_answers(round_name))
-    current = json.loads((DETECTION_ROOT / round_name / "prefill.json").read_text(encoding="utf-8"))
+    current = json.loads((DETECTION_ROOT / "human" / "review" / round_name / "prefill.json").read_text(encoding="utf-8"))
     settings = prefill_settings(round_name)
     model = YOLO(str(weights_of(args)))
     frames = []
     for number, item in enumerate(current["frames"]):
         if f"f{number}" in answered:
             continue
-        kept, removed, width, height = predict_prefill(model, DETECTION_ROOT / round_name / "images" / item["image"],
+        kept, removed, width, height = predict_prefill(model, DETECTION_ROOT / "human" / "review" / round_name / "images" / item["image"],
                                                        settings, args.device)
         frames.append({"frame": number, "image": item["image"], "width": width, "height": height,
                        "boxes": kept, "removed_overlaps": removed})
-    target = DETECTION_ROOT / round_name / f"prefill_{args.name}.json"
+    target = DETECTION_ROOT / "human" / "review" / round_name / f"prefill_{args.name}.json"
     target.write_text(json.dumps({**settings, "weights": str(weights_of(args).relative_to(PROJECT_ROOT)),
                                   "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                                   "skipped_answered": len(answered), "frames": frames}, indent=1, ensure_ascii=False),

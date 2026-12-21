@@ -31,7 +31,7 @@ from typing import Dict, List
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
-MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "splits" / "pilot_v1" / "manifest.csv"
+MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
 CENTER_TOL = 6.0
 SIZE_RATIO = 0.25
 SPREAD_TOL = 4.0

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Create the train-label correction pilot CVAT task (finetune-plan.md section 4.4).
 
-Input: dataset/detection/train_pilot/{images/, prefill.json} from scripts/detection_data/build_train_pilot.py.
+Input: dataset/detection/human/review/train_pilot/{images/, prefill.json} from scripts/detection_data/build_train_pilot.py.
 The frames are uploaded active part first, then random, with segment size = active part size, so job 1 is the active
 part and job 2 the random part; their correction rates and working times are measured separately.
 Each of the 6 labels carries three checkbox attributes for filtering: low_conf (E0 painted these gray), overlap
 (cross-class filter survivor) and check_class (large vehicle: midsize buses are bus). A 7th label, ignore, marks
 unidentifiable objects (painted gray at export). Writes the task id to
-dataset/detection/<round>/cvat_task.json; the round is the REVIEW_ROUND environment variable (default train_pilot).
+dataset/detection/human/review/<round>/cvat_task.json; the round is the REVIEW_ROUND environment variable (default train_pilot).
 
     cvat/deploy/cvat_client_venv/bin/python cvat/review/create_train_pilot_task.py
     REVIEW_ROUND=train_r2 cvat/deploy/cvat_client_venv/bin/python cvat/review/create_train_pilot_task.py \
@@ -28,8 +28,8 @@ from cvat_sdk import make_client, models
 
 from create_fair_val_task import LABELS, PROJECT_ROOT, _setting
 
-ROUND = os.environ.get("REVIEW_ROUND", "train_pilot")  # dataset/detection/<round>, runs/cvat_review/<round>
-PILOT = PROJECT_ROOT / "dataset" / "detection" / ROUND
+ROUND = os.environ.get("REVIEW_ROUND", "train_pilot")  # dataset/detection/human/review/<round>, runs/cvat_review/<round>
+PILOT = PROJECT_ROOT / "dataset" / "detection" / "human" / "review" / ROUND
 FLAGS = ("low_conf", "overlap", "check_class")
 IGNORE_LABEL = "ignore"  # training tasks only (labeling-guide.md section 2); never in evaluation GT tasks
 

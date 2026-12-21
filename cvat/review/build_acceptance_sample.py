@@ -28,8 +28,8 @@ import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
-MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "splits" / "pilot_v1" / "manifest.csv"
-IMAGES_ROOT = PROJECT_ROOT / "dataset" / "detection" / "images"
+MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
+IMAGES_ROOT = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images"
 CLASSES = ("person", "car", "scooter", "small_truck", "bus", "truck")
 BATCH = 64
 

@@ -29,8 +29,8 @@ import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
-MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "splits" / "pilot_v1" / "manifest.csv"
-IMAGES = PROJECT_ROOT / "dataset" / "detection" / "images"
+MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
+IMAGES = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images"
 CELL_W, CELL_H = 240, 180
 COLUMNS, ROWS = 5, 4
 LABEL_H = 24

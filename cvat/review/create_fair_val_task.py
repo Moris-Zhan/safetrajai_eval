@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Create the fair_val CVAT task and load the base-model prefill as rectangle shapes (finetune-plan.md section 3.6).
 
-Input: dataset/detection/fair_val/{images/, prefill.json} from scripts/detection_data/build_fair_val.py.
+Input: dataset/detection/human/fair_val/{images/, prefill.json} from scripts/detection_data/build_fair_val.py.
 Labels are the 6 project classes; each has two checkbox attributes for filtering in the CVAT UI: low_conf (prefill
 box below the build_fair_val --low-conf threshold) and overlap (the box survived the cross-class overlap filter, so
 check its label; the dropped box is listed under removed_overlaps in prefill.json). Prefills written before the
 filter existed have no overlap key and load as overlap=false. Writes the task id to
-dataset/detection/fair_val/cvat_task.json.
+dataset/detection/human/fair_val/cvat_task.json.
 
 Run with the CVAT SDK venv (no cv2 / safetrajai needed):
     cvat/deploy/cvat_client_venv/bin/python cvat/review/create_fair_val_task.py
@@ -26,7 +26,7 @@ from cvat_sdk import make_client, models
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ENV_PATH = PROJECT_ROOT / ".env"
-FAIR_VAL = PROJECT_ROOT / "dataset" / "detection" / "fair_val"
+FAIR_VAL = PROJECT_ROOT / "dataset" / "detection" / "human" / "fair_val"
 LABELS = ["person", "car", "scooter", "small_truck", "bus", "truck"]  # utils/modules/safetrajai/classes.py order
 FLAGS = ("low_conf", "overlap")  # checkbox attributes, filled from the prefill box keys of the same name
 

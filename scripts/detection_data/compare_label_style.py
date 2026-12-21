@@ -38,7 +38,7 @@ from safetrajai.classes import CLASS_NAMES
 from safetrajai.paths import PROJECT_ROOT
 
 WEIGHTS = PROJECT_ROOT / "models" / "yolo" / "yolo11x_base.pt"
-TUNE_ROOT = PROJECT_ROOT / "dataset" / "eval" / "cctv_all8_subsets" / "tune" / "annotations_all8"
+TUNE_ROOT = PROJECT_ROOT / "dataset" / "track" / "cctv_all8_subsets" / "tune" / "annotations_all8"
 EXPORTS = PROJECT_ROOT / "dataset" / "detection" / "exports"
 LOW_CONF = 0.1
 HIGH_CONF = 0.5

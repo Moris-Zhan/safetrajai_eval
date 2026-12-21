@@ -32,7 +32,7 @@ from typing import Dict, List, Set, Tuple
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
-MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "splits" / "pilot_v1" / "manifest.csv"
+MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
 VEHICLE_LABELS = {"car", "scooter", "small_truck", "bus", "truck"}
 BATCH_SIZE = 100
 GROUP_MIN = 2

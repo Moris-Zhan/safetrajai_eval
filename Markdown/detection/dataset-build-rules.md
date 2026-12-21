@@ -4,6 +4,22 @@
 
 用途：說明從原始影片到 YOLO 微調資料集（`dataset/detection/exports/<version>/`）的每個步驟與裁決規則，以及評估要怎麼做才公平。類別邊界（什麼算 car、scooter、small_truck…）另見 [`labeling-guide.md`](labeling-guide.md)，CVAT 操作見 [`cvat-operations.md`](cvat-operations.md)。
 
+## 0. 資料夾結構（2026-12-21 起）
+
+原始影片在 `dataset/raw/videos/`；追蹤評估資料集（附人工 GT，含 C000025 的調參與保留序列）在 `dataset/track/`（原 `dataset/eval/`）。偵測相關資料都在 `dataset/detection/` 之下，依「誰產生標籤」分成四類：
+
+| 資料夾 | 內容 | 標籤來源 |
+|---|---|---|
+| `pseudo/<version>/` | 從原始影片取樣的影格（`images/<seq>/`）、模型偽標籤（`labels/<seq>/`）、`manifest.csv`；目前只有 `pilot_v1` | 模型，未經人工 |
+| `human/review/<round>/` | 覆核輪次的 CVAT task 資料（`train_pilot`、`train_r2`）：影像、`manifest.csv`、`prefill.json`、`cvat_task.json` | 人工覆核 |
+| `human/fair_val/` | 公平驗證集（C000012、C000056） | 人工標註 |
+| `human/cvat_backups/` | CVAT task 備份與備份監看程式的狀態檔 | — |
+| `refine/` | 精煉過程的人工標籤集（`human_labels/`）與精煉驗證幀（`refine_val/`），由 change `iterative-label-refinement` 建立 | 人工（凍結版本） |
+| `exports/<version>/` | 給 Ultralytics 訓練的匯出（`ft_*`），混合人工與模型標籤 | 依各版本的 `export_record.json` |
+| `temp/` | 隔離區，見 `temp/DO_NOT_USE.md` | — |
+
+`exports/` 留在原位，因為既有 `data.yaml` 與訓練紀錄寫的是絕對路徑。`runs/` 底下 2026-12-21 以前的訓練紀錄、log 仍是舊路徑，屬於歷史紀錄，不改。
+
 ## 1. 總流程
 
 1. 從原始影片取樣影格（第 2 節）。

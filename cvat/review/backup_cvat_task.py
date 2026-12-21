@@ -9,7 +9,7 @@ The in-pod Docker keeps CVAT's database in ephemeral storage, so a pod restart l
     cvat/deploy/cvat_client_venv/bin/python cvat/review/backup_cvat_task.py --watch    # loop (cvat/bin/ensure_backup_watch.sh)
 
 --watch checks every --interval seconds and backs up a task only when its updated_date changed since the last
-backup (state.json). Files: dataset/detection/cvat_backups/task<id>_<created UTC>_<backup UTC>.zip. Each task
+backup (state.json). Files: dataset/detection/human/cvat_backups/task<id>_<created UTC>_<backup UTC>.zip. Each task
 instance (id + creation time, since a fresh CVAT database reuses ids) keeps its --keep most recent backups plus
 the last backup of every day. Every backup and error goes to backup.log; a failed backup writes BACKUP_FAILED
 (removed by the next successful round); an unreachable CVAT is logged and skipped.
@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-BACKUP_DIR = PROJECT_ROOT / "dataset" / "detection" / "cvat_backups"
+BACKUP_DIR = PROJECT_ROOT / "dataset" / "detection" / "human" / "cvat_backups"
 STATE = BACKUP_DIR / "state.json"
 LOG = BACKUP_DIR / "backup.log"
 FAILED = BACKUP_DIR / "BACKUP_FAILED"

@@ -21,10 +21,10 @@
 
 | 資料 | 大小 | 決定 | 原因 |
 |---|---:|---|---|
-| `dataset/eval/cctv_all8/annotations_all8`、`mot_annotations_all8`（C000025 人工 GT） | 0.14 GB | ✅ **已上傳** | 人工標註無法重新產生，而且是所有驗收的基準 |
-| `dataset/eval/cctv_all8_subsets/`（tune／holdout） | — | ✅ 改成 `subsets.yaml` | 本機是 symlink，HF repo 不保存 symlink |
+| `dataset/track/cctv_all8/annotations_all8`、`mot_annotations_all8`（C000025 人工 GT） | 0.14 GB | ✅ **已上傳** | 人工標註無法重新產生，而且是所有驗收的基準 |
+| `dataset/track/cctv_all8_subsets/`（tune／holdout） | — | ✅ 改成 `subsets.yaml` | 本機是 symlink，HF repo 不保存 symlink |
 | `dataset/raw/videos/C000025/` | 11 MB | ✅ 已上傳（放在 eval repo） | 評估鏡頭的完整影片 |
-| `dataset/eval/cctv_all8/temp/` | 0.32 GB | ❌ 不上傳 | 已隔離（DO_NOT_USE） |
+| `dataset/track/cctv_all8/temp/` | 0.32 GB | ❌ 不上傳 | 已隔離（DO_NOT_USE） |
 | `dataset/raw/videos/C000026/` | 0.07 GB | ❌ 不上傳 | 與評估鏡頭同一路口，刻意排除（使用者決定） |
 | `dataset/raw/videos/` 9 支來源鏡頭 | 10.8 GB | ⏸ 先不上傳 | 可以重新向來源取得 |
 | `dataset/reid/`（manifest、打包檔、排除清單）與模型權重 | v3 打包檔約 0.62 GB | ✅ **2026-10-08 已授權上傳目前快照** | 已備份 v2／v3 packs 與六組模型；change 的文件收尾仍未完成 |
@@ -177,7 +177,7 @@ path = snapshot_download("Moris555/safetrajai-eval", repo_type="dataset",
                          revision="gt-2026-09-23", local_dir="<目標路徑>")
 ```
 
-下載後放回 `dataset/eval/cctv_all8/` 時，`subsets.yaml` 要依清單重建成 `dataset/eval/cctv_all8_subsets/{tune,holdout}/` 的 symlink。
+下載後放回 `dataset/track/cctv_all8/` 時，`subsets.yaml` 要依清單重建成 `dataset/track/cctv_all8_subsets/{tune,holdout}/` 的 symlink。
 
 ---
 

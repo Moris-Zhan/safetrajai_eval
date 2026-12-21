@@ -5,7 +5,7 @@
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-backups="$repo/dataset/detection/cvat_backups"
+backups="$repo/dataset/detection/human/cvat_backups"
 pidfile="$backups/watch.pid"
 python="$repo/cvat/deploy/cvat_client_venv/bin/python"
 mkdir -p "$backups"

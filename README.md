@@ -49,7 +49,7 @@ flowchart LR
         SRC[("safetrajai-source<br/>Re-ID manifests, packs, weights<br/>tag reid-v3-2026-10-08")]
     end
     subgraph LOCAL["Local mounted disk (gitignored)"]
-        DEVAL["dataset/eval/cctv_all8"]
+        DEVAL["dataset/track/cctv_all8"]
         DSRC["dataset/reid/splits, reid_packs cache,<br/>models/class_reid_weights"]
         MAINT["models/yolo/*.pt<br/>dataset/raw/videos/ (other cameras)"]
     end
@@ -395,8 +395,8 @@ Measured shortfalls that are known today. The reinforcement priorities and execu
 
 | Data | Local path | How to get it |
 |---|---|---|
-| C000025 manual ground truth (6 sequences of 15 s) | `dataset/eval/cctv_all8/` | HF `Moris555/safetrajai-eval`, tag `gt-2026-09-23` |
-| Tune / holdout subsets | `dataset/eval/cctv_all8_subsets/` | Rebuild the symlinks from `subsets.yaml` |
+| C000025 manual ground truth (6 sequences of 15 s) | `dataset/track/cctv_all8/` | HF `Moris555/safetrajai-eval`, tag `gt-2026-09-23` |
+| Tune / holdout subsets | `dataset/track/cctv_all8_subsets/` | Rebuild the symlinks from `subsets.yaml` |
 | C000025 full videos | `dataset/raw/videos/C000025/` | Same as above |
 | Re-ID manifests (v1 / v2 / v3) | `dataset/reid/splits/<v>/` | HF `Moris555/safetrajai-source`, tag `reid-v3-2026-10-08` |
 | Re-ID image packs (v2 / v3) | `~/.cache/safetrajai/reid_packs/<v>/` | Same as above |

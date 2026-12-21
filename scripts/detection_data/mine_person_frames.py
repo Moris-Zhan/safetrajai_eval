@@ -24,7 +24,7 @@ import cv2
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 VIDEOS = PROJECT_ROOT / "dataset" / "raw" / "videos"
-MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "splits" / "pilot_v1" / "manifest.csv"
+MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
 WEIGHTS = PROJECT_ROOT / "models" / "yolo" / "yolo11x_base.pt"
 SOURCE_CAMERAS = ("C000011", "C000033", "C000043", "C000048", "C000054", "C000085", "C000256")
 BATCH = 16
