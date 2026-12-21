@@ -95,7 +95,7 @@ Four small web services exist for human-in-the-loop work. All of them require an
 | Picker | `scripts/picker/serve_picker.py` | 8765 | Serves the web pickers for camera configuration ([`picker-guide.md`](Markdown/picker/picker-guide.md)) |
 | Review | `cvat/review/serve_review.py` | 8766 | Per-track review of the CVAT pseudo-labels, one class at a time |
 | Audit | `cvat/review/serve_audit.py` | 8767 | Audit of Claude's own review judgments; `/summary` reports the disagreement rate per sample group against a 5% threshold |
-| Masks | `cvat/review/serve_masks.py` | 8768 | Confirm and edit the suggested "unreliable annotation" mask polygons per camera (drag vertices, add or delete polygons); saves to `runs/cvat_review/phase2/masks_confirmed/` and never touches CVAT |
+| Masks | `cvat/review/serve_masks.py` | 8768 | Confirm and edit the suggested "unreliable annotation" mask polygons per camera (drag vertices, add or delete polygons); saves to `runs/detection/label_review/phase2/masks_confirmed/` and never touches CVAT |
 
 CVAT itself runs locally on port 8080; start, stop and check commands are in [`Markdown/detection/cvat-operations.md`](Markdown/detection/cvat-operations.md).
 
@@ -115,13 +115,13 @@ flowchart LR
     APPLY --> CVAT
 ```
 
-Two measurement scripts cover missed objects (phase 2): `phase2_frames.py` samples whole frames per sequence and draws every current box for by-eye counting, and `recover_candidates.py` re-runs the detector on whole frames plus tiles to list detections that no current box covers. Both only read the CVAT export and write candidate files under `runs/cvat_review/phase2/`; nothing is written back to CVAT. Because the candidates are only about 55% precise, they are not added as boxes; instead `suggest_masks.py` turns the candidate density into suggested mask polygons per camera, and `serve_masks.py` lets a human confirm them.
+Two measurement scripts cover missed objects (phase 2): `phase2_frames.py` samples whole frames per sequence and draws every current box for by-eye counting, and `recover_candidates.py` re-runs the detector on whole frames plus tiles to list detections that no current box covers. Both only read the CVAT export and write candidate files under `runs/detection/label_review/phase2/`; nothing is written back to CVAT. Because the candidates are only about 55% precise, they are not added as boxes; instead `suggest_masks.py` turns the candidate density into suggested mask polygons per camera, and `serve_masks.py` lets a human confirm them.
 
 `scripts/detection_data/export_training_set.py` turns the CVAT snapshot into a YOLO fine-tuning dataset under `dataset/detection/exports/<version>/`: the confirmed mask polygons in `config/detection_masks/` are painted gray (boxes at least 50% inside a mask are dropped, kept boxes are never painted over), group-deleted frames from `box_issues.csv` are excluded whole or, with `--restore-group-deleted`, kept with the deleted group boxes painted gray, and the split is by sequence (validation: C000012 and C000056, the cameras the baseline never saw; the evaluation camera C000025 is refused). `--mined-person-frames` adds extra person frames from raw videos: `mine_person_frames.py` finds them with the baseline detector, `serve_person_review.py` is the web page where each box gets a class plus a status (normal, false detection, can't tell, partial box) and can be corrected by dragging a new rectangle, and the export turns those answers into labels, gray regions or excluded frames. `propagate_person_answers.py` tried to copy answers to look-alike boxes by DINOv2 appearance, but a spot check agreed only 23% of the time, so it is not used. Each version stores `data.yaml`, `export_record.json` (per-class box counts, dropped boxes, mined-frame statistics) and a copy of the annotation snapshot, and is never overwritten once trained. The full rules (sources, review statuses, masks, split, fair evaluation) are in [`Markdown/detection/dataset-build-rules.md`](Markdown/detection/dataset-build-rules.md).
 
 Fine-tuning runs through `scripts/detection_data/train_finetune.py` (fixed epoch count, the last epoch is the result; `--resume` continues after a crash). `scripts/detection_data/wise_ft.py` blends fine-tuned weights with the baseline (WiSE-FT) when a fine-tuned model regresses on classes the baseline handled well.
 
-The second web task (acceptance review) is built by `cvat/review/build_acceptance_sample.py`: per class every track is embedded with DINOv2 and split into 20 appearance clusters, one random member per cluster becomes a question, and `serve_audit.py --sample runs/cvat_review/acceptance_sample.json` reports a cluster-size-weighted disagreement rate per class.
+The second web task (acceptance review) is built by `cvat/review/build_acceptance_sample.py`: per class every track is embedded with DINOv2 and split into 20 appearance clusters, one random member per cluster becomes a question, and `serve_audit.py --sample runs/detection/label_review/acceptance_sample.json` reports a cluster-size-weighted disagreement rate per class.
 
 Two limits are worth knowing. Appearance sampling picks one representative track per group, and that verdict cannot be applied safely to the rest of the group, which stays an unknown risk. The static-cluster check is valid for scooters only: parked cars are real and must not be flagged. The CVAT client (`cvat_sdk`) lives in its own venv (`cvat/deploy/cvat_client_venv`), separate from `track_eval`.
 
@@ -145,7 +145,7 @@ python scripts/pipeline/run_evaluation.py --config config/tracking/bytetrack.yam
 python scripts/grid_search/grid_search_bytetrack.py --target-class scooter --dry-run # count the combinations before a real run
 ```
 
-Output goes to `runs/track_eval/`. The full list (grid search, homography, pickers, Re-ID data and training, detection labeling, tests) is the [command index](Markdown/command-index.md). Full scans and stage1 reruns are slow and can overwrite existing outputs, so confirm the scope first.
+Output goes to `runs/tracking/track_eval/`. The full list (grid search, homography, pickers, Re-ID data and training, detection labeling, tests) is the [command index](Markdown/command-index.md). Full scans and stage1 reruns are slow and can overwrite existing outputs, so confirm the scope first.
 
 ## Repository layout
 

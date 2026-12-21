@@ -9,8 +9,8 @@ and the page reports a size-weighted disagreement rate per class (a stratified e
 residual error; the representative is random, not the one nearest the centroid). A member the user
 already answered in an earlier sample is kept as its cluster's representative when one exists.
 
-Output: runs/cvat_review/acceptance_sample.json (read by serve_audit.py --sample) and
-        runs/cvat_review/acceptance_embeddings.npz (cache, so reruns skip the feature extraction)
+Output: runs/detection/label_review/acceptance_sample.json (read by serve_audit.py --sample) and
+        runs/detection/label_review/acceptance_embeddings.npz (cache, so reruns skip the feature extraction)
 
 Usage (conda env track_eval, needs cv2/torch/timm/scikit-learn):
     conda run -n track_eval python cvat/review/build_acceptance_sample.py --clusters 20
@@ -27,7 +27,7 @@ from typing import Dict, List, Optional, Sequence
 import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
+REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
 IMAGES_ROOT = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images"
 CLASSES = ("person", "car", "scooter", "small_truck", "bus", "truck")

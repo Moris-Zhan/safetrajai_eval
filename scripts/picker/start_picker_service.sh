@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 在背景啟動選點器網頁服務（serve_picker.py）；已經有服務在該連接埠回應時什麼都不做。
 #   bash scripts/picker/start_picker_service.sh
-# 環境變數：PICKER_PORT（預設 8765）、PICKER_LOG（預設 runs/picker/server.log，權限 600，被 git 忽略）。
+# 環境變數：PICKER_PORT（預設 8765）、PICKER_LOG（預設 runs/tools/picker/server.log，權限 600，被 git 忽略）。
 # 日誌第一行含帶權杖的網址，所以只留在 runs/ 內；pod 重啟後需要再執行一次。
 set -euo pipefail
 cd "$(dirname "$0")/../.."

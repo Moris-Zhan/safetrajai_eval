@@ -25,7 +25,7 @@
 ## 比對規則備註
 
 - 圖片、影片、PDF、`.npy`、`.pt` 只比對路徑是否存在；PDF 內嵌產生時間，逐位元比對會誤報。
-- 字串中的 `runs/refactor_golden/<run>/` 會先正規化再比對（例如 `data.yaml` 的 `path:` 欄位會寫入 run 名稱）。
+- 字串中的 `runs/regression/golden/<run>/` 會先正規化再比對（例如 `data.yaml` 的 `path:` 欄位會寫入 run 名稱）。
 - `_configs/` 與 `logs/` 不列入比對。
 
 ## 各步驟耗時（before1／before2，秒）
@@ -63,7 +63,7 @@ Re-ID 裁切蒐集改為拒絕評估鏡頭（C000025），golden 的 `botsort_sa
   - `other`：序列影片與文字檔換成 C000043。
 - 耗時：`pipeline_botsort_save_reid_crops` 從約 410 秒增加到約 964 秒，整體約 16 分鐘。
 - 逐項說明見 `openspec/changes/archive/2026-09-24-rebuild-reid-dataset/verification.md`。
-- 2026-09-24 整理 `runs/` 時，`reid1` 以外的舊 run（`before1`、`after1`、`after2`、`after1_mot17`、`after2_mot17`、`reid2`）已移到 `runs/tmp/refactor_golden/`。`compare.py` 只讀 `runs/refactor_golden/`，需要與舊 run 比對時，先把它搬回該目錄。
+- 2026-09-24 整理 `runs/` 時，`reid1` 以外的舊 run（`before1`、`after1`、`after2`、`after1_mot17`、`after2_mot17`、`reid2`）已移到 `runs/temp/refactor_golden/`。`compare.py` 只讀 `runs/regression/golden/`，需要與舊 run 比對時，先把它搬回該目錄。
 
 （已被下一節取代：基準改為 `georef1`。）
 
@@ -98,13 +98,23 @@ Homography 改以鏡頭為鍵（`config/homography/<camera>.yaml`）、驗證報
 
 stage3 在鏡頭有既有衛星矩陣與衛星底圖時，多輸出 `ttc_collision_heatmap_satellite.png`、`pet_collision_heatmap_satellite.png`（`collision_output/<seq>/`）與 `conflict/conflict_heatmap_satellite.png`。這些檔案只比路徑，所以對 `conflict1` 的比對會出現「只存在於新 run」的路徑，其餘全部不變。
 
-- `compare.py runs/refactor_golden_archive/conflict1 satmap1`：`conflict_events` 多 16 個檔案（`collision_detect` 與 `conflict_analysis` 各 8 個）、`conflict` 多 6 個檔案（每段序列一張 `conflict_heatmap_satellite.png`），共 22 個，沒有只存在於 `conflict1` 的檔案；`mot_tracks`、`yolo_labels`、`trackeval`、`grid_search`、`reid_crops`、`homography`、`other` 的檔案數相同，所有類別的數值差異都是 0。
+- `compare.py runs/regression/golden_archive/conflict1 satmap1`：`conflict_events` 多 16 個檔案（`collision_detect` 與 `conflict_analysis` 各 8 個）、`conflict` 多 6 個檔案（每段序列一張 `conflict_heatmap_satellite.png`），共 22 個，沒有只存在於 `conflict1` 的檔案；`mot_tracks`、`yolo_labels`、`trackeval`、`grid_search`、`reid_crops`、`homography`、`other` 的檔案數相同，所有類別的數值差異都是 0。
 
 ## 基準內容更新：`conflict1` 併入衛星圖版熱力圖（2026-11-10）
 
 上一節的差異屬於既有基準缺漏，而非行為改變：舊 `conflict1` 建立時，有衛星矩陣的鏡頭還沒有衛星底圖，所以沒有這批檔案；之後鏡頭設定補上衛星底圖後，同一套程式碼理所當然會多輸出它們，但基準一直沒有更新，導致之後每次比對都要額外核對這 22 個「只存在於新 run」的檔案是否正好等於這份清單。為避免每次都要人工核對，直接把這批檔案併入基準內容。
 
-- 做法：`runs/refactor_golden/reid_grid_coverage_20261110`（2026-11-10 跑的全量 golden run，與舊 `conflict1` 比對後唯一差異就是上一節列出的 22 個衛星熱力圖檔案，其餘全部 0 差異）直接搬移成為新的 `runs/refactor_golden_archive/conflict1`；舊版保留在 `runs/refactor_golden_archive/conflict1_pre_satellite_heatmap/`，未刪除。
+- 做法：`runs/regression/golden/reid_grid_coverage_20261110`（2026-11-10 跑的全量 golden run，與舊 `conflict1` 比對後唯一差異就是上一節列出的 22 個衛星熱力圖檔案，其餘全部 0 差異）直接搬移成為新的 `runs/regression/golden_archive/conflict1`；舊版保留在 `runs/regression/golden_archive/conflict1_pre_satellite_heatmap/`，未刪除。
 - 檔案數：舊 6013 → 新 6035（+22，與上一節記錄的 16+6 完全一致）。
 - 未另外重跑 `conflict1`／`conflict1b` 自比：衛星熱力圖只比路徑、不比內容，且上一節已證明這批檔案在既有程式碼下是確定性輸出（不是隨機差異），故沿用上一節的比對結果作為依據，視為 0 容忍度仍成立。
-- 之後的比對一律使用 `python tests/golden/compare.py runs/refactor_golden_archive/conflict1 <run>`，應回報全部 0 差異（除非之後又有新的刻意變更）。
+- （已被下一節取代：基準改為 `conflict2`。）之後的比對一律使用 `python tests/golden/compare.py runs/regression/golden_archive/conflict1 <run>`，應回報全部 0 差異（除非之後又有新的刻意變更）。
+
+## 基準切換：conflict1 → conflict2（2026-12-21，環境重裝造成的數值漂移）
+
+`runs/` 依任務重新分類（`refactor(runs)`，只改路徑）後跑的全量 golden run `runs_reorg_20261221`，與 `conflict1` 比對時每個情境都有差異：偵測標籤 2,205 個檔案全部不同，追蹤軌跡 264、TrackEval 93、衝突事件 48 個檔案不同，沒有缺少或多出的檔案（homography 驗證多 21 個輸出，對應 2026-11-11 新增的 check points）。
+
+- 差異從偵測輸出開始，是框座標小數第 4～5 位、信心值約 0.001 的數值漂移（例如 `0.042618` → `0.042546`、`0.9503` → `0.9492`），門檻附近的框因此多一個或少一個，再往下游擴散。
+- 自 `conflict1` 建立以來，主流程的偵測與追蹤程式、模型權重都沒有改變；`track_eval` 環境在 2026-11-25 整批重裝（torch 2.7.1+cu128、ultralytics 8.3.141、opencv-python 5.1.0.95、numpy 2.2.6），之後 2026-12-04 Docker 資料也重建過。判斷差異來自環境，不是路徑重構（使用者決定不另跑舊 commit 的對照實驗）。
+- 做法：`runs_reorg_20261221` 直接搬移成 `runs/regression/golden_archive/conflict2`（6,056 個檔案）；`conflict1` 保留不動。
+- 未做 `conflict2` 自比（連跑兩次比對）；若之後比對出現無法解釋的差異，先重跑一次自比確認環境是否具確定性。
+- 之後的比對一律使用 `python tests/golden/compare.py runs/regression/golden_archive/conflict2 <run>`，應回報全部 0 差異。

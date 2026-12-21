@@ -6,10 +6,10 @@ Round 1 uses Ultralytics defaults on purpose (no tuning); later rounds change on
 (--lr0, --freeze, --epochs). The best checkpoint is chosen by the validation split of the export
 (C000012 and one C000054 sequence), never by the evaluation camera C000025.
 
-Output: runs/finetune/<name>/ (Ultralytics run folder, weights/best.pt) and train_record.json
+Output: runs/detection/finetune/<name>/ (Ultralytics run folder, weights/best.pt) and train_record.json
 
 Usage (conda env track_eval; run in the background, it takes a long time):
-    nohup python scripts/detection_data/train_finetune.py --export ft_v1 --name ft_v1_r1 > runs/finetune/ft_v1_r1.log 2>&1 &
+    nohup python scripts/detection_data/train_finetune.py --export ft_v1 --name ft_v1_r1 > runs/detection/finetune/ft_v1_r1.log 2>&1 &
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 EXPORTS = PROJECT_ROOT / "dataset" / "detection" / "exports"
-RUNS = PROJECT_ROOT / "runs" / "finetune"
+RUNS = PROJECT_ROOT / "runs" / "detection" / "finetune"
 DEFAULT_WEIGHTS = PROJECT_ROOT / "models" / "yolo" / "yolo11x_base.pt"
 
 
@@ -48,7 +48,7 @@ def add_freeze_bn_callbacks(model) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--export", required=True, help="export version under dataset/detection/exports/")
-    parser.add_argument("--name", required=True, help="run folder name under runs/finetune/")
+    parser.add_argument("--name", required=True, help="run folder name under runs/detection/finetune/")
     parser.add_argument("--weights", type=Path, default=DEFAULT_WEIGHTS)
     parser.add_argument("--epochs", type=int, default=50)
     parser.add_argument("--imgsz", type=int, default=640)

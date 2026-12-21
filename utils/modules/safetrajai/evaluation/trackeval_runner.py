@@ -340,15 +340,15 @@ def run_trackeval_mot(
         check_gt_duplicate_ids_per_frame(tgt_gt_txt, verbose_topk=50)
         dump_gt_lines_for_frame_id(tgt_gt_txt, frame=2, tid=30, max_lines=20)
 
-    # runs/track_eval/mot_annotations_all8/mot_annotation_<seq>/gt/mot_challenge/CCTV-val
+    # runs/tracking/track_eval/mot_annotations_all8/mot_annotation_<seq>/gt/mot_challenge/CCTV-val
     # 外層(gt)
     gt_base = root / "gt" / "mot_challenge" / split_folder
 
-    # runs/track_eval/mot_annotations_all8/mot_annotation_<seq>/trackers/mot_challenge/CCTV-val
+    # runs/tracking/track_eval/mot_annotations_all8/mot_annotation_<seq>/trackers/mot_challenge/CCTV-val
     # 外層(trackers)
     trk_base = root / "trackers" / "mot_challenge" / split_folder
 
-    # runs/track_eval/mot_annotations_all8/mot_annotation_<seq>/gt/mot_challenge/CCTV-val/<seq>/gt/gt.txt
+    # runs/tracking/track_eval/mot_annotations_all8/mot_annotation_<seq>/gt/mot_challenge/CCTV-val/<seq>/gt/gt.txt
     # 內層
     gt_txt = gt_base / seq_name / "gt" / "gt.txt"
     seq_ini = gt_base / seq_name / "seqinfo.ini"

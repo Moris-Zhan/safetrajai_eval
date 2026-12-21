@@ -8,11 +8,11 @@
     counting-lines   在 CCTV 首幀點兩點成一條計數線，可填名稱與方向標籤 → config/counting_lines/<camera>.yaml
     camera-position  在衛星圖上點相機位置 → camera_view_point，貼進 config/homography/<camera>.yaml
 
-輸出放在 gitignore 的 runs/picker/，CCTV 與衛星圖不進 git、不上傳。不會修改任何 config。
+輸出放在 gitignore 的 runs/tools/picker/，CCTV 與衛星圖不進 git、不上傳。不會修改任何 config。
 
 用法：
     python scripts/picker/make_picker.py --camera C000054 --mode homography
-    python scripts/picker/make_picker.py --camera C000025 --mode counting-lines --out-dir runs/picker
+    python scripts/picker/make_picker.py --camera C000025 --mode counting-lines --out-dir runs/tools/picker
 """
 from __future__ import annotations
 

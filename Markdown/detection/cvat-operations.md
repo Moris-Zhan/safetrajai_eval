@@ -52,12 +52,12 @@ CVAT SDK 腳本一律用獨立 venv 的 Python：`cvat/deploy/cvat_client_venv/b
 
 | 腳本 | 用途 |
 | --- | --- |
-| `fetch_task_annotations.py --task-id 3 --out runs/cvat_review/pilot_v1_annotations.json` | 把 CVAT 目前的標註匯出成 JSON（每次套用修正後重新匯出核對） |
+| `fetch_task_annotations.py --task-id 3 --out runs/detection/label_review/pilot_v1_annotations.json` | 把 CVAT 目前的標註匯出成 JSON（每次套用修正後重新匯出核對） |
 | `apply_corrections.py --task-id 3 --corrections <csv> [--dry-run]` | 套用修正檔（欄位 `track_id,action,new_label,reason`；`action` 是 `delete` 或 `relabel`）。先自動備份，全部成功後才寫入紀錄 |
 
 套用修正的固定流程：先 `--dry-run` 確認計畫的刪除與改類別數量，再正式套用，最後用 `fetch_task_annotations.py` 重新匯出，核對 track 總數與各類別數。
 
-產出位置（都在 `runs/cvat_review/`，gitignore）：
+產出位置（都在 `runs/detection/label_review/`，gitignore）：
 
 - 備份：`backups/task3_pre_corrections_<UTC 時間>.json`
 - 已套用紀錄：`corrections_applied.csv`（欄位 `track_id,action,old_label,new_label,reason,verified`）
@@ -71,7 +71,7 @@ CVAT SDK 腳本一律用獨立 venv 的 Python：`cvat/deploy/cvat_client_venv/b
 
 ## fair_val task（task 1，2026-11-26 重新部署後）
 
-2026-11-26 發現原本的 CVAT 容器與 volume 都不存在：docker 的資料放在容器內的 `/var/lib/docker`（overlay，非掛載磁碟），環境重啟後會消失，task 3 的資料庫也跟著沒了（pilot 標註另有 `runs/cvat_review/pilot_v1_annotations.json` 快照與備份）。**所以每次標註告一段落都要立刻匯出到掛載磁碟。**
+2026-11-26 發現原本的 CVAT 容器與 volume 都不存在：docker 的資料放在容器內的 `/var/lib/docker`（overlay，非掛載磁碟），環境重啟後會消失，task 3 的資料庫也跟著沒了（pilot 標註另有 `runs/detection/label_review/pilot_v1_annotations.json` 快照與備份）。**所以每次標註告一段落都要立刻匯出到掛載磁碟。**
 
 重新部署（含 serverless，才有 nuclio 自動標註）：
 
@@ -79,7 +79,7 @@ CVAT SDK 腳本一律用獨立 venv 的 Python：`cvat/deploy/cvat_client_venv/b
 cd cvat/deploy/cvat
 docker compose -p cvat -f docker-compose.yml -f components/serverless/docker-compose.serverless.yml up -d   # 首次會下載映像檔；cvat_vector 掛載失敗可忽略
 docker compose -p cvat -f docker-compose.yml -f components/serverless/docker-compose.serverless.yml start cvat_ui
-cd ../../.. && bash cvat/nuclio/deploy.sh > runs/cvat_nuclio/deploy_<日期>.log 2>&1   # 建函式映像約 10～20 分鐘（下載 torch cu128）；映像在 docker 內，環境重啟後要重跑
+cd ../../.. && bash cvat/nuclio/deploy.sh > runs/tools/cvat_nuclio/deploy_<日期>.log 2>&1   # 建函式映像約 10～20 分鐘（下載 torch cu128）；映像在 docker 內，環境重啟後要重跑
 # 新資料庫要建管理員：帳密取自 .env 的 CVAT_USERNAME／CVAT_PASSWORD，以 DJANGO_SUPERUSER_* 環境變數傳給
 #   docker exec -w /home/django cvat_server python3 manage.py createsuperuser --noinput（不要把值印出來）
 ```
@@ -101,8 +101,8 @@ cd ../../.. && bash cvat/nuclio/deploy.sh > runs/cvat_nuclio/deploy_<日期>.log
 cvat/deploy/cvat_client_venv/bin/python cvat/review/fetch_train_pilot.py              # 1. 快照目前的 CVAT 標註
 python cvat/review/sync_train_pilot_review.py build-data                          # 2. artifact 的 data.json 與影像
 # 3. 發布到私人 artifact（slug abd12e1a-9a2f-4462-9c9f-ad6b726145cc，頁面原始碼 cvat/review/train_pilot_artifact.html），使用者在頁面上覆核
-# 4. 同步：Claude 把 artifact 資料庫（answers、overlaps）匯出成 runs/cvat_review/train_pilot/db_dump_<UTC>.json，再執行
-cvat/review/sync_train_pilot.sh runs/cvat_review/train_pilot/db_dump_<UTC>.json       #    plan → 寫回（自動備份、衝突幀跳過、逐幀驗證）→ 新快照 → data.json
+# 4. 同步：Claude 把 artifact 資料庫（answers、overlaps）匯出成 runs/detection/label_review/train_pilot/db_dump_<UTC>.json，再執行
+cvat/review/sync_train_pilot.sh runs/detection/label_review/train_pilot/db_dump_<UTC>.json       #    plan → 寫回（自動備份、衝突幀跳過、逐幀驗證）→ 新快照 → data.json
 # 5. 有變動時重新發布 data.json
 ```
 

@@ -39,7 +39,7 @@ _DEFAULTS: dict = {
     "SOURCE_VIDEO_DIR" :   "./data/",
     "TRACKEVAL_OUT_DIR":  "trackeval_output",
     "COLLISION_OUT_DIR":  "collision_output",
-    "OUTPUT_ROOT"      :  "./runs/track_eval",
+    "OUTPUT_ROOT"      :  "./runs/tracking/track_eval",
     "run_det_eval_dir":      "annotations_all8",
     "run_track_eval_dir":    "mot_annotations_all8",
 

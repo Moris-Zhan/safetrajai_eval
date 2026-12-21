@@ -13,7 +13,7 @@ Two rules (agreed in the review plan), both computed from the CVAT annotation ex
 Rank order: group_count (desc), then oversize_ratio (desc). The ranking only orders the review;
 nothing is deleted automatically.
 
-Output: runs/cvat_review/suspicion_<label>.csv with columns
+Output: runs/detection/label_review/suspicion_<label>.csv with columns
         rank,batch,track_id,camera,group_count,oversize_ratio,median_area
 (batch is 0-based, 100 tracks per batch)
 
@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Dict, List, Set, Tuple
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
+REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
 VEHICLE_LABELS = {"car", "scooter", "small_truck", "bus", "truck"}
 BATCH_SIZE = 100

@@ -38,7 +38,7 @@
 
 **唯一有留存真實執行結果的組合：`scooter`**
 
-`ignore/runs/grid_search/best_params_scooter.txt`（2026-07-24，score = `HOTA.AssA_mean` 0.4737）記錄了一次完整跑完的結果，`use_reid: True`、`norm_factor: 200.0`。`norm_factor=200` 只出現在 BoTSORT／BoTSORT+ReID 的搜尋網格（`[150, 200, 250]`），不在 ByteTrack 的網格（`[80, 100, 120]`）裡，可確定這次是對 **scooter × BoTSORT(+ReID)** 跑的。三份情境設定檔（`bytetrack.yaml`／`botsort_noreid.yaml`／`botsort_reid.yaml`）的 `scooter` 參數完全一致，且與這份結果檔一致——代表這組參數只被真正搜尋過一次，之後手動複製到另外兩份情境設定，並非三個 tracker 各自獨立調參的結果。
+`ignore/runs/tracking/grid_search/best_params_scooter.txt`（2026-07-24，score = `HOTA.AssA_mean` 0.4737）記錄了一次完整跑完的結果，`use_reid: True`、`norm_factor: 200.0`。`norm_factor=200` 只出現在 BoTSORT／BoTSORT+ReID 的搜尋網格（`[150, 200, 250]`），不在 ByteTrack 的網格（`[80, 100, 120]`）裡，可確定這次是對 **scooter × BoTSORT(+ReID)** 跑的。三份情境設定檔（`bytetrack.yaml`／`botsort_noreid.yaml`／`botsort_reid.yaml`）的 `scooter` 參數完全一致，且與這份結果檔一致——代表這組參數只被真正搜尋過一次，之後手動複製到另外兩份情境設定，並非三個 tracker 各自獨立調參的結果。
 
 **其他 5 個類別（person／car／bus／truck／small_truck）：找不到任何已執行證據**
 

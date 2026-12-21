@@ -565,7 +565,7 @@ class GridSearchRunner:
         imgsz: int = 640,
         frame_rate: int = 30,
         gmc_method: str = "ecc",
-        output_root:  Path = Path("./runs/grid_search/botsort"),
+        output_root:  Path = Path("./runs/tracking/grid_search/botsort"),
         result_csv:   Path | None = None,
         resume:       bool = False,
         verbose:      bool = False,

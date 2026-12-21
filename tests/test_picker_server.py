@@ -116,7 +116,7 @@ def test_an_empty_token_is_rejected() -> None:
 def test_token_is_created_once_kept_private_and_reused(tmp_path) -> None:
     from safetrajai.picker.server import load_or_create_token, redact_token
 
-    path = tmp_path / "runs" / "picker" / "server_token"
+    path = tmp_path / "runs" / "tools" / "picker" / "server_token"
 
     first = load_or_create_token(path)
 

@@ -14,8 +14,8 @@ height is the height at the --imgsz network input, the same measure as export_tr
 Output: <out>/errors.json {"<name>/<camera or combined>/<conf>": {"<class>": {"tp", "fp", "fn", "fn_small", "fn_large"}}}
 
 Usage (conda env track_eval):
-    python scripts/detection_data/count_detection_errors.py --export ft_v3 --out runs/finetune/errors_v3 \\
-        base=models/yolo/yolo11x_base.pt v3_tiny=runs/finetune/ft_v3_tiny_e0/weights/last.pt
+    python scripts/detection_data/count_detection_errors.py --export ft_v3 --out runs/detection/finetune/errors_v3 \\
+        base=models/yolo/yolo11x_base.pt v3_tiny=runs/detection/finetune/ft_v3_tiny_e0/weights/last.pt
 """
 from __future__ import annotations
 

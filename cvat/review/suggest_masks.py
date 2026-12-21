@@ -12,8 +12,8 @@ A masked region would later be painted over in the training images and its boxes
 detector does not learn unlabeled objects as background. Mask polygons are exclusion zones, the
 opposite of the keep-zone polygons in config/roi/<camera>.yaml.
 
-Input:  runs/cvat_review/phase2/{candidates.json,sample.json}, pilot_v1_annotations.json
-Output: runs/cvat_review/phase2/masks_suggested/<camera>.json  ({"image_size":[w,h],"polygons":[[[x,y],...]]})
+Input:  runs/detection/label_review/phase2/{candidates.json,sample.json}, pilot_v1_annotations.json
+Output: runs/detection/label_review/phase2/masks_suggested/<camera>.json  ({"image_size":[w,h],"polygons":[[[x,y],...]]})
         and <camera>.jpg (first sampled frame with the suggested regions shaded)
 
 Usage (conda env track_eval, needs cv2/numpy):
@@ -31,7 +31,7 @@ import cv2
 import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
+REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 GRID_COLUMNS = 24
 GRID_ROWS = 14
 MIN_CANDIDATES = 2

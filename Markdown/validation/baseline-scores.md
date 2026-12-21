@@ -26,7 +26,7 @@
 
 ## 目前的追蹤基準分數
 
-Re-ID 追蹤驗收的基準（2026-10-12）：設定 `runs/reid_domain/accept/configs/baseline_{tune,holdout}.yaml`，由 `acceptance_grid.py configs --name baseline` 以 `config/tracking/botsort_reid_timm.yaml` 為底產生（追蹤參數相同，6 類 ReID 都關閉）。偵測模型為 `yolo11x_dennis.pt`，兩個子集的設定只差 `SOURCE_VIDEO_DIR` 與輸出位置。逐序列 Excel 在 `runs/reid_domain/accept/baseline/{tune,holdout}/`，彙總在 `runs/reid_domain/accept/grid_tune.md` 與 `baseline_holdout.md`。
+Re-ID 追蹤驗收的基準（2026-10-12）：設定 `runs/reid/domain/accept/configs/baseline_{tune,holdout}.yaml`，由 `acceptance_grid.py configs --name baseline` 以 `config/tracking/botsort_reid_timm.yaml` 為底產生（追蹤參數相同，6 類 ReID 都關閉）。偵測模型為 `yolo11x_dennis.pt`，兩個子集的設定只差 `SOURCE_VIDEO_DIR` 與輸出位置。逐序列 Excel 在 `runs/reid/domain/accept/baseline/{tune,holdout}/`，彙總在 `runs/reid/domain/accept/grid_tune.md` 與 `baseline_holdout.md`。
 
 **tune 子集**（4 段序列）：
 
@@ -58,7 +58,7 @@ Re-ID 追蹤驗收的基準（2026-10-12）：設定 `runs/reid_domain/accept/co
 
 ## 開啟 ReID 的比較（2026-10-12，全部 6 段序列）
 
-以主流程 `track_eval.py` 在 `cctv_all8` 全部 6 段序列（tune＋holdout）上跑兩組「ReID 關／開」對照。設定放在 `runs/reid_all6/configs/`，不改動 `config/`；彙總在 `runs/reid_all6/summary_timm.md`、`summary_legacy.md`。
+以主流程 `track_eval.py` 在 `cctv_all8` 全部 6 段序列（tune＋holdout）上跑兩組「ReID 關／開」對照。設定放在 `runs/reid/accept/reid_all6/configs/`，不改動 `config/`；彙總在 `runs/reid/accept/reid_all6/summary_timm.md`、`summary_legacy.md`。
 
 | 組別 | 來源設定 | 差異 |
 |---|---|---|

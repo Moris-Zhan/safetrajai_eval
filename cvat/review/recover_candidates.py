@@ -5,8 +5,8 @@ Find possibly missed objects: run the pseudo-label detector on whole frames plus
 covers (max IoU with any existing box below MAX_IOU). Nothing is written to CVAT; the output is
 only a candidate list and overlay images for a by-eye precision check.
 
-Input:  runs/cvat_review/phase2/sample.json (from phase2_frames.py), pilot_v1_annotations.json
-Output: runs/cvat_review/phase2/candidates.json and cand_NNN.jpg
+Input:  runs/detection/label_review/phase2/sample.json (from phase2_frames.py), pilot_v1_annotations.json
+Output: runs/detection/label_review/phase2/candidates.json and cand_NNN.jpg
         (existing boxes thin gray; candidates thick, colored by class, tagged with confidence)
 
 Usage (conda env track_eval, needs cv2/ultralytics):
@@ -25,7 +25,7 @@ import numpy as np
 from ultralytics import YOLO
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
+REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 IMAGES = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images"
 WEIGHTS = PROJECT_ROOT / "models" / "yolo" / "yolo11x_base.pt"
 CLASS_NAMES = ["person", "car", "scooter", "small_truck", "bus", "truck"]

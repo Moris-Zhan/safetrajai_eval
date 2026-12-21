@@ -8,7 +8,7 @@
 
 用法（一定要用 cvat_client_venv 的 python）：
     cvat/deploy/cvat_client_venv/bin/python cvat/review/fetch_task_annotations.py \
-        --task-id 3 --out runs/cvat_review/pilot_v1_annotations.json
+        --task-id 3 --out runs/detection/label_review/pilot_v1_annotations.json
 
 CVAT 連線資訊從環境變數或 repo 根目錄 .env 讀取（CVAT_URL／CVAT_USERNAME／CVAT_PASSWORD），
 不印出密碼值。

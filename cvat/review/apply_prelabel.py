@@ -2,13 +2,13 @@
 """Replace the prefill of a round's unopened frames in CVAT with a temporary model's prefill.
 
 Input: dataset/detection/human/review/<round>/prefill_<name>.json from scripts/detection_data/prelabel_round.py prefill.
-Steps: skip frames that now have an answer in runs/cvat_review/<round>/db/answers -> back up the task
+Steps: skip frames that now have an answer in runs/detection/label_review/<round>/db/answers -> back up the task
 (backup_cvat_task.py --task <id>) -> fetch the current shapes -> for each frame whose CVAT shapes still equal its
 prefill.json boxes (nobody edited it), delete them and create the new boxes with their flags -> fetch again and
 verify -> rewrite prefill.json (the first original is kept as prefill_base.json; written frames get part
 active_prelabel and prefill_source <name>, so their correction rate is counted apart from the base model's).
 Afterwards run fetch_train_pilot.py and sync_train_pilot_review.py build-data (REVIEW_ROUND=<round>).
-Report: runs/cvat_review/<round>/apply_prelabel_<UTC>.json.
+Report: runs/detection/label_review/<round>/apply_prelabel_<UTC>.json.
 
     REVIEW_ROUND=train_r2 cvat/deploy/cvat_client_venv/bin/python cvat/review/apply_prelabel.py --name r2_prelabel_v1 [--dry-run]
 """

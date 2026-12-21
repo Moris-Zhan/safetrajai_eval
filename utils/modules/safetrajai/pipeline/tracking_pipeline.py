@@ -141,7 +141,7 @@ class TrackingEvalPipeline:
             img_height  = height,
         )
 
-        # 將 trackers/ 由 annotations_all8 複製到 runs/track_eval/mot_annotations_all8/<seq>/trackers/
+        # 將 trackers/ 由 annotations_all8 複製到 runs/tracking/track_eval/mot_annotations_all8/<seq>/trackers/
         mot_seq_dir = dataset_layout.stage2_seq_dir(track_output_dir, output_path.stem)
         shutil.copytree(
             output_path / "trackers",  # annotations_all8/<seq>

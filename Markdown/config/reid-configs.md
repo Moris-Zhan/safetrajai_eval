@@ -7,7 +7,7 @@
 | 檔案 | 類型 | 用途 | 誰讀它 |
 |---|---|---|---|
 | `reid_crops.yaml` | 情境檔 | **正式**的 Re-ID 訓練資料蒐集：在來源資料集 `reid_sources` 上追蹤，只跑 stage1 | `track_eval.py --config` |
-| `botsort_save_reid_crops_video.yaml` | 情境檔 | 同樣用 `reid_sources`，但 `frame_rate: 30`，裁切輸出放 `runs/reid_crops_video/crops`，不寫進 `dataset/reid/`；保留作對照 | `track_eval.py --config` |
+| `botsort_save_reid_crops_video.yaml` | 情境檔 | 同樣用 `reid_sources`，但 `frame_rate: 30`，裁切輸出放 `runs/reid/crops_video/crops`，不寫進 `dataset/reid/`；保留作對照 | `track_eval.py --config` |
 | `botsort_save_reid_crops.yaml` | 情境檔 | 情境 3 的原始版本，資料集是評估用的 `cctv_all8` | `track_eval.py --config` |
 | `reid_split.yaml` | 工具設定 | Re-ID 資料集版本的切分規則 | `build_reid_split.py`、`apply_auto_exclusions.py`、`detect_contamination.py`、`generate_identity_review.py`、`summarize_audit.py`（參數 `--rules`） |
 | `fragment_merge.yaml` | 工具設定 | 遮擋碎片合併的候選條件與外觀門檻 | `extract_fragment_features.py`、`build_fragment_merges.py`（參數 `--config`） |

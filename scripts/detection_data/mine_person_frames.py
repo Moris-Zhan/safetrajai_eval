@@ -6,7 +6,7 @@ The base model is run on every --stride-th frame of each source camera's videos 
 Frames already in the pilot_v1 manifest are skipped. Held-out evaluation cameras are never read
 (C000025 plus --exclude, default C000012 and C000056 which stay a fair evaluation set).
 
-Output: runs/cvat_review/person_candidates.json
+Output: runs/detection/label_review/person_candidates.json
   [{camera, video, frame_idx, persons: [[x1, y1, x2, y2, conf], ...]}]
 
 Usage (conda env track_eval, needs cv2/ultralytics):
@@ -42,7 +42,7 @@ def main() -> None:
     parser.add_argument("--conf", type=float, default=0.25)
     parser.add_argument("--cameras", nargs="+", default=list(SOURCE_CAMERAS))
     parser.add_argument("--exclude", nargs="+", default=["C000012", "C000056", "C000025"])
-    parser.add_argument("--out", type=Path, default=PROJECT_ROOT / "runs" / "cvat_review" / "person_candidates.json")
+    parser.add_argument("--out", type=Path, default=PROJECT_ROOT / "runs" / "detection" / "label_review" / "person_candidates.json")
     args = parser.parse_args()
 
     from ultralytics import YOLO

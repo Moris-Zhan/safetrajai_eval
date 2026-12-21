@@ -4,11 +4,11 @@
 
 伺服器沒有圖形介面，無法用 OpenCV／matplotlib 的滑鼠事件點選；改為輸出 HTML，
 在任何瀏覽器開啟後依序點出多邊形頂點，頁面會即時產生 config/roi/<camera>.yaml 的內容，
-可複製或下載。輸出放在 gitignore 的 runs/roi_picker/，CCTV 畫面不進 git、不上傳。
+可複製或下載。輸出放在 gitignore 的 runs/tools/roi_picker/，CCTV 畫面不進 git、不上傳。
 
 用法：
     python scripts/picker/make_roi_picker.py --camera C000054
-    python scripts/picker/make_roi_picker.py --camera C000054 --out-dir runs/roi_picker
+    python scripts/picker/make_roi_picker.py --camera C000054 --out-dir runs/tools/roi_picker
 """
 from __future__ import annotations
 
@@ -154,7 +154,7 @@ def render_page(camera: str, frame, source_name: str) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--camera", required=True, help="鏡頭編號，例如 C000054")
-    parser.add_argument("--out-dir", default=str(PROJECT_ROOT / "runs" / "roi_picker"))
+    parser.add_argument("--out-dir", default=str(PROJECT_ROOT / "runs" / "tools" / "roi_picker"))
     args = parser.parse_args()
 
     videos = sorted((raw_videos_root() / args.camera).glob("*.mp4"))

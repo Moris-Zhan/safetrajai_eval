@@ -17,8 +17,8 @@ Answers are appended to --responses (latest answer per item wins). The ground tr
 --summary prints per-stratum counts and the rate of each verdict weighted by stratum size.
 
 Run with the conda env track_eval (needs cv2):
-    python cvat/review/serve_fp_review.py --fp runs/finetune/errors_v3/fp_base_person.json --camera C000056
-    python cvat/review/serve_fp_review.py --fp runs/finetune/errors_v3/fp_base_person.json --camera C000056 --summary
+    python cvat/review/serve_fp_review.py --fp runs/detection/finetune/errors_v3/fp_base_person.json --camera C000056
+    python cvat/review/serve_fp_review.py --fp runs/detection/finetune/errors_v3/fp_base_person.json --camera C000056 --summary
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ import yaml
 from safetrajai.paths import PROJECT_ROOT
 from safetrajai.picker.server import load_or_create_token, redact_token
 
-REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
+REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 EXPORTS = PROJECT_ROOT / "dataset" / "detection" / "exports"
 TOKEN_PATH = REVIEW_DIR / "server_token"
 COOKIE_NAME = "fp_review_token"

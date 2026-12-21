@@ -12,7 +12,7 @@ DINOv2 嵌入向量平均成一個 track 向量，再跟每條參考 track 的�
 用法（conda env track_eval，需要 cv2/numpy/torch/timm）：
     conda run -n track_eval python cvat/review/reid_outlier_scan.py \
         --label small_truck --reference-ids 7697,9932,... --exclude-ids 3329,3871,...
-        --out runs/cvat_review/small_truck_outliers.csv
+        --out runs/detection/label_review/small_truck_outliers.csv
 """
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ def embed_batch(model, mean, std, device, crops: list[np.ndarray]):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--annotations", type=Path,
-                         default=PROJECT_ROOT / "runs" / "cvat_review" / "pilot_v1_annotations.json")
+                         default=PROJECT_ROOT / "runs" / "detection" / "label_review" / "pilot_v1_annotations.json")
     parser.add_argument("--manifest", type=Path,
                          default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv")
     parser.add_argument("--images-root", type=Path, default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images")

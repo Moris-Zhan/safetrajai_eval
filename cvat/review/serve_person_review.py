@@ -4,7 +4,7 @@ Token-protected web page to review person candidates mined from raw videos (mine
 
 Each frame shows a zoomed crop around the base model's person boxes (numbered) and asks, per box: class buttons plus a status dropdown (normal / false detection / can't tell / partial box), plus one checkbox for "a person in this frame has no box".
 A box can be corrected by dragging a new rectangle (stored as `corrections`, original image pixels).
-Answers are appended to runs/cvat_review/person_review_responses.jsonl (latest answer per frame wins).
+Answers are appended to runs/detection/label_review/person_review_responses.jsonl (latest answer per frame wins).
 
 Run with the conda env track_eval (needs cv2):
     python cvat/review/serve_person_review.py --host 0.0.0.0 --port 8770
@@ -28,7 +28,7 @@ import cv2
 from safetrajai.paths import PROJECT_ROOT
 from safetrajai.picker.server import load_or_create_token, redact_token
 
-REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
+REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 CANDIDATES_PATH = REVIEW_DIR / "person_candidates.json"
 RESPONSES_PATH = REVIEW_DIR / "person_review_responses.jsonl"
 VIDEOS = PROJECT_ROOT / "dataset" / "raw" / "videos"

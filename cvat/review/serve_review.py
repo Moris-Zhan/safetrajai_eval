@@ -6,7 +6,7 @@ Markdown/training_eval_audit.md 的「人工覆核前的抽樣檢視」）的完
 的部署模式：token 保護、頁面在請求時才產生、影像不離開這台主機）。
 
 前置：先用 cvat/deploy/cvat_client_venv 跑 fetch_task_annotations.py 產生
-runs/cvat_review/pilot_v1_annotations.json（這支 serve_review.py 只需要 cv2，
+runs/detection/label_review/pilot_v1_annotations.json（這支 serve_review.py 只需要 cv2，
 用 conda env track_eval 執行即可，不需要 cvat_sdk）。
 
 用法：
@@ -35,10 +35,10 @@ import cv2
 from safetrajai.paths import PROJECT_ROOT
 from safetrajai.picker.server import load_or_create_token, redact_token
 
-ANNOTATIONS_PATH = PROJECT_ROOT / "runs" / "cvat_review" / "pilot_v1_annotations.json"
+ANNOTATIONS_PATH = PROJECT_ROOT / "runs" / "detection" / "label_review" / "pilot_v1_annotations.json"
 MANIFEST_PATH = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
 IMAGES_ROOT = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images"
-DEFAULT_TOKEN_PATH = PROJECT_ROOT / "runs" / "cvat_review" / "server_token"
+DEFAULT_TOKEN_PATH = PROJECT_ROOT / "runs" / "detection" / "label_review" / "server_token"
 DEFAULT_CLASSES = ["small_truck", "bus"]
 PAGE_SIZE = 25
 JPEG_QUALITY = 85
@@ -262,7 +262,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--classes", nargs="+", default=DEFAULT_CLASSES)
     parser.add_argument("--annotations", type=Path, default=ANNOTATIONS_PATH)
-    parser.add_argument("--dedup-dir", type=Path, default=PROJECT_ROOT / "runs" / "cvat_review",
+    parser.add_argument("--dedup-dir", type=Path, default=PROJECT_ROOT / "runs" / "detection" / "label_review",
                          help="找 small_truck_clusters.csv／small_truck_appearance_sample.csv 的目錄，不存在時 /dedup 頁面留空")
     parser.add_argument("--token", default=None)
     args = parser.parse_args()

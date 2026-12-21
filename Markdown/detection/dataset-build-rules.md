@@ -1,5 +1,7 @@
 # 偵測訓練資料集製作規則
 
+> 2026-12-21：11 月計畫的產出（v1–v3 訓練與評估、WiSE、E0／E0b～E0e／E1、診斷）已移到 `runs/detection/finetune/temp/nov_plan/`，本文引用的 `runs/detection/finetune/<name>` 請到該處找；仍在使用的 `ft_e0f_frzbn_lr1e5`、`val_tune.py`、`all8_tune_data.yaml`、`val_tune_e0*.json`、`val_tune_frzbn.json`、`base_thresholds_e0.json` 留在原位。
+
 狀態：v3 為止的規則已定案（使用者 2026-11-23、2026-11-24 逐項回覆「都先照建議」或指定修改）。v4 為計畫，尚未執行。2026-11-25 起，之後的資料製作與調教方向以 [`finetune-plan.md`](finetune-plan.md) 為準（目標：在 cctv_all8 與公平鏡頭上贏過基準模型；第 9 節 ft_v4 的方向由它取代）。
 
 用途：說明從原始影片到 YOLO 微調資料集（`dataset/detection/exports/<version>/`）的每個步驟與裁決規則，以及評估要怎麼做才公平。類別邊界（什麼算 car、scooter、small_truck…）另見 [`labeling-guide.md`](labeling-guide.md)，CVAT 操作見 [`cvat-operations.md`](cvat-operations.md)。
@@ -16,9 +18,10 @@
 | `human/cvat_backups/` | CVAT task 備份與備份監看程式的狀態檔 | — |
 | `refine/` | 精煉過程的人工標籤集（`human_labels/`）與精煉驗證幀（`refine_val/`），由 change `iterative-label-refinement` 建立 | 人工（凍結版本） |
 | `exports/<version>/` | 給 Ultralytics 訓練的匯出（`ft_*`），混合人工與模型標籤 | 依各版本的 `export_record.json` |
+| `exports/temp/` | 2026-12-21 隔離的過時匯出（`ft_v1`、`ft_v1_trial`、`ft_v2`、`ft_v2_pseudo`、`ft_v3_trial`、`ft_v3_rep3`、`ft_v3_tiny`、`ft_e1`、`r2_prelabel_v1`、`ft_e0`、`ft_v3`），見該目錄的 `DO_NOT_USE.md` | — |
 | `temp/` | 隔離區，見 `temp/DO_NOT_USE.md` | — |
 
-`exports/` 留在原位，因為既有 `data.yaml` 與訓練紀錄寫的是絕對路徑。`runs/` 底下 2026-12-21 以前的訓練紀錄、log 仍是舊路徑，屬於歷史紀錄，不改。
+目前 `exports/` 只保留 `ft_e2`（train 2,869／val 816 幀：`ft_e0` 的影格，其中試點 150 幀與第二輪 850 幀換成人工標籤），作為精煉的起點；`ft_e0`、`ft_v3` 也已隔離到 `exports/temp/`。`exports/` 留在原位，因為既有 `data.yaml` 與訓練紀錄寫的是絕對路徑。`runs/` 底下 2026-12-21 以前的訓練紀錄、log 仍是舊路徑，屬於歷史紀錄，不改。
 
 ## 1. 總流程
 
@@ -40,7 +43,7 @@
 ## 3. 人工審查與修正規則
 
 - 標籤以 CVAT 匯出的快照為準，不用原始偽標籤 txt；匯出時會把快照複製到版本資料夾，確保能重現。
-- 被刪除的整組框（群組刪除）記錄在 `runs/cvat_review/box_issues.csv`，原座標留在最早期備份快照（`runs/cvat_review/backups/task3_pre_corrections_*.json`）。
+- 被刪除的整組框（群組刪除）記錄在 `runs/detection/label_review/box_issues.csv`，原座標留在最早期備份快照（`runs/detection/label_review/backups/task3_pre_corrections_*.json`）。
 - 類別邊界依 [`labeling-guide.md`](labeling-guide.md)；人工 GT 內容不可修改。
 
 ## 4. 遮罩與忽略區
@@ -89,7 +92,7 @@
 - `--tiny-person-pseudo`：在 pilot 訓練幀補上基準模型的 person 偽標籤（信心 ≥ `--tiny-person-conf`，預設 0.25；有效高度 ≤ `--tiny-person-max-height`，預設 32 像素）。與已保留的框或塗灰區域 IoU ≥ 0.5 的丟掉。這些框沒有人工審查，CVAT 審查時被刪掉的誤檢可能被加回來，所以只當實驗，結果要與 person 誤報數一起看。挖掘幀不套用（那些幀的 person 已人工審查）。
 - 兩者的設定都記在 `export_record.json`（`person_repeat`、`tiny_person_pseudo`）。
 
-### v3 雜訊底線與 person 遺忘實驗結果（2026-11-24，`runs/finetune/eval_v3c/results.json`）
+### v3 雜訊底線與 person 遺忘實驗結果（2026-11-24，`runs/detection/finetune/eval_v3c/results.json`）
 
 所有權重都用 last.pt 評估。驗證集是 ft_v3 的 816 幀，三份匯出的驗證影像完全相同。數字是 mAP50-95，C000012 與 C000056 合併計算：
 
@@ -110,7 +113,7 @@
   - 合併計算的 person：seed 0 是 0.351，seed 1 是 0.289；v3 兩個 seed 是 0.300 和 0.369。
   - C000012 的 person：seed 0 曾到 0.337，但 seed 1 只有 0.165，低於 v3 的兩個 seed（0.184、0.229）。所以 seed 0 的改善是 seed 運氣。
   - 偽標籤會增加 person 誤報，見下表。
-- **person 的漏檢與誤報**（`runs/finetune/errors_v3/errors.json`）：
+- **person 的漏檢與誤報**（`runs/detection/finetune/errors_v3/errors.json`）：
   - 信心門檻 0.15，與追蹤用的相同；IoU ≥ 0.5 才算配對。
   - 「小」指換算到 640 輸入後高度 ≤ 32 px。
   - 驗證集只有 145 個 person（C000012 有 49 個、C000056 有 96 個），所以 person 的 mAP 波動很大。
@@ -126,7 +129,7 @@
 
   - 遺忘的幾乎都是小 person：C000012 的 person 全是小目標。
   - 誤報數本身也受 seed 影響很大：v3 只換 seed，C000012 的誤報就從 3 變成 50。
-- **基準模型在 C000056 的 212 個 person 誤報抽查**（2026-11-25，`runs/cvat_review/fp_review_{sample.json,responses.jsonl}`）：
+- **基準模型在 C000056 的 212 個 person 誤報抽查**（2026-11-25，`runs/detection/label_review/fp_review_{sample.json,responses.jsonl}`）：
   - 依信心分三層（< 0.25 有 79 個、0.25～0.5 有 95 個、≥ 0.5 有 38 個），每層隨機抽 17 個（seed 0）。使用者答了 48 題，結果依層大小加權。
   - **騎士一律算 scooter**（使用者裁決，2026-11-25；與 [`labeling-guide.md`](labeling-guide.md)「騎士不另外標 person」一致）。使用者原本把 11 個機車騎士判成「GT 漏標」，這些騎士的 GT 都有 scooter 框（IoU 0.81～0.99），所以改計為「其他類別」。照原作答，漏標比例會是 33%。
 
@@ -166,7 +169,7 @@ v3 只比 v2 多約 1.4 倍的訓練幀，達不到預期的 3～4 倍；規模�
 ```bash
 # 匯出 ft_v3（驗證 = C000012 + C000056 是預設）
 python scripts/detection_data/export_training_set.py --version ft_v3 \
-  --restore-group-deleted runs/cvat_review/backups/task3_pre_corrections_20261113T033126Z.json \
+  --restore-group-deleted runs/detection/label_review/backups/task3_pre_corrections_20261113T033126Z.json \
   --mined-person-frames
 
 # 訓練（與 E0 相同設定，固定 50 epoch、不早停）
@@ -176,18 +179,18 @@ python scripts/detection_data/train_finetune.py --export ft_v3 --name ft_v3_e0 \
 
 ```bash
 # 評估（last.pt；逐鏡頭與合併的逐類別 mAP，結果合併寫進 results.json）
-python scripts/detection_data/eval_finetune.py --export ft_v3 --out runs/finetune/eval_v3c \
-  base=models/yolo/yolo11x_base.pt v3_e0=runs/finetune/ft_v3_e0/weights/last.pt
+python scripts/detection_data/eval_finetune.py --export ft_v3 --out runs/detection/finetune/eval_v3c \
+  base=models/yolo/yolo11x_base.pt v3_e0=runs/detection/finetune/ft_v3_e0/weights/last.pt
 
 # 逐鏡頭、逐類別的 TP／FP／FN（信心門檻 0.15／0.25／0.5，FN 依有效高度 ≤ 32 px 拆分）
-python scripts/detection_data/count_detection_errors.py --export ft_v3 --out runs/finetune/errors_v3 \
-  base=models/yolo/yolo11x_base.pt v3_e0=runs/finetune/ft_v3_e0/weights/last.pt
+python scripts/detection_data/count_detection_errors.py --export ft_v3 --out runs/detection/finetune/errors_v3 \
+  base=models/yolo/yolo11x_base.pt v3_e0=runs/detection/finetune/ft_v3_e0/weights/last.pt
 
-# 誤報抽查：先輸出逐框誤報清單（最低信心門檻），再開分層抽樣的審查頁（連接埠 8771，權杖沿用 runs/cvat_review/server_token）
-python scripts/detection_data/count_detection_errors.py --export ft_v3 --out runs/finetune/errors_v3 --dump-fp person \
+# 誤報抽查：先輸出逐框誤報清單（最低信心門檻），再開分層抽樣的審查頁（連接埠 8771，權杖沿用 runs/detection/label_review/server_token）
+python scripts/detection_data/count_detection_errors.py --export ft_v3 --out runs/detection/finetune/errors_v3 --dump-fp person \
   base=models/yolo/yolo11x_base.pt
-python cvat/review/serve_fp_review.py --fp runs/finetune/errors_v3/fp_base_person.json --camera C000056
-python cvat/review/serve_fp_review.py --fp runs/finetune/errors_v3/fp_base_person.json --camera C000056 --summary
+python cvat/review/serve_fp_review.py --fp runs/detection/finetune/errors_v3/fp_base_person.json --camera C000056
+python cvat/review/serve_fp_review.py --fp runs/detection/finetune/errors_v3/fp_base_person.json --camera C000056 --summary
 ```
 
 訓練當機（segfault）時，用同一個指令加 `--resume` 接續；`optimizer` 保持 auto 時，Ultralytics 會忽略 `lr0`，所以要明確指定 AdamW。

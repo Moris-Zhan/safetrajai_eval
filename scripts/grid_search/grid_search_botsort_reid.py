@@ -22,7 +22,7 @@ Class-Aware Tracker 參數調優工具
   python scripts/grid_search/grid_search_botsort_reid.py \\
       --target-class scooter \\
       --max-videos 6 \\
-      --output-root ./runs/grid_search \\
+      --output-root ./runs/tracking/grid_search \\
       --resume            # 跳過已有結果的組合
 """
 

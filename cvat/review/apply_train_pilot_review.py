@@ -6,8 +6,8 @@ Steps: back up the task (backup_cvat_task.py --task <id>) -> fetch the current s
 whose current CVAT shapes still equal the snapshot the review page showed, replace that frame's shapes with the
 final boxes (shapes unchanged by the review are left untouched) -> fetch again and verify every written frame.
 A frame changed in CVAT after the snapshot is skipped and listed as a conflict, never overwritten. Verified frames
-are added to runs/cvat_review/train_pilot/synced.json (the artifact shows them as written back).
-Report: runs/cvat_review/train_pilot/apply_<UTC>.json.
+are added to runs/detection/label_review/train_pilot/synced.json (the artifact shows them as written back).
+Report: runs/detection/label_review/train_pilot/apply_<UTC>.json.
 
     cvat/deploy/cvat_client_venv/bin/python cvat/review/apply_train_pilot_review.py [--final <final_*.json>] [--dry-run]
 """

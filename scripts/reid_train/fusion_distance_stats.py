@@ -20,12 +20,12 @@
 裁切只在記憶體中處理，不寫出任何影像或訓練資料。
 
 用法：
-    python scripts/reid_train/fusion_distance_stats.py --out runs/reid_accept/fusion_distance_stats.json
-    python scripts/reid_train/fusion_distance_stats.py --legacy-crop --out runs/reid_domain/reference.json
+    python scripts/reid_train/fusion_distance_stats.py --out runs/reid/accept/reid_accept/fusion_distance_stats.json
+    python scripts/reid_train/fusion_distance_stats.py --legacy-crop --out runs/reid/domain/reference.json
     python scripts/reid_train/fusion_distance_stats.py --weights models/class_reid_weights/dinov2s_v3_both/model.pt \
-        --reference runs/reid_domain/reference.json \
-        --noise-reference runs/reid_domain/dinov2s_v3_seed1.json runs/reid_domain/dinov2s_v3_tight.json \
-        --out runs/reid_domain/dinov2s_v3_both.json
+        --reference runs/reid/domain/reference.json \
+        --noise-reference runs/reid/domain/dinov2s_v3_seed1.json runs/reid/domain/dinov2s_v3_tight.json \
+        --out runs/reid/domain/dinov2s_v3_both.json
 """
 from __future__ import annotations
 

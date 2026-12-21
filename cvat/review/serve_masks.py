@@ -6,9 +6,9 @@ Token-protected web page to confirm and edit the suggested "unreliable annotatio
 The page loads the suggested polygons (or the saved confirmed ones) on top of a sampled frame; the
 user drags vertices, deletes a vertex (double-click) or a whole polygon, adds a vertex on an edge
 (shift-click), draws a new polygon and saves. Saved masks go to
-runs/cvat_review/phase2/masks_confirmed/<camera>.json; nothing is written to CVAT.
+runs/detection/label_review/phase2/masks_confirmed/<camera>.json; nothing is written to CVAT.
 
-Deployment follows serve_audit.py: token required (runs/cvat_review/server_token), pages built on
+Deployment follows serve_audit.py: token required (runs/detection/label_review/server_token), pages built on
 request, images stay on this host, plain HTTP so use it on a trusted network or an SSH tunnel.
 Run with the conda env track_eval (needs cv2):
     python cvat/review/serve_masks.py --host 0.0.0.0 --port 8768
@@ -32,7 +32,7 @@ import cv2
 from safetrajai.paths import PROJECT_ROOT
 from safetrajai.picker.server import load_or_create_token, redact_token
 
-REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
+REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 PHASE2_DIR = REVIEW_DIR / "phase2"
 SUGGESTED_DIR = PHASE2_DIR / "masks_suggested"
 CONFIRMED_DIR = PHASE2_DIR / "masks_confirmed"

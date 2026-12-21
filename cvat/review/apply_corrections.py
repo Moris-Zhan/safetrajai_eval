@@ -9,7 +9,7 @@ CVAT task 的標註，取代 cvat/review 產生的覆核候選名單人工一一
 cvat/deploy/cvat_client_venv 的 python 執行：
 
     cvat/deploy/cvat_client_venv/bin/python cvat/review/apply_corrections.py \
-        --task-id 3 --corrections runs/cvat_review/corrections.csv
+        --task-id 3 --corrections runs/detection/label_review/corrections.csv
 
 corrections.csv 欄位：track_id,action,new_label,reason
   action=delete    忽略 new_label，整條 track 刪除（沒有對應類別的誤判，例如紅綠燈）
@@ -78,8 +78,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--task-id", type=int, required=True)
     parser.add_argument("--corrections", type=Path, required=True)
-    parser.add_argument("--backup-dir", type=Path, default=PROJECT_ROOT / "runs" / "cvat_review" / "backups")
-    parser.add_argument("--log", type=Path, default=PROJECT_ROOT / "runs" / "cvat_review" / "corrections_applied.csv")
+    parser.add_argument("--backup-dir", type=Path, default=PROJECT_ROOT / "runs" / "detection" / "label_review" / "backups")
+    parser.add_argument("--log", type=Path, default=PROJECT_ROOT / "runs" / "detection" / "label_review" / "corrections_applied.csv")
     parser.add_argument("--dry-run", action="store_true", help="只印出會做什麼，不呼叫 CVAT API")
     args = parser.parse_args()
 

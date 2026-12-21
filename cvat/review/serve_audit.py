@@ -2,9 +2,9 @@
 """
 Token-protected web page for the user's first review task (audit of Claude's own judgments).
 
-Reads runs/cvat_review/audit_sample.json (from build_audit_sample.py). Each item shows crops of
+Reads runs/detection/label_review/audit_sample.json (from build_audit_sample.py). Each item shows crops of
 one track and asks "what should this box be now?"; answers are appended to
-runs/cvat_review/audit_responses.jsonl (the latest answer per item wins). /summary reports the
+runs/detection/label_review/audit_responses.jsonl (the latest answer per item wins). /summary reports the
 disagreement rate per sample group against the 5% threshold.
 
 Deployment follows serve_review.py: token required, pages built on request, images stay on this host.
@@ -31,7 +31,7 @@ import cv2
 from safetrajai.paths import PROJECT_ROOT
 from safetrajai.picker.server import load_or_create_token, redact_token
 
-REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
+REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 SAMPLE_PATH = REVIEW_DIR / "audit_sample.json"
 RESPONSES_PATH = REVIEW_DIR / "audit_responses.jsonl"
 CURRENT_ANNOTATIONS_PATH = REVIEW_DIR / "pilot_v1_annotations.json"

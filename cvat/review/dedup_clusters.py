@@ -21,8 +21,8 @@ Markdown/training_eval_audit.md）。
 用法（conda env track_eval，需要 cv2/numpy/torch/timm）：
     conda run -n track_eval python cvat/review/dedup_clusters.py \
         --label small_truck --exclude-ids 7697,9932,... \
-        --clusters-out runs/cvat_review/small_truck_clusters.csv \
-        --singles-out runs/cvat_review/small_truck_singles.csv
+        --clusters-out runs/detection/label_review/small_truck_clusters.csv \
+        --singles-out runs/detection/label_review/small_truck_singles.csv
 """
 from __future__ import annotations
 
@@ -117,7 +117,7 @@ def embed_one_crop(model, mean, std, device, track: dict, manifest: list[dict], 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--annotations", type=Path,
-                         default=PROJECT_ROOT / "runs" / "cvat_review" / "pilot_v1_annotations.json")
+                         default=PROJECT_ROOT / "runs" / "detection" / "label_review" / "pilot_v1_annotations.json")
     parser.add_argument("--manifest", type=Path,
                          default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv")
     parser.add_argument("--images-root", type=Path, default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images")

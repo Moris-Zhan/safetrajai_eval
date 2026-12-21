@@ -98,9 +98,9 @@ def test_matrix_tag_is_noted_only_for_homography_points(inputs: dict) -> None:
 
 
 def test_write_picker_page_creates_the_output_directory(inputs: dict, tmp_path: Path) -> None:
-    out_path = write_picker_page(CAMERA, "homography", out_dir=tmp_path / "runs" / "picker", **inputs)
+    out_path = write_picker_page(CAMERA, "homography", out_dir=tmp_path / "runs" / "tools" / "picker", **inputs)
 
-    assert out_path == tmp_path / "runs" / "picker" / f"{CAMERA}_homography.html"
+    assert out_path == tmp_path / "runs" / "tools" / "picker" / f"{CAMERA}_homography.html"
     assert out_path.read_text(encoding="utf-8").startswith("<!DOCTYPE html>")
 
 

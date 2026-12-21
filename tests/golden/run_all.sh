@@ -4,7 +4,7 @@
 # Usage:
 #   tests/golden/run_all.sh <run> [--dry-run]
 #
-# All outputs land in runs/refactor_golden/<run>/. Entry points can be overridden
+# All outputs land in runs/regression/golden/<run>/. Entry points can be overridden
 # per phase via environment variables:
 #   PIPELINE_CMD       (default: "python track_eval.py")
 #   GRID_SEARCH_CMD    (default: "python scripts/grid_search/grid_search_bytetrack.py")
@@ -32,7 +32,7 @@ fi
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
-GOLDEN_ROOT="runs/refactor_golden"
+GOLDEN_ROOT="runs/regression/golden"
 OUT="$GOLDEN_ROOT/$RUN"
 SCENARIOS=(bytetrack botsort_noreid botsort_reid collision_detect botsort_save_reid_crops conflict_analysis)
 

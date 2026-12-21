@@ -17,7 +17,7 @@ from safetrajai.picker.page import MODES, REQUIRED_IMAGES, PickerImage, render_p
 
 DEFAULT_SATELLITE_DIR = PROJECT_ROOT / "models" / "homography" / "satellite_images"
 DEFAULT_CAMERA_CONFIG_DIR = CONFIG_DIR / "homography"
-DEFAULT_OUT_DIR = PROJECT_ROOT / "runs" / "picker"
+DEFAULT_OUT_DIR = PROJECT_ROOT / "runs" / "tools" / "picker"
 JPEG_QUALITY = 92
 
 

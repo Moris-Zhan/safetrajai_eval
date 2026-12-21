@@ -17,11 +17,11 @@ the cctv_all8 tune GT and for a training export, and the export is compared with
 
 Only the tune subset of cctv_all8 is read; holdout is reserved for the final acceptance and is refused.
 
-    python scripts/detection_data/compare_label_style.py style --out runs/finetune/style/gt_tune.json
+    python scripts/detection_data/compare_label_style.py style --out runs/detection/finetune/style/gt_tune.json
     python scripts/detection_data/compare_label_style.py style --export v5a --split train --max-images 800 \
-        --reference runs/finetune/style/gt_tune.json --previous runs/finetune/style/ft_v3_train.json \
-        --out runs/finetune/style/v5a_train.json
-    python scripts/detection_data/compare_label_style.py thresholds --out runs/finetune/style/thresholds_tune.json
+        --reference runs/detection/finetune/style/gt_tune.json --previous runs/detection/finetune/style/ft_v3_train.json \
+        --out runs/detection/finetune/style/v5a_train.json
+    python scripts/detection_data/compare_label_style.py thresholds --out runs/detection/finetune/style/thresholds_tune.json
 """
 from __future__ import annotations
 

@@ -73,7 +73,7 @@ def build_parser(
         help="最多用幾支影片評估（加快搜尋速度，預設 6）"
     )
     parser.add_argument(
-        "--output-root", default="./runs/grid_search",
+        "--output-root", default="./runs/tracking/grid_search",
         help="Grid search 暫存與結果根目錄"
     )
     parser.add_argument(

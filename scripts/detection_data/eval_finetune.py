@@ -10,8 +10,8 @@ Output: <out>/results.json ({"<subset>/<name>": {"frames", "map50", "map50_95", 
 <out>/val_<subset>.txt and data_<subset>.yaml (Ultralytics image lists), <out>/runs/ (Ultralytics val folders).
 
 Usage (conda env track_eval):
-    python scripts/detection_data/eval_finetune.py --export ft_v3 --out runs/finetune/eval_v3c \\
-        base=models/yolo/yolo11x_base.pt v3=runs/finetune/ft_v3_e0/weights/last.pt
+    python scripts/detection_data/eval_finetune.py --export ft_v3 --out runs/detection/finetune/eval_v3c \\
+        base=models/yolo/yolo11x_base.pt v3=runs/detection/finetune/ft_v3_e0/weights/last.pt
 """
 from __future__ import annotations
 

@@ -2,7 +2,7 @@
 """
 對 `PILOT_FILES`（跟 sample_and_pseudolabel.py 完全同一份清單）這 10 支原始影片，
 跑完整的逐幀 class-aware tracking（沿用 config/tracking/botsort_reid_timm.yaml，
-與專案目前驗收基準一致），輸出到 runs/cvat_pilot_v1_tracking/。
+與專案目前驗收基準一致），輸出到 runs/detection/label_review/pilot_v1_tracking/。
 
 跟 sample_and_pseudolabel.py 的差異：那支只用 Detector 做單幀偽標籤（無 track ID），
 每 1.5 秒取樣一張；這支用完整的 VideoSequenceTracker（Detector + ClassAwareBOTSORT）
@@ -26,7 +26,7 @@ from safetrajai.tracking.config import load_track_config
 
 TRACK_CONFIG_PATH = CONFIG_DIR / "tracking" / "botsort_reid_timm.yaml"
 VIDEO_ROOT = PROJECT_ROOT / "dataset" / "raw" / "videos"
-OUTPUT_DIR = PROJECT_ROOT / "runs" / "cvat_pilot_v1_tracking"
+OUTPUT_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review" / "pilot_v1_tracking"
 
 # 必須與 sample_and_pseudolabel.py 的 PILOT_FILES 完全一致（同一批 10 個檔案）。
 PILOT_FILES = [

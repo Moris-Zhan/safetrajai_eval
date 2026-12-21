@@ -8,7 +8,7 @@
   build-data                   newest snapshot + synced frames + last plan -> artifact/data.json (frames, boxes,
                                default verdicts, pending overlaps, cumulative stats) and artifact/img/*.jpg.
 
-    python cvat/review/sync_train_pilot_review.py plan --answers runs/cvat_review/train_pilot/db_dump_<UTC>.json
+    python cvat/review/sync_train_pilot_review.py plan --answers runs/detection/label_review/train_pilot/db_dump_<UTC>.json
     python cvat/review/sync_train_pilot_review.py build-data
 The whole sync (plan -> apply -> fetch -> build-data) is cvat/review/sync_train_pilot.sh.
 """
@@ -30,7 +30,7 @@ review = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(review)  # sibling module shared with the cvat_client_venv scripts
 
 ROUND = os.environ.get("REVIEW_ROUND", "train_pilot")  # same variable as create_train_pilot_task.py
-WORK_DIR = PROJECT_ROOT / "runs" / "cvat_review" / ROUND
+WORK_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review" / ROUND
 PILOT = PROJECT_ROOT / "dataset" / "detection" / "human" / "review" / ROUND
 ARTIFACT_DIR = WORK_DIR / "artifact"
 SYNCED = WORK_DIR / "synced.json"

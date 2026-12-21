@@ -14,7 +14,7 @@
 | `python track_eval.py --config config/collision/collision_detect.yaml` | stage1＋stage3（TTC／PET） |
 | `python track_eval.py --config config/collision/conflict_analysis.yaml` | 另外計算公尺單位的衝突指標；只在 `scale_check: passed` 的鏡頭計算，其餘只寫 `summary.json` 並記錄略過原因 |
 
-輸出在 `runs/track_eval/`。要縮小範圍，在 config 的 `paths:` 加 `SOURCE_VIDEO_DIR` 指定單一序列。資料集對照表是 `config/datasets.yaml`。
+輸出在 `runs/tracking/track_eval/`。要縮小範圍，在 config 的 `paths:` 加 `SOURCE_VIDEO_DIR` 指定單一序列。資料集對照表是 `config/datasets.yaml`。
 
 ## 調參（grid search）
 
@@ -58,7 +58,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 
 | 腳本 | 用途 |
 |---|---|
-| `scripts/picker/make_roi_picker.py --camera <camera>` | 產生 ROI 離線點選頁，輸出到 `runs/roi_picker/`。[`roi-guide.md`](roi/roi-guide.md) |
+| `scripts/picker/make_roi_picker.py --camera <camera>` | 產生 ROI 離線點選頁，輸出到 `runs/tools/roi_picker/`。[`roi-guide.md`](roi/roi-guide.md) |
 | `scripts/picker/make_picker.py --camera <camera> --mode <mode>` | 離線點選頁，`--mode` 為 `homography`、`checkpoints`、`counting-lines`、`camera-position`；頁面產生 YAML，工具不修改任何 config |
 | `scripts/picker/serve_picker.py [--host] [--port 8765]` | 把選點器部署成網頁服務，需要存取權杖，**純 HTTP，只在信任網路、SSH 通道或 `kubectl port-forward` 使用**。[`picker-guide.md`](picker/picker-guide.md) |
 | `scripts/visualization/visualize_gt_on_video.py` | 把人工 GT 疊在序列影片上 |
@@ -87,7 +87,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | 腳本 | 用途 |
 |---|---|
 | `scripts/detection_data/sample_and_pseudolabel.py` | Pilot 階段：對 `detection_source` 挑出的 10 個檔案依固定秒數間隔取樣，用 `yolo11x_dennis.pt` 產生偽標籤。只做取樣與偽標籤，不做人工覆核與資料集切分 |
-| `scripts/detection_data/track_pilot_videos.py` | 對同一份 10 支影片跑完整逐幀 class-aware 追蹤（沿用 `botsort_reid_timm.yaml`），輸出到 `runs/cvat_pilot_v1_tracking/`，供把 track ID 一起匯入 CVAT |
+| `scripts/detection_data/track_pilot_videos.py` | 對同一份 10 支影片跑完整逐幀 class-aware 追蹤（沿用 `botsort_reid_timm.yaml`），輸出到 `runs/detection/label_review/pilot_v1_tracking/`，供把 track ID 一起匯入 CVAT |
 | `cvat/nuclio/yolo11_detector/` | CVAT 自動標註用的 Nuclio 函式（`cvat/nuclio/deploy.sh` 部署，nuctl 在 `cvat/bin/nuctl`；`function-gpu.yaml`）。`main.py` 與 `model_handler.py` 是函式本體，不是人會執行的 CLI |
 
 ### 調教評估與 fair_val（`track_eval` 環境，見 [`detection/finetune-plan.md`](detection/finetune-plan.md)）
@@ -107,18 +107,18 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 
 | 腳本 | 用途 |
 |---|---|
-| `cvat/review/fetch_task_annotations.py` | 把 CVAT task 的全部追蹤標註抓成 JSON（`runs/cvat_review/pilot_v1_annotations.json`），供覆核網頁使用 |
+| `cvat/review/fetch_task_annotations.py` | 把 CVAT task 的全部追蹤標註抓成 JSON（`runs/detection/label_review/pilot_v1_annotations.json`），供覆核網頁使用 |
 | `cvat/review/apply_corrections.py` | 把 `corrections.csv`（欄位 `track_id,action,new_label,reason`；`delete` 或 `relabel`）套用回 CVAT。套用前一定先備份目前標註，套用後重新抓一次驗證 |
 | `cvat/review/create_fair_val_task.py` | 建立 fair_val task、上傳影像並匯入底稿（矩形 shape，每類別有 `low_conf` 屬性），task id 寫入 `fair_val/cvat_task.json` |
 | `cvat/review/export_fair_val.py` | 把 fair_val task 目前的框匯出成 YOLO 標籤、`annotations_<UTC>.json` 快照與 `data.yaml`；可重複執行 |
 | `cvat/review/create_train_pilot_task.py` | 建立訓練標籤修正試點 task：job 1 是主動部分、job 2 是隨機部分，底稿帶 `low_conf`／`overlap`／`check_class` 屬性，task id 與 job 對照寫入 `train_pilot/cvat_task.json` |
 | `cvat/review/backup_cvat_task.py` | 把 CVAT task 的備份（標註＋影像，CVAT 自己的備份格式）下載到 `dataset/detection/human/cvat_backups/task<id>_<建立時間>_<備份時間>.zip`；不帶參數立刻備份一次，`--watch` 每 10 分鐘只備份有變動的任務（保留最近 10 份＋每天最後一份，紀錄在 `backup.log`）；環境重啟後用 CVAT 的「Create from backup」還原 |
-| `cvat/review/fetch_train_pilot.py` | 抓訓練試點 task 目前的標註，存成覆核頁用的快照 `runs/cvat_review/train_pilot/snapshot_<UTC>.json`（旗標與信心值從 `prefill.json` 對應） |
+| `cvat/review/fetch_train_pilot.py` | 抓訓練試點 task 目前的標註，存成覆核頁用的快照 `runs/detection/label_review/train_pilot/snapshot_<UTC>.json`（旗標與信心值從 `prefill.json` 對應） |
 | `cvat/review/train_pilot_artifact.html` | 訓練試點覆核頁（claude.ai 私人 artifact 的頁面原始碼）：每框 6 類／ignore／刪除、改框、補漏標，低信心框預設 ignore，記錄每幀工時，答案存在 artifact 資料庫；另有重疊確認與統計分頁、「這批完成，請同步」按鈕 |
 | `cvat/review/sync_train_pilot_review.py` | artifact 覆核的本機端：`plan --answers <db 匯出檔>` 產生 `final_<UTC>.json`（完成且沒有待確認重疊的幀＋修正率＋工時）；`build-data` 產生 artifact 的 `data.json` 與影像 |
 | `cvat/review/sync_train_pilot.sh` | 一次跑完同步：plan → 寫回 CVAT → 新快照 → `data.json`（Claude 先把 artifact 資料庫匯出成 JSON，之後重新發布 `data.json`） |
-| `cvat/review/review_server.py --round <round>` | 本機版的訓練標籤覆核頁（第二輪起取代 artifact）：答案存在 `runs/cvat_review/<round>/db/`，按「這批完成，請同步」就在本機跑 `sync_train_pilot.sh`；預設只綁定 127.0.0.1:8772，用 localhost 轉送開啟 |
-| `cvat/review/propagate_labels.py backtest` | 從同一段序列已完成的幀推出建議（補框、改類別、刪除、調整框，框內畫面相似才套用）；`backtest` 在試點與這一輪已完成的幀上做留一法回測，輸出 `runs/cvat_review/<round>/propagate_backtest.json`。`review_server.py` 用它提供自動補框、P 鍵套用相似幀與一致性提示 |
+| `cvat/review/review_server.py --round <round>` | 本機版的訓練標籤覆核頁（第二輪起取代 artifact）：答案存在 `runs/detection/label_review/<round>/db/`，按「這批完成，請同步」就在本機跑 `sync_train_pilot.sh`；預設只綁定 127.0.0.1:8772，用 localhost 轉送開啟 |
+| `cvat/review/propagate_labels.py backtest` | 從同一段序列已完成的幀推出建議（補框、改類別、刪除、調整框，框內畫面相似才套用）；`backtest` 在試點與這一輪已完成的幀上做留一法回測，輸出 `runs/detection/label_review/<round>/propagate_backtest.json`。`review_server.py` 用它提供自動補框、P 鍵套用相似幀與一致性提示 |
 | `cvat/review/apply_prelabel.py --name <name>` | 把 `prefill_<name>.json` 寫進 CVAT（`REVIEW_ROUND=<round>`，CVAT client venv）：先備份，只換還沒有答案、CVAT 也沒被改過的幀，寫完驗證；`prefill.json` 中這些幀改為 `part: active_prelabel`（原檔留在 `prefill_base.json`），修正率與基準模型底稿分開統計。之後要跑 `fetch_train_pilot.py` 與 `sync_train_pilot_review.py build-data` |
 | `cvat/review/apply_train_pilot_review.py` | 把 `final_<UTC>.json` 寫回 CVAT：先備份，只寫回標註仍與快照相同的幀（其餘列為衝突），寫完重新抓標註驗證；`--dry-run` 只報告 |
 | `cvat/review/train_pilot_review.py` | 覆核頁與寫回腳本共用的純邏輯（預設判定、最終框、重疊檢查、修正分類），不依賴 cv2／cvat_sdk |
@@ -136,7 +136,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `cvat/review/static_clusters.py` | 找出同一鏡頭同一位置反覆出現的 track（目前只支援 scooter，強烈暗示靜態誤判，例如樹葉、路標）。**不適用 car**：停放的車是真實存在的 |
 | `cvat/review/rank_suspicion.py` | 對 car／scooter 的大量未覆核 track 依可疑程度排序（群組框、過大框兩條規則），只決定覆核先後，不判定對錯 |
 | `cvat/review/build_review_montage.py` | 為某類別尚未覆核的 track 產生覆核拼貼圖，`index.json` 對應拼貼格與 track_id |
-| `cvat/review/build_audit_sample.py` | 抽出供使用者驗收的固定種子樣本（Claude 自行判決並已套用的修正，加上維持不變的外觀代表），寫成 `runs/cvat_review/audit_sample.json` |
+| `cvat/review/build_audit_sample.py` | 抽出供使用者驗收的固定種子樣本（Claude 自行判決並已套用的修正，加上維持不變的外觀代表），寫成 `runs/detection/label_review/audit_sample.json` |
 
 ### 覆核網頁服務
 
@@ -145,7 +145,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | 腳本 | 預設埠 | 用途 |
 |---|---|---|
 | `cvat/review/serve_review.py` | 8766 | 逐 track 覆核指定類別（預設 small_truck、bus）的完整追蹤標註 |
-| `cvat/review/serve_audit.py` | 8767 | 驗收 Claude 自己的判決；回答寫入 `runs/cvat_review/audit_responses.jsonl`，`/summary` 報告各樣本群的不一致率與 5% 門檻 |
+| `cvat/review/serve_audit.py` | 8767 | 驗收 Claude 自己的判決；回答寫入 `runs/detection/label_review/audit_responses.jsonl`，`/summary` 報告各樣本群的不一致率與 5% 門檻 |
 | `cvat/review/serve_fp_review.py` | 8771 | 抽查 `count_detection_errors.py --dump-fp` 的誤報：真的錯，還是 GT 漏標 |
 | `cvat/review/review_server.py` | 8772 | 訓練標籤覆核（本機版的 artifact 覆核頁），`REVIEW_ROUND` 或 `--round` 指定輪次；預設只綁定 127.0.0.1 |
 

@@ -9,7 +9,7 @@ Each montage cell is the mid-frame crop of one track (red box, context padding) 
 "<index> <track_id> <W>x<H>". index.json maps (montage, index) to track_id so verdicts can be
 written as corrections CSVs.
 
-Output: runs/cvat_review/review_batches/<label>/<label>_NN.jpg and index.json
+Output: runs/detection/label_review/review_batches/<label>/<label>_NN.jpg and index.json
 
 Usage (conda env track_eval, needs cv2/numpy):
     python cvat/review/build_review_montage.py --label bus
@@ -28,7 +28,7 @@ import cv2
 import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
+REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
 IMAGES = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images"
 CELL_W, CELL_H = 240, 180

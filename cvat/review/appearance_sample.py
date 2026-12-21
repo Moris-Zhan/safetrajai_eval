@@ -10,8 +10,8 @@
 
 用法（conda env track_eval，需要 cv2/numpy/torch/timm/scikit-learn）：
     conda run -n track_eval python cvat/review/appearance_sample.py \
-        --label small_truck --track-ids-csv runs/cvat_review/small_truck_singles.csv \
-        --k 14 --out runs/cvat_review/small_truck_appearance_sample.csv
+        --label small_truck --track-ids-csv runs/detection/label_review/small_truck_singles.csv \
+        --k 14 --out runs/detection/label_review/small_truck_appearance_sample.csv
 """
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def embed_one_crop(model, mean, std, device, track: dict, manifest: list[dict], 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--annotations", type=Path,
-                         default=PROJECT_ROOT / "runs" / "cvat_review" / "pilot_v1_annotations.json")
+                         default=PROJECT_ROOT / "runs" / "detection" / "label_review" / "pilot_v1_annotations.json")
     parser.add_argument("--manifest", type=Path,
                          default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv")
     parser.add_argument("--images-root", type=Path, default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images")

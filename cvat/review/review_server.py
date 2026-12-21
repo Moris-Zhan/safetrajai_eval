@@ -2,18 +2,18 @@
 """Token-protected local server for the train-label review page (finetune-plan.md section 4.4): the on-disk
 replacement of the claude.ai artifact, so frames never leave this machine and the sync runs here, without Claude.
 
-Serves cvat/review/train_pilot_artifact.html at /, plus data.json and img/ from runs/cvat_review/<round>/artifact/
+Serves cvat/review/train_pilot_artifact.html at /, plus data.json and img/ from runs/detection/label_review/<round>/artifact/
 (written by sync_train_pilot_review.py build-data). The page's database calls go to
     GET /api/db/<collection>            -> [{"id", "data"}]
     PUT /api/db/<collection>/<id>       <- JSON document
-stored as runs/cvat_review/<round>/db/<collection>/<id>.json (collections answers, overlaps, sync; atomic writes).
+stored as runs/detection/label_review/<round>/db/<collection>/<id>.json (collections answers, overlaps, sync; atomic writes).
 PUT /api/db/sync/request (the page's "這批完成，請同步" button) dumps the db to db_dump_<UTC>.json and runs
 cvat/review/sync_train_pilot.sh with REVIEW_ROUND=<round> in the background (one at a time; log sync_<UTC>.log);
 GET /api/sync reports its state. GET /api/suggest/<frame id>?mode=auto|manual returns suggestions copied from the
 reviewed frames of the same sequence (cvat/review/propagate_labels.py): auto = boxes to add when a frame is opened
 for the first time plus how each model box was labelled at the same place before; manual = every change of the
 nearest reviewed frame (the page's P key). Every request needs the access token (?token= once, then a cookie), shared with the
-other review servers (runs/cvat_review/server_token).
+other review servers (runs/detection/label_review/server_token).
 
     /mnt/moris/miniconda3/envs/track_eval/bin/python cvat/review/review_server.py --round train_r2 [--host 127.0.0.1] [--port 8772]
 
@@ -42,7 +42,7 @@ from safetrajai.picker.server import load_or_create_token, redact_token
 
 PAGE = PROJECT_ROOT / "cvat" / "review" / "train_pilot_artifact.html"
 SYNC_SCRIPT = PROJECT_ROOT / "cvat" / "review" / "sync_train_pilot.sh"
-TOKEN_PATH = PROJECT_ROOT / "runs" / "cvat_review" / "server_token"
+TOKEN_PATH = PROJECT_ROOT / "runs" / "detection" / "label_review" / "server_token"
 COOKIE_NAME = "train_review_token"
 COLLECTIONS = frozenset({"answers", "overlaps", "sync"})
 SAFE_ID = re.compile(r"^[A-Za-z0-9_-]+$")
@@ -263,7 +263,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8772)
     parser.add_argument("--token", default=None)
     args = parser.parse_args()
-    work_dir = PROJECT_ROOT / "runs" / "cvat_review" / args.round
+    work_dir = PROJECT_ROOT / "runs" / "detection" / "label_review" / args.round
     artifact_dir = work_dir / "artifact"
     if not (artifact_dir / "data.json").exists():
         raise SystemExit(f"{artifact_dir / 'data.json'} missing; run REVIEW_ROUND={args.round} "

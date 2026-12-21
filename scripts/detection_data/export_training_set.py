@@ -5,7 +5,7 @@ Export the human-corrected CVAT annotations of pilot_v1 as a YOLO fine-tuning da
 Rules (agreed in the export-design review):
   * Labels come from the CVAT JSON snapshot (fetch_task_annotations.py), not from the original
     pseudo-label txts. A snapshot copy is stored beside the export so a version can be reproduced.
-  * Frames listed in runs/cvat_review/box_issues.csv (group boxes deleted, so the people/vehicles in
+  * Frames listed in runs/detection/label_review/box_issues.csv (group boxes deleted, so the people/vehicles in
     them are unlabeled) are excluded whole.
   * Per-camera mask polygons (config/detection_masks/<camera>.json, exclusion zones) are painted gray
     (114). A box with at least --mask-drop-ratio of its area inside the mask is dropped; boxes that are
@@ -57,7 +57,7 @@ DETECTION_ROOT = PROJECT_ROOT / "dataset" / "detection"
 MANIFEST = DETECTION_ROOT / "pseudo" / "pilot_v1" / "manifest.csv"
 IMAGES = DETECTION_ROOT / "pseudo" / "pilot_v1" / "images"
 MASK_DIR = PROJECT_ROOT / "config" / "detection_masks"
-REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
+REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 EVAL_CAMERA = "C000025"
 WEIGHTS = PROJECT_ROOT / "models" / "yolo" / "yolo11x_base.pt"
 VIDEOS = PROJECT_ROOT / "dataset" / "raw" / "videos"

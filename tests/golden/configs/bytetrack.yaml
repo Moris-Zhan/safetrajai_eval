@@ -14,7 +14,7 @@ paths:
   TRACKEVAL_OUT_DIR: trackeval_output
 
   # 第一、二階段統一輸出根目錄（與來源完全分開）
-  OUTPUT_ROOT: ./runs/refactor_golden/__RUN__/bytetrack
+  OUTPUT_ROOT: ./runs/regression/golden/__RUN__/bytetrack
 
 
 # -----------------------------------------------------------------------------
@@ -87,7 +87,7 @@ save params:
   show_unmatched: false
   show_removed: false
   save_reid_crops: false
-  reid_crop_dir: ./runs/refactor_golden/__RUN__/bytetrack/reid_crops
+  reid_crop_dir: ./runs/regression/golden/__RUN__/bytetrack/reid_crops
 
 
 # -----------------------------------------------------------------------------

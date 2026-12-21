@@ -8,7 +8,7 @@ regresses on the evaluation camera can be rescued without retraining.
 Output: a normal Ultralytics checkpoint (base checkpoint with the blended model weights).
 
 Usage (conda env track_eval):
-    python scripts/detection_data/wise_ft.py --tuned runs/finetune/ft_v2_e0/weights/best.pt --alpha 0.5 --out runs/finetune/wise/e0_a050.pt
+    python scripts/detection_data/wise_ft.py --tuned runs/detection/finetune/ft_v2_e0/weights/best.pt --alpha 0.5 --out runs/detection/finetune/wise/e0_a050.pt
 """
 from __future__ import annotations
 

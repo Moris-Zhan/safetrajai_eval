@@ -41,7 +41,7 @@
 | 新鏡頭畫 ROI | `python scripts/picker/make_roi_picker.py --camera <id>` → 本機瀏覽器點選 → 存成 `config/roi/<id>.yaml`（完整步驟見 [ROI 教學](roi/roi-guide.md) 第 2 節） |
 | 調某類別的追蹤參數 | `grid_search_*.py --target-class <cls> --dry-run` → `--max-videos 1` → 正式跑 |
 | 隔離一份有問題的權重 | 先寫 `temp/DO_NOT_USE.md`，再 `mv` 到同目錄的 `temp/` |
-| 確認沒有改壞 | `pytest`；行為可能有變時再跑 golden 並與 `conflict1` 比對 |
+| 確認沒有改壞 | `pytest`；行為可能有變時再跑 golden 並與 `conflict2` 比對 |
 
 ---
 

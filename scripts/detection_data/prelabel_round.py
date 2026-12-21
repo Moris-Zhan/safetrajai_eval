@@ -6,7 +6,7 @@ Not a fine-tune candidate: the model only replaces the prefill of the round it w
   export   human labels of the pilot and of the round's done frames -> dataset/detection/exports/<name>/
            (ignore boxes painted gray, no label); about a fifth of each sequence's done round frames is held out as val
   compare  base model vs --weights on the held-out frames: prefill with the round's rules (conf, low_conf, cross-class
-           overlap filter, default verdicts), edits needed to reach the person's final boxes -> runs/finetune/<name>/
+           overlap filter, default verdicts), edits needed to reach the person's final boxes -> runs/detection/finetune/<name>/
   prefill  --weights on the round's frames that have no answer yet -> dataset/detection/human/review/<round>/prefill_<name>.json
 
 Usage (conda env track_eval):
@@ -48,7 +48,7 @@ pilot = _load("build_train_pilot", Path(__file__).with_name("build_train_pilot.p
 
 DETECTION_ROOT = PROJECT_ROOT / "dataset" / "detection"
 EXPORTS = DETECTION_ROOT / "exports"
-RUNS = PROJECT_ROOT / "runs" / "finetune"
+RUNS = PROJECT_ROOT / "runs" / "detection" / "finetune"
 BASE_WEIGHTS = PROJECT_ROOT / "models" / "yolo" / "yolo11x_base.pt"
 GRAY = 114
 MATCH_IOU = 0.5
@@ -228,7 +228,7 @@ def main() -> None:
             sub.add_argument("--holdout-share", type=float, default=0.2)
             sub.add_argument("--seed", type=int, default=0)
         else:
-            sub.add_argument("--weights", type=Path, help="default runs/finetune/<name>/weights/last.pt")
+            sub.add_argument("--weights", type=Path, help="default runs/detection/finetune/<name>/weights/last.pt")
             sub.add_argument("--device", help="e.g. cpu or 0 (Ultralytics default when unset)")
     args = parser.parse_args()
     {"export": export, "compare": compare, "prefill": prefill}[args.command](args)

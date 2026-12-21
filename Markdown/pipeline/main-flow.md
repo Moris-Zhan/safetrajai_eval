@@ -27,7 +27,7 @@ python track_eval.py --config <config> --track-config <tracker_yaml>
 > ⚠️ `rebuild-reid-dataset` 的 2.6 已加上裁切前檢查：開啟 `save_reid_crops` 時，**評估鏡頭一律拒絕**，而且每支鏡頭都必須有 `config/roi/<camera>.yaml`。因此：
 > - `botsort_save_reid_crops.yaml`（`cctv_all8`，C000025）目前會直接報錯。
 > - 正式的裁切設定是 `config/reid/reid_crops.yaml`（`reid_sources`、`frame_rate: auto`，輸出到 `dataset/reid/crops`）。
-> - `botsort_save_reid_crops_video.yaml` 保留作為 `frame_rate: 30` 的對照情境，裁切輸出改到 `runs/reid_crops_video/crops`。
+> - `botsort_save_reid_crops_video.yaml` 保留作為 `frame_rate: 30` 的對照情境，裁切輸出改到 `runs/reid/crops_video/crops`。
 
 ## 2. 情境設定檔結構
 
@@ -40,7 +40,7 @@ paths:
   # SOURCE_VIDEO_DIR: ...          # 選用：顯式覆寫來源目錄
   TRACKEVAL_OUT_DIR: trackeval_output
   COLLISION_OUT_DIR: collision_output   # stage3 使用
-  OUTPUT_ROOT: ./runs/track_eval
+  OUTPUT_ROOT: ./runs/tracking/track_eval
 models:
   det_model_path: ./models/yolo/yolo11x_dennis.pt
 trackeval: { benchmark_name: CCTV, split_name: val, tracker_name: YOLO11x }
@@ -76,7 +76,7 @@ class_tracking:                    # 由 load_track_config() 讀取
 ## 3. 輸出目錄
 
 ```
-OUTPUT_ROOT/                                   （預設 ./runs/track_eval）
+OUTPUT_ROOT/                                   （預設 ./runs/tracking/track_eval）
 ├── annotations_all8/<seq>/                    stage1
 │   ├── images/<seq>/*.jpg、labels/<seq>/*.txt
 │   ├── trackers/mot_challenge/CCTV-val/YOLO11x__<class>/data/<seq>.txt   ← 下游的穩定輸入

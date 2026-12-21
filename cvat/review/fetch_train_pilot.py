@@ -2,7 +2,7 @@
 """Snapshot the train-pilot CVAT task for the review page (finetune-plan.md section 4.4).
 
 Reads the task id from dataset/detection/human/review/train_pilot/cvat_task.json and writes
-runs/cvat_review/train_pilot/snapshot_<UTC>.json:
+runs/detection/label_review/train_pilot/snapshot_<UTC>.json:
   {"task_id", "fetched_at", "frames": [{"frame", "image", "part", "width", "height",
                                          "shapes": [{"id", "label", "xyxy", "low_conf", "overlap", "check_class", "conf"}]}]}
 conf and the flags come from prefill.json (matched by box, IoU >= 0.99), since a shape rewritten by
@@ -25,7 +25,7 @@ from create_fair_val_task import PROJECT_ROOT, _setting
 from create_train_pilot_task import FLAGS, PILOT, ROUND
 from train_pilot_review import iou
 
-SNAPSHOT_DIR = PROJECT_ROOT / "runs" / "cvat_review" / ROUND
+SNAPSHOT_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review" / ROUND
 
 
 def fetch_frames(client, task_id: int, prefill_frames: list) -> list:

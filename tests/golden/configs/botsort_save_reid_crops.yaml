@@ -13,7 +13,7 @@ paths:
   dataset: reid_sources
   cameras: [C000043]
   TRACKEVAL_OUT_DIR: trackeval_output
-  OUTPUT_ROOT: ./runs/refactor_golden/__RUN__/botsort_save_reid_crops
+  OUTPUT_ROOT: ./runs/regression/golden/__RUN__/botsort_save_reid_crops
 
 
 models:
@@ -63,7 +63,7 @@ save params:
   show_unmatched: false
   show_removed: false
   save_reid_crops: true
-  reid_crop_dir: ./runs/refactor_golden/__RUN__/botsort_save_reid_crops/reid_crops
+  reid_crop_dir: ./runs/regression/golden/__RUN__/botsort_save_reid_crops/reid_crops
 
 
 # -----------------------------------------------------------------------------

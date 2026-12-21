@@ -11,6 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 可安裝套件 `safetrajai`（原始碼放在 `utils/modules/`，`pyproject.toml`）。`requirement.txt` 是舊的 pip 安裝腳本，包含許多與本專案無關的套件，**不是依賴的權威來源**；依賴以 `pyproject.toml` 為準（核心為 `ultralytics==8.3.141`、`torch`、`opencv-python`、`numpy`、`scipy`、`openpyxl`、`pyyaml`、`scikit-learn` 等）。
 - `utils/modules/_vendor/trackeval/` 是修改過的 vendored TrackEval（6 類別對照），透過同一份 pyproject 安裝，以 `import trackeval` 使用；視為唯讀，不要修改或格式化：本專案改過它的資料集定義（`datasets/mot_challenge_2d_box.py` 的 6 類別對照與 1-based 類別 ID），升級上游前必須先比對並重新套用這些修改，否則評估會靜默用錯類別。
 - `dataset/`、`models/`、`runs/`、`ignore/` 被 gitignore（權重、影片、實驗輸出）；舊參考實作在 `ignore/Sub_Module/`。
+- `runs/` 依任務分類（2026-12-21 起）：`detection/`（`finetune`、`val`、`label_review`＝CVAT／本機覆核）、`tracking/`（`track_eval` 主流程預設輸出、`grid_search*`）、`reid/`（`dataset`、`train`、`accept`、`domain`）、`conflict/`（`metrics`、`review`）、`tools/`（選點器、CVAT 部署 log）、`regression/`（`golden`、`golden_archive`）、`temp/`。`dataset/` 則分成 `raw/`（原始影片）、`track/`（追蹤評估資料集，原 `eval/`）、`detection/`（`pseudo/` 模型偽標籤、`human/` 人工標註、`refine/` 精煉、`exports/` 訓練匯出）、`reid/`。
 
 ## 安裝
 
@@ -73,10 +74,10 @@ python scripts/reid_train/eval_reid.py --weights models/class_reid_weights/<run>
 python scripts/reid_train/fusion_distance_stats.py --out <json>   # 調參序列 GT 的外觀距離分布、AUC、TPR@FPR5%、融合門檻候選（拒絕保留序列）
 #   [--legacy-crop]（量測參考用的舊裁切）  [--reference <json> --noise-reference <seed_json> <base_json>]（外觀分離度關卡判定）
 python scripts/reid_train/acceptance_grid.py configs --name <run> [--subsets tune holdout] --set CLASS.KEY=VALUE ...  # 追蹤驗收設定（以 botsort_reid_timm.yaml 為底）
-#   執行：python track_eval.py --config runs/reid_domain/accept/configs/<run>_tune.yaml > runs/reid_domain/accept/<run>/tune/run.log 2>&1
+#   執行：python track_eval.py --config runs/reid/domain/accept/configs/<run>_tune.yaml > runs/reid/domain/accept/<run>/tune/run.log 2>&1
 python scripts/reid_train/acceptance_grid.py summarize --baseline baseline --runs <run...> --out <prefix>  # 逐類別彙總與 spec 判定（CSV＋Markdown）
 
-# 網頁選點器（輸出 runs/picker/，不修改 config）：homography｜checkpoints｜counting-lines｜camera-position
+# 網頁選點器（輸出 runs/tools/picker/，不修改 config）：homography｜checkpoints｜counting-lines｜camera-position
 python scripts/picker/make_picker.py --camera <cam> --mode homography
 
 # 在序列影片上疊 GT／追蹤結果
@@ -86,7 +87,7 @@ python scripts/visualization/visualize_gt_on_video.py --trackeval_root <path> --
 ### 測試與回歸驗證
 
 - `pytest`：smoke 測試（`tests/test_smoke.py`），涵蓋全部模組 import、全部 config 載入、類別 ID 契約、tracker override 方法的 AST 不變性、`sys.path` 掃描、`scripts/**/*.py --help`。幾秒內跑完，任何結構調整後都要跑。
-- 黃金比對（golden output）：`tests/golden/run_all.sh <run>` 以 6 個情境＋grid search＋homography 驗證跑一次完整流程（平行執行，約 16 分鐘，輸出在 `runs/refactor_golden/<run>/`），再用 `python tests/golden/compare.py runs/refactor_golden_archive/conflict1 <run>` 與基準比對（基準與其他舊 run 放在 `runs/refactor_golden_archive/`，`compare.py` 的 run 參數可直接給目錄路徑）（基準於 2026-10-14 由 `georef1` 改為 `conflict1`：新增 `conflict_analysis` 情境，多出 `conflict` 類別；鏡頭設定的 `latlon`／`scale_check`／check points 改變時，homography 類別與 `conflict` 類別的差異屬於預期，需重建基準。2026-11-10 又把衛星圖版熱力圖（`*_heatmap_satellite.png`）併入 `conflict1` 基準內容——舊版保留在 `runs/refactor_golden_archive/conflict1_pre_satellite_heatmap/`。原因見 `tests/golden/TOLERANCE.md`）。基準自比的容忍度為 0（見 `tests/golden/TOLERANCE.md`），任何非零差異都代表行為改變。
+- 黃金比對（golden output）：`tests/golden/run_all.sh <run>` 以 6 個情境＋grid search＋homography 驗證跑一次完整流程（平行執行，約 16 分鐘，輸出在 `runs/regression/golden/<run>/`），再用 `python tests/golden/compare.py runs/regression/golden_archive/conflict2 <run>` 與基準比對（基準與其他舊 run 放在 `runs/regression/golden_archive/`，`compare.py` 的 run 參數可直接給目錄路徑）（基準於 2026-10-14 由 `georef1` 改為 `conflict1`：新增 `conflict_analysis` 情境，多出 `conflict` 類別；鏡頭設定的 `latlon`／`scale_check`／check points 改變時，homography 類別與 `conflict` 類別的差異屬於預期，需重建基準。2026-11-10 又把衛星圖版熱力圖（`*_heatmap_satellite.png`）併入 `conflict1` 基準內容——舊版保留在 `runs/regression/golden_archive/conflict1_pre_satellite_heatmap/`。2026-12-21 改為 `conflict2`：`track_eval` 環境於 2026-11-25 重裝（torch 2.7.1+cu128、opencv 5.1 等）後偵測輸出有小數第 4～5 位的數值漂移，`conflict1` 無法再自比；`conflict1` 保留在 `golden_archive/`。原因見 `tests/golden/TOLERANCE.md`）。基準自比的容忍度為 0（見 `tests/golden/TOLERANCE.md`），任何非零差異都代表行為改變。
 - **禁止大量 I/O**：`dataset/`、`models/`、`runs/` 位於掛載磁碟，檔案數以百萬計（例如 Re-ID 裁切）。禁止對整個目錄樹逐檔讀取內容，例如全量 `sha256sum`／`md5sum`、全量 `du`、`find … -exec cat`、大範圍 `rsync --checksum`，這類操作容易造成磁碟損壞。需要核對搬移或複製結果時，只比對路徑清單與檔案數（`find -type f | wc -l`、只列路徑不讀內容），同一磁碟內的 `mv` 不需要核對內容；真的需要比對內容時，只針對少數指定檔案（例如單支影片或權重），並先向使用者確認範圍。長時間的背景讀寫任務要先告知使用者。
 - **隔離慣例**：有疑慮、不可使用的權重或資料一律用 `mv` 移到所在目錄下的 `temp/`（不刪除），並在 `temp/DO_NOT_USE.md` 逐項記錄原路徑、日期、原因與還原指令；config 不得引用 `temp/` 內的路徑（smoke 測試檢查）。評估資料集的人工 GT 內容不可修改。
 - 改動演算法時，驗證方式仍是實際跑受影響的 stage 再比對輸出。想縮小範圍時，直接在 config 的 `paths:` 加 `SOURCE_VIDEO_DIR` 指定單一序列，或調整 `eval_flags.run_det_eval`／`run_track_eval`。全量序列、grid search 和重跑 stage1 都很耗時，也可能覆寫既有輸出，執行前要先確認範圍。

@@ -16,7 +16,7 @@ summarize：讀取各組的 TrackEval <class>_summary.txt 與 run.log，彙總�
         --set car.use_reid=true --set car.model=models/class_reid_weights/dinov2s_v3_both/model.pt \\
         --set car.appearance_thresh=0.75 --set car.reid_center_gate_px=80
     python scripts/reid_train/acceptance_grid.py summarize --baseline baseline --runs a_car_1w c_car_p99 \\
-        --subset tune --out runs/reid_domain/accept/summary_tune
+        --subset tune --out runs/reid/domain/accept/summary_tune
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from safetrajai.paths import CONFIG_DIR, PROJECT_ROOT
 from safetrajai.reid.acceptance import aggregate, apply_overrides, judge_class, parse_summary, parse_track_time
 from safetrajai.tracking.config import load_track_config
 
-DEFAULT_OUT_ROOT = PROJECT_ROOT / "runs" / "reid_domain" / "accept"
+DEFAULT_OUT_ROOT = PROJECT_ROOT / "runs" / "reid" / "domain" / "accept"
 SUBSET_ROOT = Path("dataset") / "track" / "cctv_all8_subsets"
 METRICS = ("IDSW", "CLR_TP", "IDP", "AssA", "HOTA", "GT_Dets")
 

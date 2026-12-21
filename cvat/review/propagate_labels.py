@@ -12,7 +12,7 @@ applied. Every change also needs the two image patches to look alike (zero-mean 
 >= min_similarity), so an object that left or a different vehicle at the same place is not copied.
 
   backtest   leave-one-out over the pilot frames and the done round-2 frames: precision per rule and how much
-             of the human work the correct suggestions cover -> runs/cvat_review/<round>/propagate_backtest.json
+             of the human work the correct suggestions cover -> runs/detection/label_review/<round>/propagate_backtest.json
 
     /mnt/moris/miniconda3/envs/track_eval/bin/python cvat/review/propagate_labels.py backtest
 """
@@ -216,7 +216,7 @@ def _frame(round_name: str, item: Mapping, shapes: Sequence[Mapping], auto_ignor
 
 def pilot_frames() -> list[dict]:
     """The 150 pilot frames: shapes from the snapshot each sync planned against, final boxes as written to CVAT."""
-    work = PROJECT_ROOT / "runs" / "cvat_review" / "train_pilot"
+    work = PROJECT_ROOT / "runs" / "detection" / "label_review" / "train_pilot"
     synced = set(json.loads((work / "synced.json").read_text(encoding="utf-8")))
     latest: dict[int, tuple[dict, str]] = {}
     for path in sorted(work.glob("final_*.json")):
@@ -237,7 +237,7 @@ def pilot_frames() -> list[dict]:
 
 
 def newest_snapshot(round_name: str) -> Path:
-    return sorted((PROJECT_ROOT / "runs" / "cvat_review" / round_name).glob("snapshot_*.json"))[-1]
+    return sorted((PROJECT_ROOT / "runs" / "detection" / "label_review" / round_name).glob("snapshot_*.json"))[-1]
 
 
 def round_frames(round_name: str, answers: Mapping[str, Mapping], snapshot: Mapping | None = None,
@@ -246,7 +246,7 @@ def round_frames(round_name: str, answers: Mapping[str, Mapping], snapshot: Mapp
     """Frames of a running round (newest snapshot unless given); done answers become sources (final), the rest targets.
     A done answer is read against the snapshot it was given on (its box numbers index that snapshot; a synced frame's
     newer snapshot already holds the person's boxes)."""
-    work = PROJECT_ROOT / "runs" / "cvat_review" / round_name
+    work = PROJECT_ROOT / "runs" / "detection" / "label_review" / round_name
     snapshot = snapshot or json.loads(newest_snapshot(round_name).read_text(encoding="utf-8"))
     meta = meta or _manifest(round_name)
     load_snapshot = load_snapshot or (lambda name: json.loads((work / name).read_text(encoding="utf-8")))
@@ -266,7 +266,7 @@ def round_frames(round_name: str, answers: Mapping[str, Mapping], snapshot: Mapp
 
 
 def stored_answers(round_name: str) -> dict[str, dict]:
-    folder = PROJECT_ROOT / "runs" / "cvat_review" / round_name / "db" / "answers"
+    folder = PROJECT_ROOT / "runs" / "detection" / "label_review" / round_name / "db" / "answers"
     return {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted(folder.glob("*.json"))}
 
 
@@ -308,7 +308,7 @@ def main() -> None:
     args = parser.parse_args()
     frames = pilot_frames() + round_frames(args.round, stored_answers(args.round))
     report = backtest(frames, image_loader(), args.thresholds)
-    target = PROJECT_ROOT / "runs" / "cvat_review" / args.round / "propagate_backtest.json"
+    target = PROJECT_ROOT / "runs" / "detection" / "label_review" / args.round / "propagate_backtest.json"
     target.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     for threshold, rules in report["per_threshold"].items():
         print(threshold, {rule: (v["suggested"], v["precision"], v["coverage"]) for rule, v in rules.items()})

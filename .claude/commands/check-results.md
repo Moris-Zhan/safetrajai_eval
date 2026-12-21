@@ -3,7 +3,7 @@ description: 檢查 TrackEval、Excel 或 grid search 結果是否合理
 argument-hint: [輸出目錄、Excel、CSV 或序列名稱]
 ---
 
-閱讀 $ARGUMENTS 指定的結果；若未指定，找出最近一次 `runs/track_eval/` 或 grid search 的輸出。依來源判斷資料鏈路：
+閱讀 $ARGUMENTS 指定的結果；若未指定，找出最近一次 `runs/tracking/track_eval/` 或 grid search 的輸出。依來源判斷資料鏈路：
 
 ```text
 stage1 trackers MOT txt → stage2 TrackEval → Excel / grid-search CSV

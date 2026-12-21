@@ -125,7 +125,7 @@ def write_manifest(rows: list[dict], version: str) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--interval-sec", type=float, default=1.5, help="每隔幾秒取樣一張畫面")
-    parser.add_argument("--version", default="pilot_v1", help="splits/<version>/manifest.csv 的版本名稱")
+    parser.add_argument("--version", default="pilot_v1", help="dataset/detection/pseudo/<version>/ 的版本名稱")
     parser.add_argument("--track-config", default=str(TRACK_CONFIG_PATH))
     args = parser.parse_args()
 

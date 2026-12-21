@@ -10,9 +10,9 @@ within CENTER_TOL px of the cluster seed, width/height within SIZE_RATIO of the 
 track's own center spread (when it has 2+ boxes) at most SPREAD_TOL px.
 
 Output:
-  runs/cvat_review/static_clusters_<label>.csv
+  runs/detection/label_review/static_clusters_<label>.csv
       cluster_id,camera,size,rep_track_id,member_track_ids,center_x,center_y,width,height,max_spread
-  runs/cvat_review/static_reps_<label>_rank.csv   (rank,batch,track_id; one representative per
+  runs/detection/label_review/static_reps_<label>_rank.csv   (rank,batch,track_id; one representative per
       cluster of size >= MIN_SIZE, 100 per batch, for build_review_montage.py --rank-csv)
 
 Usage (plain python3, stdlib only):
@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Dict, List
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
+REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
 CENTER_TOL = 6.0
 SIZE_RATIO = 0.25

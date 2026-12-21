@@ -17,7 +17,7 @@
 paths:
   dataset: reid_sources
   TRACKEVAL_OUT_DIR: trackeval_output
-  OUTPUT_ROOT: ./runs/track_eval
+  OUTPUT_ROOT: ./runs/tracking/track_eval
 
 
 models:

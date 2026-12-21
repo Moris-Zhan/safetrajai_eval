@@ -134,7 +134,7 @@ python scripts/reid_train/fusion_distance_stats.py --out runs/reid_stats/<name>.
 ```bash
 # 產生驗收設定 → 以 track_eval.py 執行 → 彙總
 python scripts/reid_train/acceptance_grid.py configs --name <run> --set CLASS.KEY=VALUE
-python track_eval.py --config runs/reid_domain/accept/configs/<run>_tune.yaml > runs/reid_domain/accept/<run>/tune/run.log 2>&1
+python track_eval.py --config runs/reid/domain/accept/configs/<run>_tune.yaml > runs/reid/domain/accept/<run>/tune/run.log 2>&1
 python scripts/reid_train/acceptance_grid.py summarize --baseline baseline --runs <run> --out <prefix>
 ```
 

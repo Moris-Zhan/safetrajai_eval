@@ -24,28 +24,28 @@ polygon:                      # 像素座標，順序為左上→右上→右下
 
 ```bash
 python scripts/picker/make_roi_picker.py --camera C000054
-python scripts/picker/make_roi_picker.py --camera C000054 --out-dir runs/roi_picker
+python scripts/picker/make_roi_picker.py --camera C000054 --out-dir runs/tools/roi_picker
 ```
 
 - 程式從 `dataset/raw/videos/<camera>/` 第一支影片取首幀，以 base64 內嵌成單一 HTML 檔。
-- 輸出到 `runs/roi_picker/<camera>.html`（gitignore，CCTV 畫面不會進 git）。
+- 輸出到 `runs/tools/roi_picker/<camera>.html`（gitignore，CCTV 畫面不會進 git）。
 - 頁面不需要網路，也不會上傳任何東西。
 
 ### 步驟 2：在本機開啟網頁（三選一）
 
 **方式 A：VS Code（最簡單）**
-在 VS Code 的檔案總管找到 `runs/roi_picker/`，對 HTML 檔按右鍵選 **Download...**，下載到本機後用瀏覽器打開。
+在 VS Code 的檔案總管找到 `runs/tools/roi_picker/`，對 HTML 檔按右鍵選 **Download...**，下載到本機後用瀏覽器打開。
 
 **方式 B：scp 複製到本機**
 
 ```bash
-scp "<user>@<server>:/mnt/moris/Dcoker_Project/Project/safetrajai_eval/runs/roi_picker/*.html" .
+scp "<user>@<server>:/mnt/moris/Dcoker_Project/Project/safetrajai_eval/runs/tools/roi_picker/*.html" .
 ```
 
 **方式 C：在伺服器開臨時 HTTP 服務，再透過轉發的連接埠開啟**
 
 ```bash
-cd runs/roi_picker && python -m http.server 8765 --bind 127.0.0.1
+cd runs/tools/roi_picker && python -m http.server 8765 --bind 127.0.0.1
 ```
 
 - 用 VS Code Remote-SSH 時，它會自動轉發連接埠；否則在本機執行 `ssh -L 8765:127.0.0.1:8765 <server>`。

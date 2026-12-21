@@ -10,7 +10,7 @@ Each output image is the full frame with one thin box per visible shape, colored
 with the track id. sample.json lists (image name, manifest row, sequence, frame_idx) so verdicts
 can be written back by name.
 
-Output: runs/cvat_review/phase2/frame_NN.jpg and sample.json
+Output: runs/detection/label_review/phase2/frame_NN.jpg and sample.json
 
 Usage (conda env track_eval, needs cv2):
     python cvat/review/phase2_frames.py --seed 0
@@ -28,7 +28,7 @@ from typing import Dict, List, Tuple
 import cv2
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
+REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
 IMAGES = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images"
 PER_SEQUENCE = 10

@@ -4,7 +4,7 @@ Draw the seeded audit sample for the user's first web task (Q4 of the pilot_v1 r
 N applied corrections that Claude judged on its own, plus N appearance-sample representatives
 that Claude kept unchanged (judged genuine, or left ambiguous and never corrected).
 
-Output: runs/cvat_review/audit_sample.json, read by serve_audit.py.
+Output: runs/detection/label_review/audit_sample.json, read by serve_audit.py.
 
 Usage (plain python3, stdlib only):
     python3 cvat/review/build_audit_sample.py --seed 0 --per-group 40
@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Dict, List
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REVIEW_DIR = PROJECT_ROOT / "runs" / "cvat_review"
+REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 APPEARANCE_GLOB = "*_appearance_sample*.csv"
 USER_CONFIRMED_MARKER = "user-confirmed"
 

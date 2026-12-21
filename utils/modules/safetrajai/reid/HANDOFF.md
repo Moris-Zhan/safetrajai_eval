@@ -73,18 +73,18 @@ python scripts/reid_train/train_reid.py --version v3 --output models/class_reid_
 - 判定：參考是 `dinov2s_v3` 以 `--legacy-crop` 量測；雜訊底線是 `dinov2s_v3_seed1` 與 `dinov2s_v3`（都是緊框）的差距。car 與 scooter 的 AUC、TPR@FPR5% 都要比參考高出 max(0.01／0.02, 2×雜訊底線)，且物體配對 ≥ 10 組；其他類別物體配對 ≥ 10 組才檢查 AUC 下降 ≤ 0.02，不足者列在 `unchecked_classes`；多個通過時取 car、scooter 平均 AUC 最高者。val mAP 不作為依據。
 
 ```bash
-python scripts/reid_train/fusion_distance_stats.py --legacy-crop --out runs/reid_domain/dinov2s_v3_legacy.json
+python scripts/reid_train/fusion_distance_stats.py --legacy-crop --out runs/reid/domain/dinov2s_v3_legacy.json
 python scripts/reid_train/fusion_distance_stats.py --weights models/class_reid_weights/<run>/model.pt \
-  --reference runs/reid_domain/dinov2s_v3_legacy.json \
-  --noise-reference runs/reid_domain/dinov2s_v3_seed1_tight.json runs/reid_domain/dinov2s_v3_tight.json \
-  --out runs/reid_domain/<run>_tight.json
+  --reference runs/reid/domain/dinov2s_v3_legacy.json \
+  --noise-reference runs/reid/domain/dinov2s_v3_seed1_tight.json runs/reid/domain/dinov2s_v3_tight.json \
+  --out runs/reid/domain/<run>_tight.json
 ```
 
 **目前結果**：change `align-reid-training-domain` 以幀配對判定時四個候選都沒有通過（lowres／both 只因 small_truck 的 43 對干擾物下降約 0.03）。change `separability-gate-object-pairs` 發現那 43 對只來自 3 組物體配對（含一組 GT id -1），改以物體配對判定後 `_lowres`、`_both` 通過，`_both` 進入追蹤驗收，但 40 組網格沒有任何類別通過（見下一節），`botsort_reid_timm.yaml` 不變。數字見兩個 change 的 `verification.md`。
 
 ## 六、追蹤驗收工具（`acceptance.py`、`scripts/reid_train/acceptance_grid.py`）
 
-- `configs`：以 `botsort_reid_timm.yaml` 為底套用 `--set CLASS.KEY=VALUE`，為 tune／holdout 子集各寫一份設定到 `runs/reid_domain/accept/configs/`，寫出後以 `load_track_config()` 驗證。
+- `configs`：以 `botsort_reid_timm.yaml` 為底套用 `--set CLASS.KEY=VALUE`，為 tune／holdout 子集各寫一份設定到 `runs/reid/domain/accept/configs/`，寫出後以 `load_track_config()` 驗證。
 - 執行時把 stdout 存成 `<OUTPUT_ROOT>/run.log`（每幀追蹤時間由其中的 `track avg` 解析）。
 - `summarize`：IDSW、CLEAR TP 加總，IDP 由 IDTP／IDFP 加總計算，HOTA、AssA 依 GT 框數加權；逐類別依 spec 判定（不變差，且 IDSW 減少或 IDP 上升；沒有 GT 不啟用）。
 - `dinov2s_v3_both` 的 40 組結果：原本融合與否決與基準相同或變差，閘門讓 car、scooter 的 IDSW 明顯增加（scooter 4 → 28～40）；開啟 Re-ID 的類別每幀追蹤時間約為基準的 1.2～12 倍（car 最慢）。

@@ -1,5 +1,7 @@
 # 偵測模型資料製作與調教計畫：在 cctv_all8 與公平鏡頭上贏過基準模型
 
+> 2026-12-21：11 月計畫的產出（v1–v3 訓練與評估、WiSE、E0／E0b～E0e／E1、診斷）已移到 `runs/detection/finetune/temp/nov_plan/`，本文引用的 `runs/detection/finetune/<name>` 請到該處找；仍在使用的 `ft_e0f_frzbn_lr1e5`、`val_tune.py`、`all8_tune_data.yaml`、`val_tune_e0*.json`、`val_tune_frzbn.json`、`base_thresholds_e0.json` 留在原位。
+
 狀態：計畫，2026-11-25 經使用者逐項確認（grilling Q1～Q10），尚未執行。本文件取代已刪除的 `cctv-all8-finetune-plan.md`（ec949d9），也取代 [`dataset-build-rules.md`](dataset-build-rules.md) 第 9 節 ft_v4 的方向。v3 為止的資料規則仍然有效，除非下面明確改掉。
 
 **名詞**：「基準模型」（程式與輸出欄位用 `base`）指 `models/yolo/yolo11x_dennis.pt`。新工具改讀複本 `models/yolo/yolo11x_base.pt`。既有情境 config 與 golden 仍引用原檔名，不改。
@@ -125,7 +127,7 @@ Ultralytics val，數字是 mAP50-95：
   - 工具與部署細節見 [`cvat-operations.md`](cvat-operations.md)。
 - **完成（2026-11-26）**：人工修正與漏框檢查完成，匯出 2,220 個框（person 47、car 1,248、scooter 841、small_truck 22、bus 48、truck 14），快照 `fair_val/annotations_20261126T032931Z.json`。
   - 仍有 16 對 IoU ≥ 0.7 的重疊框（不同類別 11 對、同類別 5 對），已列給使用者在 CVAT 修正，修正後重新匯出、重跑比較。
-  - 結果（`runs/finetune/fair_val_eval/fair_val_v1.json`，Ultralytics val 640，mAP50-95，全部／C000012／C000056）：
+  - 結果（`runs/detection/finetune/fair_val_eval/fair_val_v1.json`，Ultralytics val 640，mAP50-95，全部／C000012／C000056）：
 
     | 權重 | 全部 | C000012 | C000056 | car | scooter | person |
     | --- | --- | --- | --- | --- | --- | --- |
@@ -136,7 +138,7 @@ Ultralytics val，數字是 mAP50-95：
     | WiSE E0f α 0.10／0.25／0.50 | 0.502／0.503／0.501 | 0.601／0.580／0.553 | 0.522／0.519／0.536 | 0.911／0.906／0.899 | 0.749／0.737／0.725 | 0.391／0.381／0.367 |
 
   - 判讀：公平鏡頭上基準模型也贏；微調讓 car、scooter、person 下降，只有樣本很少的 bus、truck 上升。WiSE 仍是單調往基準模型靠。E0 路線（基準模型偽標籤自訓練）沒有收益。底稿來自基準模型，GT 偏向基準模型的程度無法量化。
-- **視角盤點（2026-11-26）**：`runs/finetune/viewpoint/{analyze.py,stats.json}`，網頁 https://claude.ai/artifact/Cd2dUShpYMKAM4YAhoZk7z 。
+- **視角盤點（2026-11-26）**：`runs/detection/finetune/viewpoint/{analyze.py,stats.json}`，網頁 https://claude.ai/artifact/Cd2dUShpYMKAM4YAhoZk7z 。
   - 訓練鏡頭的等效高度 ≤16px 框多半只佔 6～17%（C000043 為 31%），C000025 為 41%、C000012 為 30%、C000056 為 25%；訓練標籤是基準模型 ≥0.3 的偵測，視角與漏標兩個原因分不開。
   - C000033、C000085、C000256、C000011 的畫面上方 20～30% 幾乎沒有框；若那一帶是有車的遠方路面，就是 ignore 區域優先要蓋的地方（第 3.3 節）。
   - 尺寸＋垂直位置分布最接近公平鏡頭的是 C000048、C000054、C000043；最遠的是 C000085、C000033、C000011。
@@ -193,13 +195,13 @@ Ultralytics val，數字是 mAP50-95：
 | E0 s0／s1 | 0.495／0.503 | 0.503／0.499 | 0.502／0.508 | 0.784／0.781 | 0.730 | 0.804 | 0.689 |
 | E1 s0／s1 | 0.462／0.469 | 0.489／0.499 | 0.490／0.499 | 0.769／0.770 | 0.694 | 0.793 | 0.675 |
 
-- fair_val 這一列，E1 評估是在 fair_val 暫定版（2,217 框，比 v1 少 3 框）上跑的。為了公平，基準模型與 E0 也在同一版上重算（`runs/finetune/fair_val_eval/fair_val_interim_20261130.json`）。與 v1 相比，各數字的差異都在 0.003 以內。
+- fair_val 這一列，E1 評估是在 fair_val 暫定版（2,217 框，比 v1 少 3 框）上跑的。為了公平，基準模型與 E0 也在同一版上重算（`runs/detection/finetune/fair_val_eval/fair_val_interim_20261130.json`）。與 v1 相比，各數字的差異都在 0.003 以內。
 - 判讀：門檻是 fair_val 全部 ≥ 基準模型 + 0.01，E1 未通過。E1 兩個 seed 都比 E0 低約 0.03（fair_val）與 0.012（tune），方向一致，所以新遮罩讓表現變差。之後的實驗改以 E0 的無遮罩匯出為基底，遮罩留待之後當獨立實驗。
 - 依門檻規則，不跑 holdout。
 
 ### 4.3 診斷：訓練標籤和人工 GT 差多少（2026-12-01）
 
-- 方法：把 E0 的標籤規則（基準模型在 640 下，conf ≥ 0.3 當標籤，0.1～0.3 塗灰）直接套到 fair_val 的 100 幀，再和人工 GT v1（2,220 框）以 IoU ≥ 0.5 做一對一配對。腳本是 `runs/finetune/fair_val_eval/diag_base_labels.py`，結果寫在 `diag_base_labels.json`。
+- 方法：把 E0 的標籤規則（基準模型在 640 下，conf ≥ 0.3 當標籤，0.1～0.3 塗灰）直接套到 fair_val 的 100 幀，再和人工 GT v1（2,220 框）以 IoU ≥ 0.5 做一對一配對。腳本是 `runs/detection/finetune/fair_val_eval/diag_base_labels.py`，結果寫在 `diag_base_labels.json`。
   - 另一份 `diag_train_labels.py` 比對的是同一批影格在 E0 匯出 val 中的 CVAT 試標標籤，那份不是訓練標籤的規則，只供參考：漏標 17.8%。
 - 人工 GT 框的分類：有標到 78.1%、被塗灰 12.4%、完全漏掉 7.1%、類別錯 2.4%。另有約 126 個多標（沒有對應的 GT），約占標籤的 7%。
 
@@ -254,7 +256,7 @@ Ultralytics val，數字是 mAP50-95：
 - 擴大規則：
   - 主動部分修正率 ≥ 10%，而且每幀 ≤ 3 分鐘時，擴大到約 1,000 幀，再訓練 E2（E0 匯出中，這些幀換成人工標籤）。
   - 達不到時回到提問。
-- 結果（2026-12-14，150 幀全部寫回 CVAT task 1；統計在 `runs/cvat_review/train_pilot/artifact/data.json` 的 `stats`）：
+- 結果（2026-12-14，150 幀全部寫回 CVAT task 1；統計在 `runs/detection/label_review/train_pilot/artifact/data.json` 的 `stats`）：
 
 | 部分 | 框數 | 修正率 | 不含改成 ignore | 每幀秒數中位數 | 每幀秒數平均 |
 | --- | --- | --- | --- | --- | --- |
@@ -273,11 +275,11 @@ Ultralytics val，數字是 mAP50-95：
   - 結果：C000011 60、C000033 207、C000043 30、C000048 60、C000054 402、C000085 31、C000256 60，共 20,019 個底稿框，在 `dataset/detection/human/review/train_r2/`。
   - 只保底 5 幀的舊取樣（C000054 446 幀）已移到 `dataset/detection/temp/train_r2_floor5`。
 - CVAT：task 2，含 `ignore` 標籤，每 100 幀一個 job（job 3～11）。底稿規則和試點相同。
-- 覆核工具：改用本機的 `cvat/review/review_server.py`，頁面和試點的 artifact 相同，答案存在 `runs/cvat_review/train_r2/db/`。
+- 覆核工具：改用本機的 `cvat/review/review_server.py`，頁面和試點的 artifact 相同，答案存在 `runs/detection/label_review/train_r2/db/`。
   - 影像不離開這台機器。
   - 按「這批完成，請同步」時，伺服器在本機跑完整套同步，不需要 Claude 匯出資料庫。
-  - 透過 localhost 轉送（VS Code 連接埠轉送或 `kubectl port-forward`）開啟 `http://localhost:8772/?token=<runs/cvat_review/server_token>`。
-- 腳本用環境變數 `REVIEW_ROUND`（預設 `train_pilot`）切換這一輪的 `dataset/detection/human/review/<round>` 與 `runs/cvat_review/<round>`。
+  - 透過 localhost 轉送（VS Code 連接埠轉送或 `kubectl port-forward`）開啟 `http://localhost:8772/?token=<runs/detection/label_review/server_token>`。
+- 腳本用環境變數 `REVIEW_ROUND`（預設 `train_pilot`）切換這一輪的 `dataset/detection/human/review/<round>` 與 `runs/detection/label_review/<round>`。
 - 中途訓練：人工標籤累積到約 500 幀（試點 150＋新的 350）時，先訓練 E2a，在 tune 與 fair_val 上確認方向。人工標籤沒有讓分數變好時，就停止剩下的覆核。
 - 覆核輔助（2026-12-15，使用者決定）：850 幀只來自 8 段固定鏡頭序列，同一個靜止物體在很多幀重複出現。
   - 回測（`cvat/review/propagate_labels.py backtest`，試點 150 幀＋第二輪已完成 4 幀，留一法，畫面相似度門檻 0.9）：

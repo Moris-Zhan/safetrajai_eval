@@ -1,7 +1,7 @@
 paths:
   dataset: cctv_all8
   TRACKEVAL_OUT_DIR: trackeval_output
-  OUTPUT_ROOT: runs/grid_search_coverage/gs_botsort_noreid/all6_best
+  OUTPUT_ROOT: runs/tracking/grid_search_coverage/gs_botsort_noreid/all6_best
 models:
   det_model_path: ./models/yolo/yolo11x_dennis.pt
 trackeval:
