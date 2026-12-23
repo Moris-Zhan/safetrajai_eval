@@ -5,18 +5,23 @@
 #
 # role：eval（附人工 GT、只用於評估）或 source（無人工 GT、用來產生訓練資料），見 CONTEXT.md。
 #       eval 與 source 的 cameras 不得重疊（tests/test_smoke.py 檢查）。
-# layout：annotated（<root>/<run_det_eval_dir>/annotation_<seq>/<seq>.mp4）
-#         或 raw（<root>/<camera>/<seq>.mp4，只探索 cameras 清單內的鏡頭）。
-# run_det_eval_dir／run_track_eval_dir：annotated 版面的來源子目錄名稱，也是 OUTPUT_ROOT 下的輸出子目錄名稱。
+# layout：annotated（<root>/<run_det_eval_dir>/annotation_<seq>/<seq>.mp4）、
+#         raw（<root>/<camera>/<seq>.mp4，只探索 cameras 清單內的鏡頭）
+#         或 mot_v1（版本化 MOTChallenge 資料集：<root>/sources/videos/<seq>.mp4、<root>/sequences/<seq>/gt、
+#         <root>/splits/<split>.txt；情境設定以 paths.SPLIT 選 split，預設 all）。
+# run_det_eval_dir／run_track_eval_dir：annotated 版面的來源子目錄名稱，也是 OUTPUT_ROOT 下的輸出子目錄名稱
+#         （mot_v1 只當輸出子目錄名稱，維持舊名讓既有的輸出結構與 golden 基準的目錄層級不變）。
+# splits：mot_v1 的可用 split（對應 <root>/splits/<split>.txt）。
 
 datasets:
-  cctv_all8:
-    root: "./dataset/track/cctv_all8/"
+  cctv_all8_v1:
+    root: "./dataset/track/cctv_all8_v1/"
     role: eval
-    layout: annotated
+    layout: mot_v1
     cameras: [C000025]
     run_det_eval_dir: annotations_all8
     run_track_eval_dir: mot_annotations_all8
+    splits: [all, tune, holdout]
   reid_sources:
     root: "./dataset/raw/videos/"
     role: source

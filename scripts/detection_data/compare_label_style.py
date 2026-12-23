@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Label-style gate and pseudo-label threshold check against the cctv_all8 GT (Markdown/detection/finetune-plan.md 3.1, 3.5).
+"""Label-style gate and pseudo-label threshold check against the cctv_all8_v1 GT (Markdown/detection/finetune-plan.md 3.1, 3.5).
 
-The base model (models/yolo/yolo11x_base.pt, imgsz 640) is the common yardstick: the same statistics are computed for
-the cctv_all8 tune GT and for a training export, and the export is compared with the GT.
+The base model (models/detection/yolo11x_base.pt, imgsz 640) is the common yardstick: the same statistics are computed for
+the cctv_all8_v1 tune GT and for a training export, and the export is compared with the GT.
 
   style       per class: label count, share of small labels by effective height (box height scaled to a 640 long side:
               <=16, 16-32, >32), median IoU / width / height ratio of labels matched to base predictions, share of labels
@@ -15,7 +15,7 @@ the cctv_all8 tune GT and for a training export, and the export is compared with
               0.1 <= conf < t is a gray (ignore) region. Per class: share of GT boxes missed (no label, no gray box,
               same class, IoU >= 0.5), share covered only by a gray box, and share of labels with no GT (extra).
 
-Only the tune subset of cctv_all8 is read; holdout is reserved for the final acceptance and is refused.
+Only the tune split of cctv_all8_v1 is read; holdout is reserved for the final acceptance and is refused.
 
     python scripts/detection_data/compare_label_style.py style --out runs/detection/finetune/style/gt_tune.json
     python scripts/detection_data/compare_label_style.py style --export v5a --split train --max-images 800 \
@@ -39,9 +39,9 @@ from safetrajai.detection_layout import DETECTION_ROOT
 from safetrajai.evaluation.dataset_layout import read_split_names
 from safetrajai.paths import PROJECT_ROOT
 
-WEIGHTS = PROJECT_ROOT / "models" / "yolo" / "yolo11x_base.pt"
-TUNE_ROOT = PROJECT_ROOT / "dataset" / "track" / "cctv_all8_subsets" / "tune" / "annotations_all8"
-EXPORTS = PROJECT_ROOT / "dataset" / "detection" / "exports"
+WEIGHTS = PROJECT_ROOT / "models" / "detection" / "yolo11x_base.pt"
+TRACK_DATASET = PROJECT_ROOT / "dataset" / "track" / "cctv_all8_v1"
+EXPORTS = DETECTION_ROOT
 LOW_CONF = 0.1
 HIGH_CONF = 0.5
 STYLE_IOU = 0.3
@@ -202,7 +202,7 @@ def run_style(args: argparse.Namespace) -> None:
         source = {"export": args.export, "split": args.split, "images": len(images), "seed": args.seed}
     else:
         images = tune_images()
-        source = {"cctv_all8": "tune", "images": len(images)}
+        source = {"cctv_all8_v1": "tune", "images": len(images)}
     stats = style_stats(images)
     report = {"source": source, "weights": str(WEIGHTS.relative_to(PROJECT_ROOT)), "stats": stats}
     reference = json.loads(args.reference.read_text(encoding="utf-8"))["stats"] if args.reference else None
@@ -273,7 +273,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     style = sub.add_parser("style", help="label-style statistics of the tune GT or of an export")
-    style.add_argument("--export", help="export version under dataset/detection/exports (omit for the cctv_all8 tune GT)")
+    style.add_argument("--export", help="export version under dataset/detection (omit for the cctv_all8_v1 tune GT)")
     style.add_argument("--split", default="train", choices=["train", "val"])
     style.add_argument("--max-images", type=int, default=800, help="random sample of export images (0 = all)")
     style.add_argument("--seed", type=int, default=0)

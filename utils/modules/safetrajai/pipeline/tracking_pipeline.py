@@ -151,7 +151,7 @@ class TrackingEvalPipeline:
         # 準備 GT 驗證資料集（SOURCE 端既有命名不變，source_gt_dir() 回傳值已含尾端 /gt）。
         # 並非所有 dataset 都有 GT（例如 reid_sources 是沒有人工 GT 的來源資料集，見 config/datasets.yaml），
         # 來源不存在時略過並警告，不當成錯誤中斷整條 pipeline。
-        gt_src = dataset_layout.source_gt_dir(cfg.SOURCE_VIDEO_DIR, cfg.run_track_eval_dir, output_path.stem)
+        gt_src = dataset_layout.source_gt_dir(cfg.SOURCE_VIDEO_DIR, cfg.run_track_eval_dir, output_path.stem, cfg.dataset_layout)
         if gt_src.exists():
             shutil.copytree(gt_src, mot_seq_dir / "gt", dirs_exist_ok=True)
         else:
@@ -173,7 +173,7 @@ class TrackingEvalPipeline:
 
         # 搜尋來源影片（跳過 Demo.mp4）
         mp4s = [str(p) for p in dataset_layout.discover_source_sequences(
-            cfg.SOURCE_VIDEO_DIR, cfg.run_det_eval_dir, cfg.dataset_layout, cfg.dataset_cameras,
+            cfg.SOURCE_VIDEO_DIR, cfg.run_det_eval_dir, cfg.dataset_layout, cfg.dataset_cameras, cfg.split,
         )]
 
         if not mp4s:

@@ -118,3 +118,9 @@ stage3 在鏡頭有既有衛星矩陣與衛星底圖時，多輸出 `ttc_collisi
 - 做法：`runs_reorg_20261221` 直接搬移成 `runs/regression/golden_archive/conflict2`（6,056 個檔案）；`conflict1` 保留不動。
 - 未做 `conflict2` 自比（連跑兩次比對）；若之後比對出現無法解釋的差異，先重跑一次自比確認環境是否具確定性。
 - 之後的比對一律使用 `python tests/golden/compare.py runs/regression/golden_archive/conflict2 <run>`，應回報全部 0 差異。
+
+## 2026-12-23：追蹤評估資料集改為 `cctv_all8_v1`（序列改名）
+
+- golden 情境設定（`tests/golden/configs/*.yaml`）的 `paths.dataset` 由 `cctv_all8` 改為 `cctv_all8_v1`。GT 內容與影像是舊檔的 hardlink、位元相同；只有序列名稱由 `C000025 中華三路 民生二路(東北角)_<時間戳>_15s_<段>` 改為 `C000025_<時間戳>_15s_<段>`，所以輸出的目錄名稱、檔名與檔案內容中的序列名稱都會不同。
+- 基準 `golden_archive/conflict2` 不改名、不改內容。`compare.py` 在比對時讀 `dataset/track/cctv_all8_v1/metadata/sequence_mapping.csv`，把舊名稱換成新名稱後再比（路徑、字串、JSON 鍵、文字檔每一行，兩邊都套用；沒有對照檔時不做任何轉換，行為與先前相同）。這個對照只處理名稱，數值與結構差異仍會被回報，容忍度仍為 0。
+- 尚未以新資料集重跑完整 golden（需要 GPU，約 16 分鐘），所以 `compare.py conflict2 <新 run>` 在這次調整時只有合成資料的單元測試（`tests/test_golden_compare_names.py`）。下一次跑 golden 時，預期除序列名稱外零差異；若不是，才需要重建基準。

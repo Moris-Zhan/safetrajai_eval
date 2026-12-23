@@ -26,9 +26,14 @@ def test_camera_id_is_text_before_first_space(seq_name: str, camera_id: str) -> 
     assert camera_id_from_seq_name(seq_name) == camera_id
 
 
-def test_camera_id_without_space_is_rejected() -> None:
+def test_camera_id_without_space_is_first_underscore_field() -> None:
+    assert camera_id_from_seq_name("C000025_20251209145630_15s_1") == "C000025"
+
+
+@pytest.mark.parametrize("seq_name", ["nospaceatall", "", "_20251209145630_15s_1"])
+def test_camera_id_without_space_or_underscore_field_is_rejected(seq_name: str) -> None:
     with pytest.raises(ValueError):
-        camera_id_from_seq_name("C000025_20251209145630_15s_1")
+        camera_id_from_seq_name(seq_name)
 
 
 def test_raw_layout_only_discovers_listed_cameras(tmp_path: Path) -> None:

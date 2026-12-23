@@ -393,10 +393,10 @@ def main():
     )
 
     parser.add_argument("--trackeval_root", 
-                        default="dataset/track/cctv_all8/mot_annotations_all8/mot_annotation_C000025 中華三路 民生二路(東北角)_20251209145630_15s_1",
+                        default="dataset/track/cctv_all8_v1/sequences/C000025_20251209145630_15s_1",
                         help="mot_annotation_<seq> 根目錄")
     parser.add_argument("--video_path",     
-                        default="dataset/track/cctv_all8/annotations_all8/annotation_C000025 中華三路 民生二路(東北角)_20251209145630_15s_1",
+                        default="dataset/track/cctv_all8_v1/sources/videos/C000025_20251209145630_15s_1.mp4",
                         help="來源影片路徑（可自動偵測）")
     parser.add_argument("--output_video",   
                         default="./runs/gt_viz/C000025_gt.mp4",
@@ -426,10 +426,9 @@ def main():
 
     
 
-    SOURCE_VIDEO_DIR = Path("dataset/track/cctv_all8")
-    run_det_eval_dir = Path("annotations_all8")
+    SOURCE_VIDEO_DIR = Path("dataset/track/cctv_all8_v1")
 
-    mp4_pattern = str(SOURCE_VIDEO_DIR / run_det_eval_dir / "annotation_*" / "**" / "*.mp4")
+    mp4_pattern = str(SOURCE_VIDEO_DIR / "sources" / "videos" / "*.mp4")
 
     mp4s = sorted(
         p for p in glob.glob(mp4_pattern, recursive=True)
@@ -438,12 +437,9 @@ def main():
     )
 
     for mp4_path in mp4s:
-        # 根據 .mp4 檔名推出 trackeval_root 目錄（假設與 mot_annotation_<seq> 規則一致）
-        # 例如：.../annotations_all8/annotation_C000025 .../C000025 ..._xxx.mp4
-        # 取annotation_xxx/.../filename.mp4，對應mot_annotations_all8/mot_annotation_xxx
+        # 根據 .mp4 檔名（序列名稱）推出 trackeval_root：sequences/<seq>/
         mp4_path = Path(mp4_path)
-        seq_dir_name = mp4_path.parent.name.replace("annotation_", "mot_annotation_")
-        seq_root = SOURCE_VIDEO_DIR / "mot_annotations_all8" / seq_dir_name
+        seq_root = SOURCE_VIDEO_DIR / "sequences" / mp4_path.stem
 
         # 輸出影片名稱
         output_video = Path(args.output_video)

@@ -108,7 +108,8 @@ def test_configs_apply_overrides_per_subset(tmp_path) -> None:
     assert result.returncode == 0, result.stderr[-2000:]
     for subset in ("tune", "holdout"):
         config = yaml.safe_load((tmp_path / "configs" / f"a_car_{subset}.yaml").read_text(encoding="utf-8"))
-        assert config["paths"]["SOURCE_VIDEO_DIR"] == f"./dataset/track/cctv_all8_subsets/{subset}/"
+        assert config["paths"]["SPLIT"] == subset
+        assert "SOURCE_VIDEO_DIR" not in config["paths"]
         assert config["paths"]["OUTPUT_ROOT"] == str(tmp_path / "a_car" / subset)
         car = config["class_tracking"]["class_tracking_params"]["car"]
         assert car["use_reid"] is True and car["reid_center_gate_px"] == 80

@@ -19,24 +19,26 @@
 
 ```yaml
 datasets:
-  cctv_all8:
-    root: "./dataset/track/cctv_all8/"
+  cctv_all8_v1:
+    root: "./dataset/track/cctv_all8_v1/"
     role: eval
-    layout: annotated
+    layout: mot_v1
     cameras: [C000025]
     run_det_eval_dir: annotations_all8
     run_track_eval_dir: mot_annotations_all8
+    splits: [all, tune, holdout]
 ```
 
 | 鍵 | 說明 |
 |---|---|
 | `root` | 資料集根目錄 |
 | `role` | `eval`：附人工 GT，只用於評估；`source`：沒有人工 GT，用來產生訓練資料。**`eval` 與 `source` 的鏡頭不得重疊**（`tests/test_smoke.py` 檢查），評估鏡頭也不能進任何訓練資料 |
-| `layout` | `annotated`：`<root>/<run_det_eval_dir>/annotation_<seq>/<seq>.mp4`；`raw`：`<root>/<camera>/<seq>.mp4`，只探索 `cameras` 清單內的鏡頭 |
+| `layout` | `annotated`：`<root>/<run_det_eval_dir>/annotation_<seq>/<seq>.mp4`；`raw`：`<root>/<camera>/<seq>.mp4`，只探索 `cameras` 清單內的鏡頭；`mot_v1`：`<root>/sources/videos/<seq>.mp4`、GT 在 `<root>/sequences/<seq>/gt`，情境檔用 `paths.SPLIT`（`splits` 清單內的名稱，預設 `all`）選 `splits/<split>.txt` |
 | `cameras` | 這個資料集登記的鏡頭；情境檔的 `paths.cameras` 只能取它的子集 |
-| `run_det_eval_dir`、`run_track_eval_dir` | `annotated` 版面的來源子目錄名稱，也是 `OUTPUT_ROOT` 下輸出子目錄的名稱 |
+| `run_det_eval_dir`、`run_track_eval_dir` | `annotated` 版面的來源子目錄名稱，也是 `OUTPUT_ROOT` 下輸出子目錄的名稱（`mot_v1` 只當輸出子目錄名稱） |
+| `splits` | `mot_v1` 的可用 split；`paths.SPLIT` 不在清單內或用在其他版面會報錯 |
 
-目前有兩個資料集：`cctv_all8`（評估，鏡頭 `C000025`）與 `reid_sources`（來源，9 支鏡頭）。`C000026` 與評估鏡頭位於同一路口，影片雖放在 `dataset/raw/videos/C000026/`，但刻意不列入 `reid_sources`，避免 Re-ID 在 `C000025` 的驗收偏樂觀。
+目前有兩個資料集：`cctv_all8_v1`（評估，鏡頭 `C000025`）與 `reid_sources`（來源，9 支鏡頭）。`C000026` 與評估鏡頭位於同一路口，影片雖放在 `dataset/raw/videos/C000026/`，但刻意不列入 `reid_sources`，避免 Re-ID 在 `C000025` 的驗收偏樂觀。
 
 ## 3. ROI：`config/roi/<camera>.yaml`
 

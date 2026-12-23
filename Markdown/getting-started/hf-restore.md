@@ -21,12 +21,14 @@
 
 Repo：<https://huggingface.co/datasets/Moris555/safetrajai-eval>（tag `gt-2026-09-23`，約 150 MB、1,356 個檔案）
 
-### 2.1 Repo 內容
+> **版面說明（2026-12-23）**：本機正式的追蹤評估資料集已改為版本化的 `dataset/track/cctv_all8_v1/`（MOTChallenge 相容，split 以 `splits/*.txt` 記錄）。tag `gt-2026-09-23` 是**舊版面**的歷史快照；下載後用 2.3 重建舊版子集 symlink，再執行 `python scripts/track_dataset/migrate_track_dataset.py --apply` 轉成 v1（hardlink，不複製影像）。v1 尚未上傳 HF。
+
+### 2.1 Repo 內容（舊版面，歷史 tag）
 
 ```
 annotations_all8/annotation_<seq>/        YOLO 格式：<seq>.mp4、<seq>.txt、data.yaml、images/、labels/
 mot_annotations_all8/mot_annotation_<seq>/ MOT 格式：gt/gt.txt、gt/labels.txt、img1/*.jpg（只有 145630_15s_1 附 seqinfo.ini）
-subsets.yaml                               tune（145630、150634 時段）／holdout（152639 時段）
+subsets.yaml                               tune（145630、150634 時段）／holdout（152639 時段）（歷史檔名；本機沒有這個檔，v1 以 splits/*.txt 取代）
 videos/C000025/<video>.mp4                 評估鏡頭的完整影片
 ```
 
@@ -55,7 +57,7 @@ snapshot_download(REPO, repo_type="dataset", revision=REV,
 EOF
 ```
 
-完成後的結構與 `config/datasets.yaml` 的 `cctv_all8` 一致：
+完成後是舊版面（`config/datasets.yaml` 已不再登記 `cctv_all8`；轉成 v1 後才能被情境設定使用）：
 
 ```
 dataset/track/cctv_all8/
@@ -67,7 +69,7 @@ dataset/raw/videos/C000025/<video>.mp4
 
 ### 2.3 重建 tune／holdout 子集（只給遷移工具使用）
 
-本機的子集原本是 symlink，HF 不保存 symlink，所以依 `subsets.yaml` 重建（`scripts/reid_train/fusion_distance_stats.py` 預設讀 `dataset/track/cctv_all8_subsets/tune/`）：
+舊版面的子集是 symlink，HF 不保存 symlink，所以依 `subsets.yaml` 重建，讓 `scripts/track_dataset/migrate_track_dataset.py` 找得到 tune／holdout 成員。若 repo 內沒有 `subsets.yaml`，tune＝145630 與 150634 時段、holdout＝152639 時段（各兩段）。轉成 v1 之後，split 的唯一紀錄是 `cctv_all8_v1/splits/*.txt`：
 
 ```bash
 python - <<'EOF'
@@ -97,6 +99,9 @@ EOF
 ls dataset/track/cctv_all8/annotations_all8 | wc -l        # 6
 ls dataset/track/cctv_all8/mot_annotations_all8 | wc -l    # 6
 ls dataset/track/cctv_all8_subsets/{tune,holdout}/annotations_all8
+# 轉成 v1 之後
+ls dataset/track/cctv_all8_v1/sequences | wc -l             # 6
+cat dataset/track/cctv_all8_v1/splits/{tune,holdout}.txt
 ```
 
 ## 3. Re-ID 資料與模型：`safetrajai-source`

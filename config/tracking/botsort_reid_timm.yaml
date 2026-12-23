@@ -4,7 +4,7 @@
 # 用法：python track_eval.py --config config/tracking/botsort_reid_timm.yaml
 #
 # - 以驗收基準為底：config/reid/reid_crops.yaml 的追蹤參數（R1：四輪車 center_dist_weight 加重、
-#   gmc_method: sparseOptFlow、frame_rate: auto），dataset 改為 cctv_all8、開啟 stage2。
+#   gmc_method: sparseOptFlow、frame_rate: auto），dataset 改為 cctv_all8_v1、開啟 stage2。
 # - 目前沒有任何類別啟用 Re-ID（6 類都是 use_reid: false），追蹤結果等同驗收基準。
 #   啟用條件（spec reid-model）：調參序列上不變差，而且 IDSW 減少或 IDP 上升。
 #   - change train-reid-timm：舊融合方式下只有 car 的 AssA +0.006，依收緊後的條件不合格。
@@ -20,7 +20,7 @@
 # =============================================================================
 
 paths:
-  dataset: cctv_all8
+  dataset: cctv_all8_v1
   TRACKEVAL_OUT_DIR: trackeval_output
   OUTPUT_ROOT: ./runs/tracking/track_eval
 

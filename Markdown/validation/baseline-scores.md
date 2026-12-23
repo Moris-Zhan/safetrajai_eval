@@ -6,14 +6,14 @@
 
 | 項目 | 內容 |
 |---|---|
-| dataset id | `cctv_all8`（情境 config 以 `paths.dataset: cctv_all8` 引用） |
-| 本機路徑 | `dataset/track/cctv_all8/`：`annotations_all8/`（YOLO 格式＋序列影片）、`mot_annotations_all8/`（MOT GT） |
-| 來源 | HF `Moris555/safetrajai-eval`，tag `gt-2026-09-23`（見 [`hf-restore.md`](../getting-started/hf-restore.md) 第 2 節） |
+| dataset id | `cctv_all8_v1`（情境 config 以 `paths.dataset: cctv_all8_v1` 引用；2026-12-23 前是 `cctv_all8`，本檔下方的基準分數是在舊名稱的序列上量測，GT 內容相同） |
+| 本機路徑 | `dataset/track/cctv_all8_v1/`：`sequences/<序列>/{img1,gt,seqinfo.ini}`（MOT GT）、`sources/`（影片與 YOLO 標註）、`splits/`；序列名稱 `C000025_<時間戳>_15s_<段>`，舊名稱對照在 `metadata/sequence_mapping.csv` |
+| 來源 | 由舊版面 `cctv_all8` 遷移而來（HF `Moris555/safetrajai-eval`，歷史 tag `gt-2026-09-23`，見 [`hf-restore.md`](../getting-started/hf-restore.md) 第 2 節） |
 | 鏡頭 | C000025（中華三路 民生二路，東北角），2025-12-09 拍攝 |
 | 序列 | 6 段 15 秒片段，約 5 fps（每段 71～75 幀），640×480 |
 | 類別 | 6 類（person、car、scooter、small_truck、bus、truck） |
 
-6 段序列依時段分成兩個子集（`subsets.yaml`，本機以 symlink 放在 `dataset/track/cctv_all8_subsets/`，重建方式見 [`hf-restore.md`](../getting-started/hf-restore.md) 的 2.3）：
+6 段序列依時段分成兩個 split（唯一的紀錄是 `dataset/track/cctv_all8_v1/splits/{tune,holdout}.txt`；舊版面的 `subsets.yaml` 與 symlink 子集已由它取代）：
 
 | 子集 | 時段 | 序列 | 幀數 | GT 列數 | 用途 |
 |---|---|---|---:|---:|---|
@@ -22,11 +22,11 @@
 
 - GT 列數是 `gt/gt.txt` 的總列數，含 ROI 外的框。stage2 會把 ROI 外的 GT 標成 ignore 再評估，所以下表的 GT 數比這裡少。
 - **bus 的軌跡驗證只能靠 holdout**：GT 中的 bus 只有 2 條軌跡。tune 的 `…_150634_15s_2`（id 29，62 列）全部在 ROI 外，評估時被忽略；holdout 的 `…_152639_15s_2`（id 21，42 列，由上往下駛過畫面）有 21 列的中心點在 ROI 內，是唯一能實際評估 bus 的資料。
-- 用 `SOURCE_VIDEO_DIR` 指向子集目錄，就能只評估該子集，例如 `./dataset/track/cctv_all8_subsets/tune/`。不設定時會評估全部 6 段序列。
+- 在情境設定的 `paths:` 加 `SPLIT: tune`（或 `holdout`），就能只評估該 split；不設定時會評估全部 6 段序列。
 
 ## 目前的追蹤基準分數
 
-Re-ID 追蹤驗收的基準（2026-10-12）：設定 `runs/reid/domain/accept/configs/baseline_{tune,holdout}.yaml`，由 `acceptance_grid.py configs --name baseline` 以 `config/tracking/botsort_reid_timm.yaml` 為底產生（追蹤參數相同，6 類 ReID 都關閉）。偵測模型為 `yolo11x_dennis.pt`，兩個子集的設定只差 `SOURCE_VIDEO_DIR` 與輸出位置。逐序列 Excel 在 `runs/reid/domain/accept/baseline/{tune,holdout}/`，彙總在 `runs/reid/domain/accept/grid_tune.md` 與 `baseline_holdout.md`。
+Re-ID 追蹤驗收的基準（2026-10-12）：設定 `runs/reid/domain/accept/configs/baseline_{tune,holdout}.yaml`，由 `acceptance_grid.py configs --name baseline` 以 `config/tracking/botsort_reid_timm.yaml` 為底產生（追蹤參數相同，6 類 ReID 都關閉）。偵測模型為 `yolo11x_dennis.pt`，兩個子集的設定只差 `SPLIT` 與輸出位置（2026-12-23 前是 `SOURCE_VIDEO_DIR`）。逐序列 Excel 在 `runs/reid/domain/accept/baseline/{tune,holdout}/`，彙總在 `runs/reid/domain/accept/grid_tune.md` 與 `baseline_holdout.md`。
 
 **tune 子集**（4 段序列）：
 

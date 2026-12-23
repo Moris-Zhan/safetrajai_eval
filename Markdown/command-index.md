@@ -156,6 +156,13 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `cvat/review/serve_fp_review.py` | 8771 | 抽查 `count_detection_errors.py --dump-fp` 的誤報：真的錯，還是 GT 漏標 |
 | `cvat/review/review_server.py` | 8772 | 訓練標籤覆核（本機版的 artifact 覆核頁），`REVIEW_ROUND` 或 `--round` 指定輪次；預設只綁定 127.0.0.1 |
 
+## 追蹤評估資料集結構（`track_eval` 環境）
+
+| 腳本 | 用途 |
+|---|---|
+| `scripts/track_dataset/migrate_track_dataset.py [--dry-run｜--apply｜--validate] [--source] [--destination] [--preview-dir]` | 把 `dataset/track/cctv_all8*` 整理成單一版本 `cctv_all8_v1/`（hardlink、不複製、不刪除）；預設 dry run 只印計畫，`--apply` 目的地已存在時拒絕執行 |
+| `scripts/track_dataset/validate_track_dataset.py [--report-dir] [--compare-source-pairs] [--raw-video <raw 影片>]` | 唯讀驗證 GT 格式、frame／影像對應、seqinfo、重複影像與 split 洩漏；目的地存在時驗證新資料集，否則驗證舊目錄；`--compare-source-pairs` 逐位元比對 `img1` 與 `sources` 影像（會讀全部影像一次），`--raw-video` 以 raw 錄影檢查同時間戳記的 `_1`／`_2` 是否重疊 |
+
 ## 測試
 
 | 層級 | 指令 | 耗時 |

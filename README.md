@@ -49,9 +49,9 @@ flowchart LR
         SRC[("safetrajai-source<br/>Re-ID manifests, packs, weights<br/>tag reid-v3-2026-10-08")]
     end
     subgraph LOCAL["Local mounted disk (gitignored)"]
-        DEVAL["dataset/track/cctv_all8"]
-        DSRC["dataset/reid/splits, reid_packs cache,<br/>models/class_reid_weights"]
-        MAINT["models/yolo/*.pt<br/>dataset/raw/videos/ (other cameras)"]
+        DEVAL["dataset/track/cctv_all8_v1"]
+        DSRC["dataset/reid/<v>/splits, reid_packs cache,<br/>models/reid"]
+        MAINT["models/detection/*.pt<br/>dataset/raw/videos/ (other cameras)"]
     end
     EVAL -->|restore, pinned tag| DEVAL
     SRC -->|restore, pinned tag| DSRC
@@ -395,8 +395,8 @@ Measured shortfalls that are known today. The reinforcement priorities and execu
 
 | Data | Local path | How to get it |
 |---|---|---|
-| C000025 manual ground truth (6 sequences of 15 s) | `dataset/track/cctv_all8/` | HF `Moris555/safetrajai-eval`, tag `gt-2026-09-23` |
-| Tune / holdout subsets | `dataset/track/cctv_all8_subsets/` | Rebuild the symlinks from `subsets.yaml` |
+| C000025 人工 GT（6 段 15 秒序列） | `dataset/track/cctv_all8_v1/`（MOTChallenge 相容） | HF `Moris555/safetrajai-eval` 歷史 tag `gt-2026-09-23` 是舊版面，下載後用 `scripts/track_dataset/migrate_track_dataset.py` 轉成 v1 |
+| Tune／holdout split | `dataset/track/cctv_all8_v1/splits/{tune,holdout}.txt` | 隨 v1 一起（取代舊的 `subsets.yaml` 與 symlink 子集） |
 | C000025 full videos | `dataset/raw/videos/C000025/` | Same as above |
 | Re-ID manifests (v1 / v2 / v3) | `dataset/reid/<v>/splits/` | HF `Moris555/safetrajai-source`, tag `reid-v3-2026-10-08` |
 | Re-ID image packs (v2 / v3) | `~/.cache/safetrajai/reid_packs/<v>/` | Same as above |

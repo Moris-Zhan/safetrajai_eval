@@ -8,7 +8,7 @@
 # 資料目錄路徑常數
 # -----------------------------------------------------------------------------
 paths:
-  dataset: cctv_all8
+  dataset: cctv_all8_v1
 
   # TrackEval 輸出根目錄
   TRACKEVAL_OUT_DIR: trackeval_output

@@ -138,6 +138,14 @@ class AppConfig:
                     f"不在登記清單中：{unknown}（登記鏡頭：{d['dataset_cameras']}）"
                 )
             d["dataset_cameras"] = list(cameras_override)
+        d["split"]                = paths.get("SPLIT")
+        if d["split"] is not None:
+            allowed = list(registry_entry.get("splits", []) or [])
+            if d["dataset_layout"] != "mot_v1" or d["split"] not in allowed:
+                raise ValueError(
+                    f"paths.SPLIT={d['split']!r} 無效：只有 layout: mot_v1 的資料集可用 SPLIT，"
+                    f"資料集 {dataset_id!r} 可用的 split：{allowed}"
+                )
         d["TRACKEVAL_OUT_DIR"]    = paths.get("TRACKEVAL_OUT_DIR", d["TRACKEVAL_OUT_DIR"])
         
         d["OUTPUT_ROOT"]          = paths.get("OUTPUT_ROOT",    d["OUTPUT_ROOT"])

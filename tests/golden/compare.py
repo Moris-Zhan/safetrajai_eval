@@ -21,6 +21,11 @@ from typing import Any, Callable, Iterable
 import openpyxl
 
 GOLDEN_ROOT = Path(__file__).resolve().parents[2] / "runs" / "regression" / "golden"
+SEQUENCE_MAPPING = Path(__file__).resolve().parents[2] / "dataset" / "track" / "cctv_all8_v1" / "metadata" / "sequence_mapping.csv"
+
+# legacy sequence name -> cctv_all8_v1 name. Applied to paths and strings on both sides, so a baseline recorded with the
+# legacy names (e.g. conflict2) can be compared with a run made on cctv_all8_v1; empty means no mapping.
+NAME_MAP: dict[str, str] = {}
 
 SKIPPED_TOP_DIRS = frozenset({"_configs", "logs"})
 PATH_ONLY_SUFFIXES = frozenset({".jpg", ".jpeg", ".png", ".pdf", ".mp4", ".avi", ".npy", ".pt"})
@@ -90,9 +95,22 @@ def categorize(relative_path: str) -> str:
     return "other"
 
 
+def load_name_map(path: Path = SEQUENCE_MAPPING) -> dict[str, str]:
+    if not path.is_file():
+        return {}
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        return {row["legacy_name"]: row["new_name"] for row in csv.DictReader(f)}
+
+
+def normalize_names(text: str) -> str:
+    for legacy, new in NAME_MAP.items():
+        text = text.replace(legacy, new)
+    return text
+
+
 def list_files(run_dir: Path) -> dict[str, Path]:
     return {
-        path.relative_to(run_dir).as_posix(): path
+        normalize_names(path.relative_to(run_dir).as_posix()): path
         for path in run_dir.rglob("*")
         if path.is_file() and path.relative_to(run_dir).parts[0] not in SKIPPED_TOP_DIRS
     }
@@ -130,13 +148,15 @@ def compare_scalars(value_a: Any, value_b: Any) -> FileDiff:
             return FileDiff(value_mismatches=1)
         return FileDiff(max_abs_diff=delta, value_mismatches=int(delta > 0))
     if isinstance(value_a, str) and isinstance(value_b, str):
-        value_a = RUN_PREFIX.sub("runs/regression/golden/<run>/", value_a)
-        value_b = RUN_PREFIX.sub("runs/regression/golden/<run>/", value_b)
+        value_a = normalize_names(RUN_PREFIX.sub("runs/regression/golden/<run>/", value_a))
+        value_b = normalize_names(RUN_PREFIX.sub("runs/regression/golden/<run>/", value_b))
     return FileDiff(value_mismatches=int(value_a != value_b))
 
 
 def compare_values(value_a: Any, value_b: Any, where: str = "$") -> FileDiff:
     if isinstance(value_a, dict) and isinstance(value_b, dict):
+        value_a = {normalize_names(k) if isinstance(k, str) else k: v for k, v in value_a.items()}
+        value_b = {normalize_names(k) if isinstance(k, str) else k: v for k, v in value_b.items()}
         if set(value_a) != set(value_b):
             return FileDiff(structural=f"{where}: keys differ")
         return merge(compare_values(value_a[k], value_b[k], f"{where}.{k}") for k in value_a)
@@ -160,7 +180,7 @@ def compare_text(path_a: Path, path_b: Path) -> FileDiff:
     def rows(path: Path) -> list[list[str]]:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
         return [
-            [token for token in TOKEN_SPLIT.split(line.strip()) if token]
+            [token for token in TOKEN_SPLIT.split(normalize_names(line).strip()) if token]
             for line in lines
             if not IGNORED_LINE_PATTERN.match(line)
         ]
@@ -211,7 +231,9 @@ def comparator_for(path: Path) -> Callable[[Path, Path], FileDiff] | None:
     }.get(suffix, compare_text)
 
 
-def compare_runs(run_a: Path, run_b: Path) -> dict[str, CategorySummary]:
+def compare_runs(run_a: Path, run_b: Path, name_map: dict[str, str] | None = None) -> dict[str, CategorySummary]:
+    NAME_MAP.clear()
+    NAME_MAP.update(load_name_map() if name_map is None else name_map)
     files_a, files_b = list_files(run_a), list_files(run_b)
     summaries = {name: CategorySummary() for name in CATEGORY_ORDER}
 

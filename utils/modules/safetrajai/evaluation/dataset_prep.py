@@ -87,9 +87,9 @@ def build_det_eval_dataset(cfg, seq_name: str, names: dict) -> Path | None:
     label 的複本。不能用 symlink：ultralytics 會解析 symlink，改從來源目錄推 label 路徑並把
     .cache 寫進來源。來源沒有人工 GT 時回傳 None。
     """
-    source_dir = Path(cfg.SOURCE_VIDEO_DIR) / cfg.run_det_eval_dir / f"annotation_{seq_name}"
-    src_images = source_dir / "images" / seq_name
-    src_labels = source_dir / "labels" / seq_name
+    src_images, src_labels = dataset_layout.source_detection_dirs(
+        cfg.SOURCE_VIDEO_DIR, cfg.run_det_eval_dir, seq_name, cfg.dataset_layout
+    )
     if not (src_images.is_dir() and src_labels.is_dir()):
         return None
 

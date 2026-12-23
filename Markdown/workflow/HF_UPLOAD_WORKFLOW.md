@@ -21,8 +21,8 @@
 
 | 資料 | 大小 | 決定 | 原因 |
 |---|---:|---|---|
-| `dataset/track/cctv_all8/annotations_all8`、`mot_annotations_all8`（C000025 人工 GT） | 0.14 GB | ✅ **已上傳** | 人工標註無法重新產生，而且是所有驗收的基準 |
-| `dataset/track/cctv_all8_subsets/`（tune／holdout） | — | ✅ 改成 `subsets.yaml` | 本機是 symlink，HF repo 不保存 symlink |
+| `dataset/track/cctv_all8/annotations_all8`、`mot_annotations_all8`（C000025 人工 GT，舊版面；2026-12-23 起本機正式版本是 `cctv_all8_v1/`，尚未上傳） | 0.14 GB | ✅ **已上傳**（歷史 tag `gt-2026-09-23`） | 人工標註無法重新產生，而且是所有驗收的基準 |
+| `dataset/track/cctv_all8_subsets/`（tune／holdout，舊版面） | — | ✅ 歷史上以 `subsets.yaml` 記錄（本機沒有這個檔；v1 以 `splits/*.txt` 取代） | 舊版面的本機是 symlink，HF repo 不保存 symlink |
 | `dataset/raw/videos/C000025/` | 11 MB | ✅ 已上傳（放在 eval repo） | 評估鏡頭的完整影片 |
 | `dataset/track/cctv_all8/temp/` | 0.32 GB | ❌ 不上傳 | 已隔離（DO_NOT_USE） |
 | `dataset/raw/videos/C000026/` | 0.07 GB | ❌ 不上傳 | 與評估鏡頭同一路口，刻意排除（使用者決定） |
@@ -40,11 +40,11 @@
 評估資料與訓練資料**放在不同的 repo**，跟本機的 `role: eval`／`role: source` 一致，避免訓練程式誤讀評估鏡頭：
 
 ```
-Moris555/safetrajai-eval     ← C000025 人工 GT、subsets.yaml、C000025 完整影片（已建立）
+Moris555/safetrajai-eval     ← C000025 人工 GT、subsets.yaml（歷史 tag 的舊版面）、C000025 完整影片（已建立）
 Moris555/safetrajai-source   ← 之後的 Re-ID manifest、打包檔、模型權重（已建立；2026-10-08 上傳完成）
 ```
 
-`safetrajai-eval` 的結構：
+`safetrajai-eval` tag `gt-2026-09-23` 的結構（舊版面；v1 的 `splits/*.txt` 取代 `subsets.yaml`，v1 上傳前請先與使用者確認）：
 
 ```
 annotations_all8/annotation_<seq>/...        (900 個檔案)
@@ -177,7 +177,7 @@ path = snapshot_download("Moris555/safetrajai-eval", repo_type="dataset",
                          revision="gt-2026-09-23", local_dir="<目標路徑>")
 ```
 
-下載後放回 `dataset/track/cctv_all8/` 時，`subsets.yaml` 要依清單重建成 `dataset/track/cctv_all8_subsets/{tune,holdout}/` 的 symlink。
+下載舊版面後放回 `dataset/track/cctv_all8/`，再依 [`hf-restore.md`](../getting-started/hf-restore.md) 的 2.3 重建子集 symlink，執行 `scripts/track_dataset/migrate_track_dataset.py --apply` 轉成 `dataset/track/cctv_all8_v1/`。
 
 ---
 
