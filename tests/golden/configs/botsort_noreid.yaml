@@ -13,7 +13,7 @@ paths:
 
 
 models:
-  det_model_path: ./models/yolo/yolo11x_dennis.pt
+  det_model_path: ./models/detection/yolo11x_dennis.pt
 
 trackeval:
   benchmark_name: CCTV
@@ -85,7 +85,7 @@ class_tracking:
       use_reid: false
       proximity_thresh: 0.5
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x_dennis.pt
+      model: models/detection/yolo11x_dennis.pt
       track_buffer: 90  # 幀；原 BoTSORT 3.0 × 30fps
     bus:
       center_dist_weight: 0.25
@@ -98,7 +98,7 @@ class_tracking:
       use_reid: false
       proximity_thresh: 0.1
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x_dennis.pt
+      model: models/detection/yolo11x_dennis.pt
       track_buffer: 90  # 幀；原 BoTSORT 3.0 × 30fps
     small_truck:
       center_dist_weight: 0.2
@@ -111,7 +111,7 @@ class_tracking:
       use_reid: false
       proximity_thresh: 0.3
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x.pt
+      model: models/detection/yolo11x.pt
       track_buffer: 90  # 幀；原 BoTSORT 3.0 × 30fps
     truck:
       center_dist_weight: 0.2
@@ -124,7 +124,7 @@ class_tracking:
       use_reid: false
       proximity_thresh: 0.6
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x.pt
+      model: models/detection/yolo11x.pt
       track_buffer: 90  # 幀；原 BoTSORT 3.0 × 30fps
     person:
       center_dist_weight: 0.25
@@ -137,7 +137,7 @@ class_tracking:
       use_reid: false
       proximity_thresh: 0.3
       appearance_thresh: 0.3
-      model: models/yolo/yolo11x.pt
+      model: models/detection/yolo11x.pt
       track_buffer: 60  # 幀；原 BoTSORT 2.0 × 30fps
     scooter:
       center_dist_weight: 0.25
@@ -150,7 +150,7 @@ class_tracking:
       use_reid: false
       proximity_thresh: 0.5
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x.pt
+      model: models/detection/yolo11x.pt
       track_buffer: 60  # 幀；原 BoTSORT 2.0 × 30fps
 
   default_tracking_params:

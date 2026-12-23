@@ -26,7 +26,7 @@
 ## 1. 總流程
 
 1. 從原始影片取樣影格（第 2 節）。
-2. 用基準模型（當時的 `models/yolo/yolo11x_dennis.pt`，新工具改讀複本 `yolo11x_base.pt`）產生偽標籤，匯入 CVAT（task 3），由人工修正（第 3 節）。
+2. 用基準模型（當時的 `models/detection/yolo11x_dennis.pt`，新工具改讀複本 `yolo11x_base.pt`）產生偽標籤，匯入 CVAT（task 3），由人工修正（第 3 節）。
 3. 套用遮罩與忽略區（第 4 節）。
 4. 補充 person 資料（第 6 節）與其他類別（第 7 節）。
 5. 依鏡頭切分訓練與驗證（第 8 節），匯出版本。
@@ -188,7 +188,7 @@ python scripts/detection_data/count_detection_errors.py --export ft_v3 --out run
 
 # 誤報抽查：先輸出逐框誤報清單（最低信心門檻），再開分層抽樣的審查頁（連接埠 8771，權杖沿用 runs/detection/label_review/server_token）
 python scripts/detection_data/count_detection_errors.py --export ft_v3 --out runs/detection/finetune/errors_v3 --dump-fp person \
-  base=models/yolo/yolo11x_base.pt
+  base=models/detection/yolo11x_base.pt
 python cvat/review/serve_fp_review.py --fp runs/detection/finetune/errors_v3/fp_base_person.json --camera C000056
 python cvat/review/serve_fp_review.py --fp runs/detection/finetune/errors_v3/fp_base_person.json --camera C000056 --summary
 ```

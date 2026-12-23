@@ -216,7 +216,7 @@ def test_utils_model_is_reexport_shim() -> None:
         assert getattr(utils.model, name) is getattr(model, name)
 
 
-QUARANTINED_REID_WEIGHT = REPO_ROOT / "models" / "class_reid_weights" / "temp" / "person" / "best_full_model.pt"
+QUARANTINED_REID_WEIGHT = REPO_ROOT / "models" / "reid" / "temp" / "person" / "best_full_model.pt"
 
 
 @pytest.mark.skipif(not QUARANTINED_REID_WEIGHT.exists(), reason="quarantined Re-ID weight not present")

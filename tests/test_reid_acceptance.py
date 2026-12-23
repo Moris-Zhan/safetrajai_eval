@@ -75,9 +75,9 @@ def test_parse_track_time_weights_by_frames() -> None:
 def test_apply_overrides_parses_values_and_keeps_input() -> None:
     config = {"class_tracking": {"class_tracking_params": {"car": {"use_reid": False, "appearance_thresh": 0.1}}}}
     result = apply_overrides(config, ["car.use_reid=true", "car.appearance_thresh=0.79",
-                                      "car.model=models/class_reid_weights/x/model.pt"])
+                                      "car.model=models/reid/class_reid_weights_x/model.pt"])
     car = result["class_tracking"]["class_tracking_params"]["car"]
-    assert car == {"use_reid": True, "appearance_thresh": 0.79, "model": "models/class_reid_weights/x/model.pt"}
+    assert car == {"use_reid": True, "appearance_thresh": 0.79, "model": "models/reid/class_reid_weights_x/model.pt"}
     assert config["class_tracking"]["class_tracking_params"]["car"]["use_reid"] is False
 
 

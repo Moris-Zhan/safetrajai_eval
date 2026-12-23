@@ -4,7 +4,7 @@
 
 狀態：計畫，2026-11-25 經使用者逐項確認（grilling Q1～Q10），尚未執行。本文件取代已刪除的 `cctv-all8-finetune-plan.md`（ec949d9），也取代 [`dataset-build-rules.md`](dataset-build-rules.md) 第 9 節 ft_v4 的方向。v3 為止的資料規則仍然有效，除非下面明確改掉。
 
-**名詞**：「基準模型」（程式與輸出欄位用 `base`）指 `models/yolo/yolo11x_dennis.pt`。新工具改讀複本 `models/yolo/yolo11x_base.pt`。既有情境 config 與 golden 仍引用原檔名，不改。
+**名詞**：「基準模型」（程式與輸出欄位用 `base`）指 `models/detection/yolo11x_dennis.pt`。新工具改讀複本 `models/detection/yolo11x_base.pt`。既有情境 config 與 golden 仍引用原檔名，不改。
 
 **目標**（使用者 2026-11-25）：新模型的偵測結果要比基準模型好，同時滿足兩個條件：
 1. 在 `dataset/track/cctv_all8/annotations_all8`（C000025，6 段人工 GT）上贏過基準模型。
@@ -311,7 +311,7 @@ Ultralytics val，數字是 mAP50-95：
 1. **改名（Q5）**：在 `scripts/detection_data/`、`cvat/review/`、`tests/test_export_training_set.py`、偵測相關文件、CLI help 和輸出欄位，把 dennis 改成 `base`／基準模型。
    - 輸出欄位例如 `boxes_dennis_filled` → `boxes_base_filled`，讀取時仍接受舊鍵。
    - 工作目錄中還沒 commit 的 `export_training_set.py --dennis-labels`，一起改成 `--base-labels`。
-   - 權重複製一份成 `models/yolo/yolo11x_base.pt`（單一檔案）。
+   - 權重複製一份成 `models/detection/yolo11x_base.pt`（單一檔案）。
    - 情境 config、golden 不動。
 2. `export_training_set.py`：
    - 偽標籤的兩段門檻（≥ 0.3 當標籤、0.1～0.3 塗灰）；

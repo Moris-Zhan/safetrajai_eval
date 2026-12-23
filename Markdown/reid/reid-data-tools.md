@@ -75,7 +75,7 @@ python scripts/reid_data/build_reid_split.py --version v2 --exclusions dataset/r
 
 ## 6. Re-ID 推論端
 
-- `safetrajai/reid/encoders.py`：`ReID`（YOLO 當 encoder）與 `Custom_ReID`（`models/class_reid_weights/`）兩條推論路徑，透過 BoTSORT 的逐類別 `use_reid` 啟用。
+- `safetrajai/reid/encoders.py`：`ReID`（YOLO 當 encoder）與 `Custom_ReID`（路徑含 `class_reid_weights`，位於 `models/reid/`）兩條推論路徑，透過 BoTSORT 的逐類別 `use_reid` 啟用。
 - `utils/model.py` 是 pickle 相容 shim，**不可刪除或改名**（舊格式權重靠它反序列化）。
 - 不要再引入已經移除的 SOTA_ReID、FastReID、TransReID。
 

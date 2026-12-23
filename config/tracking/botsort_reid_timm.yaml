@@ -13,7 +13,7 @@
 #     （正樣本與硬負樣本的外觀距離高度重疊），見該 change 的 verification.md。
 #   - change separability-gate-object-pairs：dinov2s_v3_both（解析度增強＋干擾物取樣，外觀分離度關卡通過）
 #     的 40 組網格（閘門、否決、原本融合 × 5 類）沒有任何類別通過；閘門仍讓 car、scooter 的 IDSW 明顯增加。
-# - 候選的 Re-ID 模型：models/class_reid_weights/dinov2s_v3/model.pt（DINOv2 ViT-S/14，資料集版本 v3，
+# - 候選的 Re-ID 模型：models/reid/class_reid_weights_dinov2s_v3/model.pt（DINOv2 ViT-S/14，資料集版本 v3，
 #   state_dict＋設定格式，由 Custom_ReID 載入）。要重新驗收時，以 scripts/reid_train/acceptance_grid.py
 #   產生逐類別設定（use_reid: true、model 與 reid_center_gate_px／appearance_veto_sim 等參數）並彙總，
 #   再依 spec reid-model 判定。
@@ -26,7 +26,7 @@ paths:
 
 
 models:
-  det_model_path: ./models/yolo/yolo11x_dennis.pt
+  det_model_path: ./models/detection/yolo11x_dennis.pt
 
 trackeval:
   benchmark_name: CCTV
@@ -98,7 +98,7 @@ class_tracking:
       use_reid: false
       proximity_thresh: 0.5
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x_dennis.pt
+      model: models/detection/yolo11x_dennis.pt
       track_buffer: 15  # 幀；原 BoTSORT 3.0 × 5fps
     bus:
       center_dist_weight: 0.4
@@ -111,7 +111,7 @@ class_tracking:
       use_reid: false
       proximity_thresh: 0.1
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x_dennis.pt
+      model: models/detection/yolo11x_dennis.pt
       track_buffer: 15  # 幀；原 BoTSORT 3.0 × 5fps
     small_truck:
       center_dist_weight: 0.4
@@ -124,7 +124,7 @@ class_tracking:
       use_reid: false
       proximity_thresh: 0.3
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x.pt
+      model: models/detection/yolo11x.pt
       track_buffer: 15  # 幀；原 BoTSORT 3.0 × 5fps
     truck:
       center_dist_weight: 0.4
@@ -137,7 +137,7 @@ class_tracking:
       use_reid: false
       proximity_thresh: 0.6
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x.pt
+      model: models/detection/yolo11x.pt
       track_buffer: 15  # 幀；原 BoTSORT 3.0 × 5fps
     person:
       center_dist_weight: 0.25
@@ -150,7 +150,7 @@ class_tracking:
       use_reid: false
       proximity_thresh: 0.3
       appearance_thresh: 0.3
-      model: models/yolo/yolo11x.pt
+      model: models/detection/yolo11x.pt
       track_buffer: 10  # 幀；原 BoTSORT 2.0 × 5fps
     scooter:
       center_dist_weight: 0.25
@@ -163,7 +163,7 @@ class_tracking:
       use_reid: false
       proximity_thresh: 0.5
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x.pt
+      model: models/detection/yolo11x.pt
       track_buffer: 10  # 幀；原 BoTSORT 2.0 × 5fps
 
   default_tracking_params:

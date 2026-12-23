@@ -127,7 +127,7 @@ def train(cfg: TrainConfig) -> dict:
         raise ValueError(f"select_by 必須是 {SELECT_BY} 之一：{cfg.select_by}")
     output_dir = Path(cfg.output_dir)
     if "class_reid_weights" not in output_dir.as_posix():
-        raise ValueError(f"輸出目錄必須位於 class_reid_weights 之下：{output_dir}")
+        raise ValueError(f"輸出目錄的路徑必須含 class_reid_weights（例如 models/reid/class_reid_weights_<run>）：{output_dir}")
     if (output_dir / "model.pt").exists():
         raise FileExistsError(f"權重已存在，請改用新的輸出目錄：{output_dir / 'model.pt'}")
     output_dir.mkdir(parents=True, exist_ok=True)

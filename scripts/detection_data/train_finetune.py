@@ -22,7 +22,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 EXPORTS = PROJECT_ROOT / "dataset" / "detection" / "exports"
 RUNS = PROJECT_ROOT / "runs" / "detection" / "finetune"
-DEFAULT_WEIGHTS = PROJECT_ROOT / "models" / "yolo" / "yolo11x_base.pt"
+DEFAULT_WEIGHTS = PROJECT_ROOT / "models" / "detection" / "yolo11x_base.pt"
 
 
 SIDECAR = "finetune_options.json"

@@ -15,7 +15,7 @@ paths:
 
 
 models:
-  det_model_path: ./models/yolo/yolo11x_dennis.pt
+  det_model_path: ./models/detection/yolo11x_dennis.pt
 
 trackeval:
   benchmark_name: CCTV

@@ -152,7 +152,7 @@ python scripts/reid_data/build_reid_split.py --version <v> --exclude-cameras C00
 - `v3`（156,186 張）＝ `v2` 的規則＋碎片合併（`fragment_merges.csv`：734 個原始身分併成 560 條鏈，門檻 0.911305）。有 282 個身分由合併而來，其中 187 個是 `v2` 沒有的。
   - 這份合併清單是用修改前的秒數時間條件產生的。改成幀數規則（change `retention-window-frames`）後會少 2 筆，都在非 10fps 序列；決定不重建，下次重建時才套用新規則。
   - 門檻以上的人工確認為 31/32 正確，錯誤合併率的 95% 上限約 16%；錯誤都是 car，集中在 C000033。
-- change `train-reid-timm` 以 `v2`、`v3` 各訓練一個 DINOv2 ViT-S/14 模型（val mAP 0.785／0.783），兩者在 C000025 的追蹤結果相同，依平手規則採用 `v3`（`models/class_reid_weights/dinov2s_v3/`）。
+- change `train-reid-timm` 以 `v2`、`v3` 各訓練一個 DINOv2 ViT-S/14 模型（val mAP 0.785／0.783），兩者在 C000025 的追蹤結果相同，依平手規則採用 `v3`（`models/reid/class_reid_weights_dinov2s_v3/`）。
 - `v1` 是審查前的基準版本（174,344 張裁切），仍含號誌誤判、串錯與殘缺框，只供比較。
 - person 與 small_truck 的身分明顯不足，是來源影片本身的限制。
 - 遮擋造成的碎片（同一實體被切成多個身分）無法只靠追蹤參數接回，改以離線碎片合併處理（見第 6 節）。

@@ -54,9 +54,9 @@ PARAM_GRIDS: dict[str, dict[str, list]] = {
         "proximity_thresh":         [0.2, 0.3, 0.4],           # 在最佳值 0.3 附近精搜
         "appearance_thresh":        [0.1],                      # 固定
         "model": [
-            'models/yolo/yolo11x_dennis.pt',                   # 固定
-            'models/yolo/yolo11x.pt',
-            'models/yolo/yolo11x.pt',                    # 固定
+            'models/detection/yolo11x_dennis.pt',                   # 固定
+            'models/detection/yolo11x.pt',
+            'models/detection/yolo11x.pt',                    # 固定
         ]
     },
 
@@ -73,9 +73,9 @@ PARAM_GRIDS: dict[str, dict[str, list]] = {
         "proximity_thresh":         [0.05, 0.1, 0.15],         # 往更低探索
         "appearance_thresh":        [0.05, 0.1, 0.15],         # 往更低探索
         "model": [
-            'models/yolo/yolo11x_dennis.pt',
-            'models/yolo/yolo11x.pt',
-            'models/yolo/yolo11x.pt',                    # 固定
+            'models/detection/yolo11x_dennis.pt',
+            'models/detection/yolo11x.pt',
+            'models/detection/yolo11x.pt',                    # 固定
         ]
     },
 
@@ -92,9 +92,9 @@ PARAM_GRIDS: dict[str, dict[str, list]] = {
         "proximity_thresh":         [round(x, 2) for x in np.arange(0.1, 0.7, 0.1)],   
         "appearance_thresh":        [round(x, 2) for x in np.arange(0.1, 1.0, 0.2)],    
         "model": [
-            'models/yolo/yolo11x_dennis.pt',
-            'models/yolo/yolo11x.pt',
-            'models/yolo/yolo11x.pt',        
+            'models/detection/yolo11x_dennis.pt',
+            'models/detection/yolo11x.pt',
+            'models/detection/yolo11x.pt',        
         ]     
     },    
 
@@ -111,9 +111,9 @@ PARAM_GRIDS: dict[str, dict[str, list]] = {
         "proximity_thresh":         [round(x, 2) for x in np.arange(0.1, 0.7, 0.1)],   
         "appearance_thresh":        [round(x, 2) for x in np.arange(0.1, 1.0, 0.2)],    
         "model": [
-            'models/yolo/yolo11x_dennis.pt',
-            'models/yolo/yolo11x.pt',
-            'models/yolo/yolo11x.pt',        
+            'models/detection/yolo11x_dennis.pt',
+            'models/detection/yolo11x.pt',
+            'models/detection/yolo11x.pt',        
         ]      
     },
 
@@ -130,9 +130,9 @@ PARAM_GRIDS: dict[str, dict[str, list]] = {
         "proximity_thresh":         [round(x, 2) for x in np.arange(0.1, 0.7, 0.1)],   
         "appearance_thresh":        [round(x, 2) for x in np.arange(0.1, 1.0, 0.2)],  
         "model": [
-            'models/yolo/yolo11x_dennis.pt',
-            'models/yolo/yolo11x.pt',
-            'models/yolo/yolo11x.pt',        
+            'models/detection/yolo11x_dennis.pt',
+            'models/detection/yolo11x.pt',
+            'models/detection/yolo11x.pt',        
         ]        
     },
 
@@ -149,9 +149,9 @@ PARAM_GRIDS: dict[str, dict[str, list]] = {
         "proximity_thresh":         [round(x, 2) for x in np.arange(0.1, 0.7, 0.1)],   
         "appearance_thresh":        [round(x, 2) for x in np.arange(0.1, 1.0, 0.2)],       
         "model": [
-            'models/yolo/yolo11x_dennis.pt',
-            'models/yolo/yolo11x.pt',
-            'models/yolo/yolo11x.pt',        
+            'models/detection/yolo11x_dennis.pt',
+            'models/detection/yolo11x.pt',
+            'models/detection/yolo11x.pt',        
         ]    
     },    
 
@@ -169,9 +169,9 @@ PARAM_GRIDS: dict[str, dict[str, list]] = {
         "proximity_thresh":         [round(x, 2) for x in np.arange(0.1, 0.7, 0.1)],   
         "appearance_thresh":        [round(x, 2) for x in np.arange(0.1, 1.0, 0.2)],      
         "model": [
-            'models/yolo/yolo11x_dennis.pt',
-            'models/yolo/yolo11x.pt',
-            'models/yolo/yolo11x.pt',        
+            'models/detection/yolo11x_dennis.pt',
+            'models/detection/yolo11x.pt',
+            'models/detection/yolo11x.pt',        
         ]    
     },
 }

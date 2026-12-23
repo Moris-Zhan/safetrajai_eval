@@ -15,7 +15,7 @@ paths:
 
 
 models:
-  det_model_path: ./models/yolo/yolo11x_dennis.pt
+  det_model_path: ./models/detection/yolo11x_dennis.pt
 
 trackeval:
   benchmark_name: CCTV
@@ -89,7 +89,7 @@ class_tracking:
       use_reid: true
       proximity_thresh: 0.5
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x_dennis.pt
+      model: models/detection/yolo11x_dennis.pt
     bus:
       track_buffer: 120  # 幀；原 fallback 120 × 30/30
       center_dist_weight: 0.25
@@ -102,7 +102,7 @@ class_tracking:
       use_reid: true
       proximity_thresh: 0.1
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x_dennis.pt
+      model: models/detection/yolo11x_dennis.pt
     small_truck:
       track_buffer: 120  # 幀；原 fallback 120 × 30/30
       center_dist_weight: 0.2
@@ -115,7 +115,7 @@ class_tracking:
       use_reid: true
       proximity_thresh: 0.3
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x.pt
+      model: models/detection/yolo11x.pt
     truck:
       track_buffer: 120  # 幀；原 fallback 120 × 30/30
       center_dist_weight: 0.2
@@ -128,7 +128,7 @@ class_tracking:
       use_reid: true
       proximity_thresh: 0.6
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x.pt
+      model: models/detection/yolo11x.pt
     person:
       track_buffer: 120  # 幀；原 fallback 120 × 30/30
       center_dist_weight: 0.25
@@ -141,7 +141,7 @@ class_tracking:
       use_reid: true
       proximity_thresh: 0.3
       appearance_thresh: 0.3
-      model: models/yolo/yolo11x.pt
+      model: models/detection/yolo11x.pt
     scooter:
       track_buffer: 120  # 幀；原 fallback 120 × 30/30
       center_dist_weight: 0.25
@@ -154,7 +154,7 @@ class_tracking:
       use_reid: true
       proximity_thresh: 0.5
       appearance_thresh: 0.1
-      model: models/yolo/yolo11x.pt
+      model: models/detection/yolo11x.pt
 
   default_tracking_params:
     match_thresh: 0.80

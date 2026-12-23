@@ -5,7 +5,7 @@ fair_val is the fair-camera evaluation GT (C000012 + C000056), relabeled in the 
 labeled, no masks, vehicle classes follow the GT convention, riders count as scooter. Frames come only from the
 validation sequences of pilot_v1 (never in any training export): --per-camera frames per camera, evenly spaced in time.
 
-The prefill is the base model (models/yolo/yolo11x_base.pt, imgsz 640) at conf >= --conf. Boxes below --low-conf are
+The prefill is the base model (models/detection/yolo11x_base.pt, imgsz 640) at conf >= --conf. Boxes below --low-conf are
 flagged so the reviewer can find them; every box is reviewed by hand and a separate missed-object pass follows. The
 prefill biases the GT slightly toward the base model; reports must say so.
 

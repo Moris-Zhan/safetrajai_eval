@@ -21,7 +21,7 @@ paths:
 # 模型路徑
 # -----------------------------------------------------------------------------
 models:
-  det_model_path: ./models/yolo/yolo11x_dennis.pt
+  det_model_path: ./models/detection/yolo11x_dennis.pt
 
 # -----------------------------------------------------------------------------
 # TrackEval Dataset 設定

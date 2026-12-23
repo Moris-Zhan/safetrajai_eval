@@ -36,7 +36,7 @@ class ReID:
 
 
 class Custom_ReID:
-    """Re-ID encoder for weights under models/class_reid_weights/.
+    """Re-ID encoder for weights whose path contains class_reid_weights (models/reid/class_reid_weights_<run>/).
 
     Two weight formats (spec: reid-model):
       - safetrajai-reid-v1 dict (state_dict + config, loadable with weights_only=True): every box is cropped

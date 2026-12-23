@@ -13,7 +13,7 @@ summarize：讀取各組的 TrackEval <class>_summary.txt 與 run.log，彙總�
 用法：
     python scripts/reid_train/acceptance_grid.py configs --name baseline
     python scripts/reid_train/acceptance_grid.py configs --name a_car_1w --subsets tune \\
-        --set car.use_reid=true --set car.model=models/class_reid_weights/dinov2s_v3_both/model.pt \\
+        --set car.use_reid=true --set car.model=models/reid/class_reid_weights_dinov2s_v3_both/model.pt \\
         --set car.appearance_thresh=0.75 --set car.reid_center_gate_px=80
     python scripts/reid_train/acceptance_grid.py summarize --baseline baseline --runs a_car_1w c_car_p99 \\
         --subset tune --out runs/reid/domain/accept/summary_tune

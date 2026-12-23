@@ -23,7 +23,7 @@ model 路徑含 "class_reid_weights" ? --yes--> Custom_ReID(model_path)
                                   \--no---> ReID(model_path)   # ultralytics YOLO(path)，取倒數第二層 embedding
 ```
 
-目前的情境設定中，`botsort_reid.yaml`（與它在 golden 的副本）6 類都走 `ReID`，權重是 detector 本身（`models/yolo/yolo11x.pt`、`models/yolo/yolo11x_dennis.pt`）的 backbone 特徵。`botsort_reid_timm.yaml` 的 6 類都是 `use_reid: false`（等同驗收基準）；候選模型是 `models/class_reid_weights/dinov2s_v3/model.pt`，重新驗收的方式記在檔頭。
+目前的情境設定中，`botsort_reid.yaml`（與它在 golden 的副本）6 類都走 `ReID`，權重是 detector 本身（`models/detection/yolo11x.pt`、`models/detection/yolo11x_dennis.pt`）的 backbone 特徵。`botsort_reid_timm.yaml` 的 6 類都是 `use_reid: false`（等同驗收基準）；候選模型是 `models/reid/class_reid_weights_dinov2s_v3/model.pt`，重新驗收的方式記在檔頭。
 
 ## 三、`Custom_ReID` 與 pickle shim
 
@@ -32,7 +32,7 @@ model 路徑含 "class_reid_weights" ? --yes--> Custom_ReID(model_path)
 - `Custom_ReID(model_path, legacy_crop=True)` 恢復修改前的裁切（`gain=1.02, pad=10`），只給 `fusion_distance_stats.py --legacy-crop` 量測參考；凍結的追蹤器只以 `Custom_ReID(model_path)` 建立，情境設定無法開啟它。
 - 緊框改變了新格式權重的特徵值（BREAKING），但目前沒有情境設定啟用新格式權重。
 
-讀取失敗（完整模型 pickle）時退回舊路徑：以 `torch.load(..., weights_only=False)` 載入完整模型 pickle，反序列化時依 `utils.model.<Class>` 找類別，所以 `utils/model.py` 不可刪除或改名。舊的 `models/class_reid_weights/{person,scooter}` 權重已隔離到 `models/class_reid_weights/temp/`，情境 config 不得引用；smoke 測試仍會從隔離路徑載入一次，確認 shim 可用。
+讀取失敗（完整模型 pickle）時退回舊路徑：以 `torch.load(..., weights_only=False)` 載入完整模型 pickle，反序列化時依 `utils.model.<Class>` 找類別，所以 `utils/model.py` 不可刪除或改名。舊的 `models/reid/temp/{person,scooter}` 權重已隔離到 `models/reid/temp/`，情境 config 不得引用；smoke 測試仍會從隔離路徑載入一次，確認 shim 可用。
 
 舊格式的行為維持不變（只處理第一個框、只做 `/255`、不做 resize）；YOLO 的 `ReID` 也不變（golden 只用它）。
 
@@ -74,7 +74,7 @@ python scripts/reid_train/train_reid.py --version v3 --output models/class_reid_
 
 ```bash
 python scripts/reid_train/fusion_distance_stats.py --legacy-crop --out runs/reid/domain/dinov2s_v3_legacy.json
-python scripts/reid_train/fusion_distance_stats.py --weights models/class_reid_weights/<run>/model.pt \
+python scripts/reid_train/fusion_distance_stats.py --weights models/reid/class_reid_weights_<run>/model.pt \
   --reference runs/reid/domain/dinov2s_v3_legacy.json \
   --noise-reference runs/reid/domain/dinov2s_v3_seed1_tight.json runs/reid/domain/dinov2s_v3_tight.json \
   --out runs/reid/domain/<run>_tight.json

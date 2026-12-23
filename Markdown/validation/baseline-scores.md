@@ -63,7 +63,7 @@ Re-ID 追蹤驗收的基準（2026-10-12）：設定 `runs/reid/domain/accept/co
 | 組別 | 來源設定 | 差異 |
 |---|---|---|
 | `timm_off` | `config/tracking/botsort_reid_timm.yaml` 原樣 | 主 baseline，6 類 ReID 關閉 |
-| `timm_v3_on` | 同上 | 只改 6 類 `use_reid: true`、`model: models/class_reid_weights/dinov2s_v3/model.pt`；融合維持原本設定（沒有閘門、沒有否決） |
+| `timm_v3_on` | 同上 | 只改 6 類 `use_reid: true`、`model: models/reid/class_reid_weights_dinov2s_v3/model.pt`；融合維持原本設定（沒有閘門、沒有否決） |
 | `legacy_off` | `config/tracking/botsort_noreid.yaml` | 舊情境（`frame_rate: 30`、`gmc_method: ecc`、`track_buffer` 90／60） |
 | `legacy_on` | `config/tracking/botsort_reid.yaml` | 舊情境開 ReID（YOLO 當編碼器），`track_buffer` 也改成 120，不是純 ReID 的差異 |
 

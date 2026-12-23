@@ -42,7 +42,7 @@ paths:
   COLLISION_OUT_DIR: collision_output   # stage3 使用
   OUTPUT_ROOT: ./runs/tracking/track_eval
 models:
-  det_model_path: ./models/yolo/yolo11x_dennis.pt
+  det_model_path: ./models/detection/yolo11x_dennis.pt
 trackeval: { benchmark_name: CCTV, split_name: val, tracker_name: YOLO11x }
 stages:        { run_stage1: true, run_stage2: true, run_stage3: false }
 eval_flags:    { run_det_eval: false, run_track_eval: true }   # 只控制 stage2 內的子工作
