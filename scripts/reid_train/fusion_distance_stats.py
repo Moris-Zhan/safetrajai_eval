@@ -8,7 +8,7 @@
                   出現其他序列（例如保留序列 152639）時以錯誤停止
   - --weights     Re-ID 權重（safetrajai-reid-v1 格式），以 Custom_ReID 與追蹤時相同的裁切（緊框）與前處理抽特徵；
                   --legacy-crop 改用修改前的裁切（框放大 1.02 倍、加 10px 邊），只用來量測參考
-  - --version     資料集版本；val 的分布只作對照
+  - --dataset-version  資料集版本（預設 v3；--version 為舊名稱）；val 的分布只作對照，讀 dataset/reid/<version>/splits/manifest.csv
   - --config      追蹤情境設定（預設 botsort_reid_timm.yaml）：各類別的 norm_factor（干擾物半徑＝2×norm_factor）
                   與 track_buffer（保留期限幀數，不換算）；reid_crops.yaml 是依 10fps 來源設定的，
                   不能用於 C000025
@@ -53,6 +53,7 @@ from safetrajai.reid.training.data import (
 )
 from safetrajai.reid.training.evaluate import extract_features
 from safetrajai.reid.training.model import build_from_checkpoint
+from safetrajai.reid.version_paths import add_dataset_args, resolve_manifest
 
 
 def tune_features(encoder: Custom_ReID, video: Path, boxes: list[dict]) -> np.ndarray:
@@ -79,9 +80,8 @@ def tune_features(encoder: Custom_ReID, video: Path, boxes: list[dict]) -> np.nd
     return features
 
 
-def val_stats(weights: Path, version: str, pack_dir: Path, seed: int) -> dict:
-    rows = [r for r in read_manifest(PROJECT_ROOT / "dataset" / "reid" / "splits" / version / "manifest.csv")
-            if r["split"] == "val"]
+def val_stats(weights: Path, manifest: Path, pack_dir: Path, seed: int) -> dict:
+    rows = [r for r in read_manifest(manifest) if r["split"] == "val"]
     device = "cuda" if torch.cuda.is_available() else "cpu"
     checkpoint = torch.load(weights, map_location="cpu", weights_only=True)
     model = build_from_checkpoint(checkpoint, device)
@@ -148,14 +148,15 @@ def main() -> None:
         print(f"[tune] {seq}: {len(seq_boxes)} GT boxes, {fps_by_seq[seq]:.2f} fps")
 
     tune = class_stats(np.concatenate(features), boxes, fps_by_seq, radius_by_class, args.seed, retention_by_class)
-    pack_dir = Path(args.pack_dir) if args.pack_dir else default_pack_dir(args.version)
-    val = val_stats(Path(args.weights), args.version, pack_dir, args.seed)
+    version = args.dataset_version or "v3"
+    pack_dir = Path(args.pack_dir) if args.pack_dir else default_pack_dir(version)
+    val = val_stats(Path(args.weights), resolve_manifest(version, Path(args.dataset_root), args.splits_root), pack_dir, args.seed)
     result = {
         "weights": args.weights, "crop": "legacy" if args.legacy_crop else "tight", "config": args.config,
         "tune_sequences": [v.stem for v in videos], "fps": fps_by_seq,
         "hard_negative_radius_px": radius_by_class, "retention_frames": retention_by_class,
         "skipped_unlabeled_boxes": dict(skipped_unlabeled),
-        "version": args.version, "seed": args.seed,
+        "version": version, "seed": args.seed,
         "per_class": {cls: {"tune": tune.get(cls), "val": val.get(cls)} for cls in sorted(set(tune) | set(val))},
         "candidates": candidates(tune),
     }

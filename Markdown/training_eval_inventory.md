@@ -119,7 +119,7 @@
 
 | 模組 | 現成訓練資料集 | 現成評估資料集 | 備註 |
 |---|---|---|---|
-| **`reid/`** | **完整**——`dataset/reid/crops/{6類}/`（逐 track 裁切）＋`dataset/reid/splits/{v1,v2,v3}/manifest.csv`（v3 共 156,187 筆）＋品質把關清單（`exclusions.csv`／`auto_exclusions.csv`／`fragment_merges.csv`） | **完整**——`dataset/reports/reid/`（`contamination_crops.csv`／`class_consistency.csv`／`appearance_outliers.csv`／`motion_flags.csv`／`fragment_features.npz` 等稽核報表，供資料品質與分離度評估） | 唯一訓練＋評估資料都齊全、且版本化（v1/v2/v3）的模組 |
+| **`reid/`** | **完整**——`dataset/reid/crops/{6類}/`（逐 track 裁切）＋`dataset/reid/{v1,v2,v3}/splits/manifest.csv`（v3 共 156,187 筆）＋各版本 `metadata/` 的品質把關清單（`exclusions.csv`／`auto_exclusions.csv`／`fragment_merges.csv`） | **完整**——`dataset/reports/reid/`（`contamination_crops.csv`／`class_consistency.csv`／`appearance_outliers.csv`／`motion_flags.csv`／`fragment_features.npz` 等稽核報表，供資料品質與分離度評估） | 唯一訓練＋評估資料都齊全、且版本化（v1/v2/v3）的模組 |
 | **`detection/`** | **無**——repo 內沒有任何偵測訓練用標註資料集，只找到預訓練/外部權重 | 有（間接）——與 tracking 共用 `dataset/track/cctv_all8/annotations_all8/`（6 段人工標註影片的偵測 GT） | 這份是「評估」GT，不是訓練資料；YOLO 權重若要微調，目前沒有現成資料可用 |
 | **`tracking/`** | 不適用（無可學習參數） | **有，且分兩用途**——`dataset/track/cctv_all8/mot_annotations_all8/`（MOT GT，stage2 評估用）＋`dataset/track/cctv_all8_subsets/{tune,holdout}/`（grid search 調參用 tune、驗收用 holdout，各自內含 annotations_all8/mot_annotations_all8） | tune/holdout 子集的存在，表示當初確實規劃了「調參–驗收」資料切分，但多數類別×tracker 沒有留下已執行證據（見上方小節） |
 | **`evaluation/`** | 不適用 | 本身即消費上面 `cctv_all8` 的 GT，不是獨立資料集 | — |

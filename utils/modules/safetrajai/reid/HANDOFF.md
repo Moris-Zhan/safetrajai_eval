@@ -58,7 +58,7 @@ model 路徑含 "class_reid_weights" ? --yes--> Custom_ReID(model_path)
 範例（`dinov2s_v3_both` 的設定）：
 
 ```bash
-python scripts/reid_train/train_reid.py --version v3 --output models/class_reid_weights/<run> \
+python scripts/reid_train/train_reid.py --dataset-version v3 --output models/reid/class_reid_weights_<run> \
   --workers 5 --downscale-prob 0.5 --distractor-fraction 0.5
 ```
 
@@ -91,8 +91,8 @@ python scripts/reid_train/fusion_distance_stats.py --weights models/reid/class_r
 
 ## 七、已隔離的資產
 
-- `models/yolo-reid/temp/`：舊 YOLO-as-encoder 訓練產出的權重。
-- `models/class_reid_weights/temp/`：舊 `ReIDNet` 完整模型權重；`smoke_domain_both`（冒煙訓練）與 `dinov2s_v3_lowres_oom`（OOM 中止的不完整權重）。
-- `dataset/reid/temp/`：舊追蹤器產生的虛擬身分裁切與衍生資料。
+- `models/reid/temp/yolo-reid/`：舊 YOLO-as-encoder 訓練產出的權重。
+- `models/reid/temp/`：舊 `ReIDNet` 完整模型權重；`smoke_domain_both`（冒煙訓練）與 `dinov2s_v3_lowres_oom`（OOM 中止的不完整權重）。
+- `dataset/reid/_workspace/temp/`（原 `dataset/reid/temp/`）：舊追蹤器產生的虛擬身分裁切與衍生資料。
 
 每個 `temp/DO_NOT_USE.md` 都記錄了原路徑、隔離原因與還原指令。

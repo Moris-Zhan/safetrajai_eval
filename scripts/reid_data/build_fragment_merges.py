@@ -7,7 +7,7 @@
 
 模式：
   （預設）dry-run       印出各鏡頭的候選數與合併數（門檻未校準時印出相似度分布），不寫檔。
-  --apply               寫 <out>（預設 dataset/reid/fragment_merges.csv）：class,identity,merged_identity,sequence,score；
+  --apply               寫 <out>（預設 dataset/reid/<version>/metadata/fragment_merges.csv；未指定 --dataset-version 時 dataset/reid/_workspace/working/）：class,identity,merged_identity,sequence,score；
                         只列出被改名的原始身分，依 class、identity 排序。門檻未校準時報錯。
   --sample N --seed S   依 design D4 分層抽 N 組候選，寫到 <review-dir>：
                           merge_sample.csv（sample_id,stratum,class,camera,sequence,identity_a,identity_b,score）
@@ -41,6 +41,7 @@ import numpy as np
 
 from safetrajai.paths import CONFIG_DIR, PROJECT_ROOT
 from safetrajai.reid.dataset_index import read_all_indexes
+from safetrajai.reid.version_paths import add_metadata_args, ensure_version_unfrozen, fill_metadata_defaults
 from safetrajai.reid.fragment_merge import (
     MERGE_FIELDS,
     SAMPLE_FIELDS,
@@ -210,11 +211,12 @@ def report_calibration(sample_csvs: list[Path], confirm_csvs: list[Path], sample
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--crop-root", default=str(PROJECT_ROOT / "dataset" / "reid" / "crops"))
-    parser.add_argument("--exclusions", default=str(PROJECT_ROOT / "dataset" / "reid" / "exclusions.csv"))
-    parser.add_argument("--auto-exclusions", default=str(PROJECT_ROOT / "dataset" / "reid" / "auto_exclusions.csv"))
+    parser.add_argument("--exclusions", default=None, help="預設 <version>/metadata/exclusions.csv（未指定版本時 _workspace/working/）")
+    parser.add_argument("--auto-exclusions", default=None, help="預設 <version>/metadata/auto_exclusions.csv（未指定版本時 _workspace/working/）")
     parser.add_argument("--features", default=str(PROJECT_ROOT / "dataset" / "reports" / "reid" / "fragment_features.npz"))
     parser.add_argument("--config", default=str(CONFIG_DIR / "reid" / "fragment_merge.yaml"))
-    parser.add_argument("--out", default=str(PROJECT_ROOT / "dataset" / "reid" / "fragment_merges.csv"))
+    parser.add_argument("--out", default=None, help="預設 <version>/metadata/fragment_merges.csv（未指定版本時 _workspace/working/）")
+    add_metadata_args(parser)
     parser.add_argument("--review-dir", default=str(PROJECT_ROOT / "dataset" / "reports" / "reid" / "fragment_review"))
     parser.add_argument("--apply", action="store_true", help="寫出合併清單（預設只 dry-run）")
     parser.add_argument("--sample", type=int, default=0, help="抽出 N 組候選產生確認頁")
@@ -225,6 +227,10 @@ def main() -> None:
     parser.add_argument("--calibrate", nargs="*", default=None, help="確認頁匯出的 CSV（可多份），計算門檻")
     parser.add_argument("--sample-csv", nargs="*", default=None, help="校準用的抽樣清單（可多份）")
     args = parser.parse_args()
+    if args.apply:
+        ensure_version_unfrozen(args.dataset_version, Path(args.dataset_root))
+    fill_metadata_defaults(args, {"exclusions": "exclusions.csv", "auto_exclusions": "auto_exclusions.csv",
+                                  "out": "fragment_merges.csv"})
 
     cfg = load_merge_config(Path(args.config))
     review_dir = Path(args.review_dir)

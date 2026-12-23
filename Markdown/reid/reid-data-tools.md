@@ -12,9 +12,9 @@ detect_contamination.py        DINOv2 特徵 → 類別一致性／軌跡內外�
    ▼
 generate_identity_review.py    產生本機 HTML 審查頁 → 匯出確認清單 CSV
    ▼
-apply_review_exclusions.py     合併進 dataset/reid/exclusions.csv（預設 dry-run）
+apply_review_exclusions.py     合併進 exclusions.csv（_workspace/working/ 或 <version>/metadata/）（預設 dry-run）
    ▼
-build_reid_split.py            產生 dataset/reid/splits/<version>/manifest.csv
+build_reid_split.py            產生 dataset/reid/<version>/（splits/manifest.csv、metadata/、Train／Gallery／Query 清單、dataset.yaml、README.md）
 ```
 
 ## 1. 裁切蒐集（stage1 的 `save_reid_crops`）
@@ -53,25 +53,29 @@ python scripts/reid_data/apply_review_exclusions.py --confirm-csv review_exclusi
 python scripts/reid_data/apply_review_exclusions.py --confirm-csv review_exclusions.csv --apply  # 實際寫入
 ```
 
-- 合併進 `dataset/reid/exclusions.csv`（可用 `--exclusions` 指定），去除重複並依鍵排序。
+- 合併進 `exclusions.csv`（預設 `dataset/reid/_workspace/working/`，`--dataset-version <v>` 寫入該版本 `metadata/`，也可用 `--exclusions` 指定），去除重複並依鍵排序。
 - 只寫排除清單，不動任何裁切；排除是在產生資料集版本時由 `build_reid_split.py` 套用。
 
 ## 5. 產生資料集版本（manifest）
 
 ```bash
-python scripts/reid_data/build_reid_split.py --version v1
-python scripts/reid_data/build_reid_split.py --version v2 --exclusions dataset/reid/exclusions.csv
+python scripts/reid_data/build_reid_split.py --dataset-version <新版本>
+python scripts/reid_data/build_reid_split.py --dataset-version <新版本> --exclusions dataset/reid/_workspace/working/exclusions.csv --merges dataset/reid/_workspace/working/fragment_merges.csv
 ```
 
+v1／v2／v3 已存在，不可重建（版本已存在時報錯）；新版本請換新名稱。
+
 - 輸入：`<crop-root>/_index/*.csv`、排除清單（可以不存在）、`config/reid/reid_split.yaml`（可用 `--rules` 指定）。
-- 輸出到 `dataset/reid/splits/<version>/`（可用 `--splits-root` 指定），版本已存在時報錯：
+- 輸出到 `dataset/reid/<version>/splits/`（舊版面可用 `--splits-root` 指定），版本已存在時報錯；同時複製實際使用的排除／合併清單到 `<version>/metadata/`，並產生 `bounding_box_train/`、`bounding_box_test/`、`query/` 清單與 `dataset.yaml`、`README.md`：
+  - 目錄結構與遷移紀錄見 `dataset/reid/_workspace/migration_report.md`；既有版面由 `scripts/reid_data/migrate_to_versions.py` 遷移
   - `manifest.csv`：`crop_path,identity,class,camera,date,split`
   - `summary.json`：各類別／split／鏡頭的身分數與張數
   - `split_rules.yaml`：本次使用的規則複本
 - 不複製任何影像。
 - 切分規則（`config/reid/reid_split.yaml`）：列在 `val` 的「鏡頭＋日期」組合為 val（目前是 C000054 的 20250629），其他來源鏡頭全部是 train；每個身分最少 4 張、最多 30 張（均勻抽樣）；評估鏡頭永遠不會出現在任何版本。
 
-> CLAUDE.md 的常用指令仍寫著 `build_reid_split.py --mode category|flat`，那是舊版介面；現在的 CLI 是 `--version`。
+> `build_reid_split.py` 的 CLI 是 `--dataset-version`（`--version` 為舊名稱）；早期的 `--mode category|flat` 已不存在。
+> 已有 `splits/manifest.csv` 的版本視為凍結：`apply_auto_exclusions.py`、`apply_review_exclusions.py`、`build_fragment_merges.py` 對它加 `--apply` 會直接拒絕，要調整請建立新版本。`build_reid_split.py` 在兩份排除清單都不存在時會停止，確定不要套用排除才加 `--no-exclusions`。
 
 ## 6. Re-ID 推論端
 
@@ -97,7 +101,7 @@ python scripts/reid_data/build_reid_split.py --version v2 --exclusions dataset/r
 | 5 人工排除 | `scripts/reid_data/apply_review_exclusions.py --confirm-csv <csv> [--apply]` | 合併進 `exclusions.csv` | 只讀 CSV |
 | 6 碎片合併 | `scripts/reid_data/extract_fragment_features.py` | 只讀碎片候選端點裁切的 DINOv2 特徵 | 個別裁切 JPEG；HF 還原的資料不足以執行 |
 | 6 碎片合併 | `scripts/reid_data/build_fragment_merges.py [--sample N --seed S \| --calibrate <csv> \| --apply]` | 產生碎片合併清單 `fragment_merges.csv`；`--sample` 會複製裁切到確認頁，所以需要個別裁切 JPEG | `--calibrate`／`--apply` 只讀特徵與 CSV |
-| 7 manifest | `scripts/reid_data/build_reid_split.py --version <v> [--merges dataset/reid/fragment_merges.csv]` | 兩份排除清單都套用，依 `config/reid/reid_split.yaml` 切分 train／val | 產生新版本需要 `crops/`，HF 還原的資料不足以執行（見 [`hf-restore.md`](../getting-started/hf-restore.md) 的 3.4）；直接使用下載的 manifest 即可 |
+| 7 manifest | `scripts/reid_data/build_reid_split.py --dataset-version <v> [--merges <fragment_merges.csv>]` | 兩份排除清單都套用，依 `config/reid/reid_split.yaml` 切分 train／val | 產生新版本需要 `crops/`，HF 還原的資料不足以執行（見 [`hf-restore.md`](../getting-started/hf-restore.md) 的 3.4）；直接使用下載的 manifest 即可 |
 
 蒐集用的其他情境設定：
 
@@ -112,11 +116,11 @@ python scripts/reid_data/build_reid_split.py --version v2 --exclusions dataset/r
 ```bash
 # val 評估既有模型（mAP／Rank-1，只作參考）
 python scripts/reid_train/eval_reid.py \
-  --weights models/class_reid_weights/dinov2s_v3/model.pt --version v3
+  --weights models/reid/class_reid_weights_dinov2s_v3/model.pt --dataset-version v3
 
 # 重新訓練（30 epoch 約 25～45 分鐘，建議背景執行）
-python scripts/reid_train/train_reid.py --version v3 \
-  --output models/class_reid_weights/<new_run>
+python scripts/reid_train/train_reid.py --dataset-version v3 \
+  --output models/reid/class_reid_weights_<new_run>
 
 # 調參序列 GT 上的外觀距離分布（需要 `hf-restore.md` 第 2 節的 tune 子集；保留序列會被拒絕）
 python scripts/reid_train/fusion_distance_stats.py --out runs/reid_stats/<name>.json
@@ -128,7 +132,7 @@ python scripts/reid_train/fusion_distance_stats.py --out runs/reid_stats/<name>.
 
 | 腳本 | 用途 | 前提 |
 |---|---|---|
-| `scripts/reid_train/pack_manifest.py --version <v> [--reuse-version <v0>]` | 依 manifest 把裁切打包成本機快取 `~/.cache/safetrajai/reid_packs/<v>/`（只從掛載磁碟各讀一次） | **HF 還原後不要執行**：打包檔已還原，而且個別裁切 JPEG 不在 HF，重新打包會失敗（見 [`hf-restore.md`](../getting-started/hf-restore.md) 的 3.4） |
+| `scripts/reid_train/pack_manifest.py --dataset-version <v> [--reuse-version <v0>]` | 依 manifest 把裁切打包成本機快取 `~/.cache/safetrajai/reid_packs/<v>/`（只從掛載磁碟各讀一次） | **HF 還原後不要執行**：打包檔已還原，而且個別裁切 JPEG 不在 HF，重新打包會失敗（見 [`hf-restore.md`](../getting-started/hf-restore.md) 的 3.4） |
 | `scripts/reid_train/acceptance_grid.py {configs,summarize}` | 追蹤驗收：`configs` 以 `config/tracking/botsort_reid_timm.yaml` 為底，產生每個子集的驗收設定；`summarize` 彙總逐類別結果並依 spec 判定（輸出 CSV＋Markdown） | `hf-restore.md` 第 2 節的 tune／holdout 子集、YOLO 權重；執行驗收設定要跑 stage1＋stage2，耗時 |
 
 ```bash

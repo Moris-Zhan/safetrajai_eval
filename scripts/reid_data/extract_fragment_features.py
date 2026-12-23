@@ -26,6 +26,7 @@ import numpy as np
 
 from safetrajai.paths import CONFIG_DIR, PROJECT_ROOT
 from safetrajai.reid.dataset_index import read_all_indexes
+from safetrajai.reid.version_paths import add_metadata_args, fill_metadata_defaults
 from safetrajai.reid.dinov2_features import embed_crops
 from safetrajai.reid.fragment_merge import (
     collect_tracks,
@@ -46,12 +47,14 @@ def read_rows(path: Path) -> list[dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--crop-root", default=str(PROJECT_ROOT / "dataset" / "reid" / "crops"))
-    parser.add_argument("--exclusions", default=str(PROJECT_ROOT / "dataset" / "reid" / "exclusions.csv"))
-    parser.add_argument("--auto-exclusions", default=str(PROJECT_ROOT / "dataset" / "reid" / "auto_exclusions.csv"))
+    parser.add_argument("--exclusions", default=None, help="預設 <version>/metadata/exclusions.csv（未指定版本時 _workspace/working/）")
+    parser.add_argument("--auto-exclusions", default=None, help="預設 <version>/metadata/auto_exclusions.csv（未指定版本時 _workspace/working/）")
+    add_metadata_args(parser)
     parser.add_argument("--config", default=str(CONFIG_DIR / "reid" / "fragment_merge.yaml"))
     parser.add_argument("--out", default=str(PROJECT_ROOT / "dataset" / "reports" / "reid" / "fragment_features.npz"))
     parser.add_argument("--batch-size", type=int, default=256)
     args = parser.parse_args()
+    fill_metadata_defaults(args, {"exclusions": "exclusions.csv", "auto_exclusions": "auto_exclusions.csv"})
 
     cfg = load_merge_config(Path(args.config))
     crop_root = Path(args.crop_root)

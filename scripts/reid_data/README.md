@@ -6,7 +6,7 @@ Re-ID 訓練資料由 change `rebuild-reid-dataset`（2026-09-24）從 `dataset/
 
 裁切只寫一次，之後的標記、排除、抽查、切分都只產生紀錄，不搬移、改名或刪除任何裁切。術語（裁切、身分、碎片、碎片合併、污染身分、誤偵測身分、殘缺裁切、標記、排除、自動排除、抽查、不合格率、資料集版本、隔離）見 `CONTEXT.md`；排除只寫紀錄、不動檔案，隔離才是 `mv` 到 `temp/`；品質把關以自動排除為主、人工只抽查。
 
-> 舊的 `crop_dataset/`、`reid_category_dataset/`、`reid_dataset/` 是舊追蹤器產生的無效資料，已隔離到 `dataset/reid/temp/`（見該目錄的 `DO_NOT_USE.md`），不可引用或拿來訓練。
+> 舊的 `crop_dataset/`、`reid_category_dataset/`、`reid_dataset/` 是舊追蹤器產生的無效資料，已隔離到 `dataset/reid/_workspace/temp/`（見該目錄的 `DO_NOT_USE.md`），不可引用或拿來訓練。
 
 ## 目錄
 
@@ -16,23 +16,28 @@ dataset/reid/
 │   ├── <class>/<序列>_track<id>/<frame>.jpg
 │   └── _index/<序列>.csv                    每張裁切一列的 metadata 索引
 │       _index/<序列>.skipped.json           略過統計（ROI 外、最短邊 < 32px）
-├── auto_exclusions.csv                      自動排除清單（apply_auto_exclusions.py 由標記整份重算）
-├── exclusions.csv                           人工排除清單（apply_review_exclusions.py 累加寫入）
-├── fragment_merges.csv                      碎片合併清單（build_fragment_merges.py --apply 整份重算）
-├── splits/<version>/                        資料集版本
-│   ├── manifest.csv                         crop_path,identity,class,camera,date,split
-│   ├── summary.json                         各類別／split／鏡頭的身分數與張數、兩份排除清單的筆數、被排除的鏡頭、合併數
-│   └── split_rules.yaml                     本次使用的切分規則複本
-└── temp/                                    已隔離的舊資料，不可使用
+├── v1/ v2/ v3/                              資料集版本（Market-1501 風格、清單檔，不複製影像）
+│   ├── bounding_box_train/images.csv        Train（manifest 的 split=train）
+│   ├── bounding_box_test/images.csv         Gallery（val 扣除 Query）
+│   ├── query/images.csv                     Query（沿用 val 評估規則，每身分 1 張，種子 0）
+│   ├── crops/LOCATION.yaml                  共用裁切樹的位置說明（實體在 dataset/reid/crops/）
+│   ├── metadata/                            該版本實際用到的 auto_exclusions.csv、exclusions.csv、fragment_merges.csv（僅 v3）、provenance.yaml
+│   ├── splits/                              manifest.csv（crop_path,identity,class,camera,date,split）、summary.json、split_rules.yaml
+│   ├── dataset.yaml、README.md              版本描述與說明
+└── _workspace/                              暫存與舊版面（不屬於任何版本）
+    ├── working/                             尚未凍結進版本的排除／合併清單（無 --dataset-version 時腳本的預設位置）
+    ├── legacy/                              遷移前的 splits/ 與根目錄 CSV（mv 保留）
+    ├── temp/                                已隔離的舊資料，不可使用（DO_NOT_USE.md）
+    └── migration_report.md                  遷移報告（前後目錄比較、驗證結果）
 
 dataset/reports/reid/                        標記（detect_contamination.py）與審查頁、audit_sample.csv（generate_identity_review.py）
 ├── fragment_features.npz                    碎片端點特徵（extract_fragment_features.py）
 └── fragment_review/                         碎片合併候選確認頁與 merge_sample.csv（build_fragment_merges.py --sample）
 ```
 
-**訓練時請讀 `splits/<version>/manifest.csv`**，再以 `crop_path`（相對於 `crops/`）讀取影像，不要直接掃描 `crops/`：排除清單、碎片合併、最少張數、每身分最多張數與 train／val 切分，都只在 manifest 中套用。
+**訓練時請讀 `<version>/splits/manifest.csv`**，再以 `crop_path`（相對於共用的 `dataset/reid/crops/`）讀取影像，不要直接掃描 `crops/`：排除清單、碎片合併、最少張數、每身分最多張數與 train／val 切分，都只在 manifest 中套用。
 
-`scripts/reid_train/` 的訓練流程不直接讀 `crops/`：先以 `pack_manifest.py --version <v>` 依 manifest 從掛載磁碟**各讀一次**裁切，打包成本機快取 `~/.cache/safetrajai/reid_packs/<v>/`（`crops.bin`＋`index.csv`＋`pack.json`，張數必須與 manifest 列數一致），之後每個 epoch 只讀快取。另一個版本的 crop_path 大多相同時，以 `--reuse-version <v0>` 沿用既有快取，只補讀缺少的裁切（`v3` 沿用 `v2` 時只讀 1,243 張）。訓練與評估見 `train_reid.py`、`eval_reid.py` 的 `--help`。
+`scripts/reid_train/` 的訓練流程不直接讀 `crops/`：先以 `pack_manifest.py --dataset-version <v>` 依 manifest 從掛載磁碟**各讀一次**裁切，打包成本機快取 `~/.cache/safetrajai/reid_packs/<v>/`（`crops.bin`＋`index.csv`＋`pack.json`，張數必須與 manifest 列數一致），之後每個 epoch 只讀快取。另一個版本的 crop_path 大多相同時，以 `--reuse-version <v0>` 沿用既有快取，只補讀缺少的裁切（`v3` 沿用 `v2` 時只讀 1,243 張）。訓練與評估見 `train_reid.py`、`eval_reid.py` 的 `--help`。
 
 ## 1. 蒐集裁切
 
@@ -66,7 +71,7 @@ python scripts/reid_data/detect_contamination.py
 
 ```bash
 python scripts/reid_data/apply_auto_exclusions.py          # dry-run，列印各規則的身分數與裁切數
-python scripts/reid_data/apply_auto_exclusions.py --apply  # 整份覆寫 dataset/reid/auto_exclusions.csv
+python scripts/reid_data/apply_auto_exclusions.py --apply  # 整份覆寫 auto_exclusions.csv（預設 dataset/reid/_workspace/working/，--dataset-version <v> 寫入該版本 metadata/）
 ```
 
 - 規則（只處理 ≥ `min_crops_per_identity` 張的身分；以 pilot 的人工審查校準，涵蓋 95% 的人工排除）：
@@ -98,7 +103,7 @@ python scripts/reid_data/apply_review_exclusions.py --confirm-csv audit_C000054.
 python scripts/reid_data/apply_review_exclusions.py --confirm-csv audit_C000054.csv --apply  # 寫入
 ```
 
-- 合併進 `dataset/reid/exclusions.csv`（可用 `--exclusions` 指定），去除重複並依鍵排序；不動任何裁切。
+- 合併進 `exclusions.csv`（預設 `dataset/reid/_workspace/working/`，可用 `--dataset-version`／`--exclusions` 指定），去除重複並依鍵排序；不動任何裁切。
 
 ## 6. 碎片合併
 
@@ -107,7 +112,7 @@ python scripts/reid_data/extract_fragment_features.py                  # 只讀�
 python scripts/reid_data/build_fragment_merges.py                      # dry-run：各鏡頭的候選數與合併數
 python scripts/reid_data/build_fragment_merges.py --sample 80 --seed 0 # 門檻校準的人工確認頁
 python scripts/reid_data/build_fragment_merges.py --calibrate <fragment_confirm.csv>
-python scripts/reid_data/build_fragment_merges.py --apply              # 寫 dataset/reid/fragment_merges.csv
+python scripts/reid_data/build_fragment_merges.py --apply              # 寫 fragment_merges.csv（預設 _workspace/working/，--dataset-version <v> 寫入該版本 metadata/）
 ```
 
 - 參數在 `config/reid/fragment_merge.yaml`。同一序列、同一類別內，兩段軌跡 A、B 同時符合下列條件才合併：
@@ -125,9 +130,9 @@ python scripts/reid_data/build_fragment_merges.py --apply              # 寫 dat
 ## 7. 產生資料集版本（manifest）
 
 ```bash
-python scripts/reid_data/build_reid_split.py --version v2
-python scripts/reid_data/build_reid_split.py --version v3 --merges dataset/reid/fragment_merges.csv
-python scripts/reid_data/build_reid_split.py --version <v> --exclude-cameras C000056  # 整支排除抽查不合格的鏡頭
+python scripts/reid_data/build_reid_split.py --dataset-version v2
+python scripts/reid_data/build_reid_split.py --dataset-version v3 --merges dataset/reid/_workspace/working/fragment_merges.csv
+python scripts/reid_data/build_reid_split.py --dataset-version <v> --exclude-cameras C000056  # 整支排除抽查不合格的鏡頭
 ```
 
 - 依序套用：自動與人工兩份排除清單（`--auto-exclusions`、`--exclusions`，任一份列出即移除）→ 合併清單（`--merges`，預設不套用）→ 捨棄少於 4 張的身分 → 每個身分依時間均勻抽樣到最多 30 張 → 依鏡頭與日期切分（`config/reid/reid_split.yaml`：C000054 的 20250629 為 val，其他全部為 train）。

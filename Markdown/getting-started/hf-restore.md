@@ -113,6 +113,8 @@ Repo：<https://huggingface.co/datasets/Moris555/safetrajai-source>（tag `reid-
 | `reid_packs/{v2,v3}/` | `crops.bin`、`index.csv`、`pack.json`（v3 約 624 MB，156,186 張） | `~/.cache/safetrajai/reid_packs/` |
 | `dataset/reid/crops/_index/` | 39 份來源序列的框座標索引（干擾物取樣用；不含 JPEG） | `dataset/reid/crops/_index/` |
 | `dataset/reid/{auto_exclusions,exclusions,fragment_merges}.csv` | 自動排除、人工排除、碎片合併清單 | `dataset/reid/` |
+
+> 以上 HF 路徑是 2026-10-08 的舊版面（tag `reid-v3-2026-10-08`）。2026-12-23 起本機改為 `dataset/reid/<version>/` 的版本中心版面；還原舊版面後，先 `python scripts/reid_data/migrate_to_versions.py`（dry-run）檢視，再依 `--apply`、`--verify`、`--cleanup` 遷移。
 | `dataset/reports/reid/` | 標記與抽查 CSV、`fragment_features.npz` | `dataset/reports/reid/` |
 | `models/class_reid_weights/<run>/` | `model.pt`＋`train_record.json`，共 6 組（tag 快照；`main` 上只有 `dinov2s_v3` 在原位，其餘 5 組在 `temp/`） | `models/class_reid_weights/` |
 | `config/` | 9 支來源鏡頭的 ROI 與資料準備設定（上傳當時的快照） | **不覆蓋**，repo 內已有版控版本 |

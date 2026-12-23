@@ -52,10 +52,10 @@ max_crops_per_identity: 30
 - 列在 `val` 的「鏡頭＋日期」組合會進 val，其餘來源鏡頭全部進 train；評估鏡頭永遠不會出現在任何資料集版本。
 - `min_crops_per_identity`：裁切數少於此值的身分不會進 manifest，也不會被標記。
 - `max_crops_per_identity`：每個身分依時間均勻抽樣到最多這個張數。
-- 訓練一律讀 `dataset/reid/splits/<version>/manifest.csv`，不要直接掃 `crops/`。產生版本：
+- 訓練一律讀 `dataset/reid/<version>/splits/manifest.csv`，不要直接掃 `crops/`。產生版本：
 
   ```bash
-  python scripts/reid_data/build_reid_split.py --version <v>
+  python scripts/reid_data/build_reid_split.py --dataset-version <v>
   ```
 
 ## 4. 碎片合併：`fragment_merge.yaml`
@@ -78,7 +78,7 @@ python scripts/reid_data/build_fragment_merges.py --calibrate <csv>      # 以�
 python scripts/reid_data/build_fragment_merges.py --apply                # 寫出合併清單
 ```
 
-合併清單只寫 `dataset/reid/fragment_merges.csv`，不動裁切；產生資料集版本時用 `build_reid_split.py --merges dataset/reid/fragment_merges.csv` 套用。
+合併清單只寫 `fragment_merges.csv`（`build_fragment_merges.py --dataset-version <v>` 寫到該版本的 `metadata/`，未指定時在 `dataset/reid/_workspace/working/`），不動裁切；產生資料集版本時用 `build_reid_split.py --merges <fragment_merges.csv>` 套用，並複製到新版本的 `metadata/`。
 
 ## 5. 常見任務
 
@@ -86,6 +86,6 @@ python scripts/reid_data/build_fragment_merges.py --apply                # 寫�
 |---|---|
 | 蒐集 Re-ID 裁切 | `python track_eval.py --config config/reid/reid_crops.yaml`；先確認每支鏡頭都有 ROI，且 `dataset/reid/crops/_index/` 沒有舊索引 |
 | 只蒐集某幾支鏡頭 | `paths.cameras: [<camera>, ...]` |
-| 改 val 的鏡頭或日期 | 改 `reid_split.yaml` 的 `val`，重新跑 `build_reid_split.py --version <新版本>`（不要覆寫舊版本） |
+| 改 val 的鏡頭或日期 | 改 `reid_split.yaml` 的 `val`，重新跑 `build_reid_split.py --dataset-version <新版本>`（不要覆寫舊版本） |
 | 改合併門檻 | 改 `fragment_merge.yaml` 的 `threshold`，並重新用人工確認的樣本校準 |
 | 確認設定檔可讀 | `python scripts/reid_data/build_reid_split.py --help`、`python scripts/reid_data/build_fragment_merges.py --help` |

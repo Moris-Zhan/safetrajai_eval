@@ -3,7 +3,7 @@
 由污染標記產生自動排除清單（見 CONTEXT.md「自動排除」）。
 
 讀取裁切索引與 detect_contamination.py 的 motion_flags.csv、contamination_crops.csv，
-依固定規則產生 dataset/reid/auto_exclusions.csv（欄位：class,identity,image,action,rule）：
+依固定規則產生 auto_exclusions.csv（預設 dataset/reid/<version>/metadata/，未指定 --dataset-version 時 dataset/reid/_workspace/working/；欄位：class,identity,image,action,rule）：
   - static、motion_jump：整個身分排除
   - class_group：四輪與「人／二輪」之間的類別不一致，整個身分排除
   - appearance_outlier：只排除被標為離群的單張裁切
@@ -14,6 +14,7 @@
 用法：
     python scripts/reid_data/apply_auto_exclusions.py
     python scripts/reid_data/apply_auto_exclusions.py --apply
+    python scripts/reid_data/apply_auto_exclusions.py --apply --dataset-version v4
 """
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ from safetrajai.paths import CONFIG_DIR, PROJECT_ROOT
 from safetrajai.reid.auto_exclusion import AUTO_EXCLUSION_FIELDS, RULE_ORDER, build_auto_exclusions
 from safetrajai.reid.dataset_index import read_all_indexes
 from safetrajai.reid.manifest import load_split_rules
+from safetrajai.reid.version_paths import add_metadata_args, ensure_version_unfrozen, fill_metadata_defaults
 
 
 def read_csv(path: Path) -> list[dict]:
@@ -38,9 +40,13 @@ def main() -> None:
     parser.add_argument("--crop-root", default=str(PROJECT_ROOT / "dataset" / "reid" / "crops"))
     parser.add_argument("--reports-dir", default=str(PROJECT_ROOT / "dataset" / "reports" / "reid"))
     parser.add_argument("--rules", default=str(CONFIG_DIR / "reid" / "reid_split.yaml"))
-    parser.add_argument("--out", default=str(PROJECT_ROOT / "dataset" / "reid" / "auto_exclusions.csv"))
+    parser.add_argument("--out", default=None, help="預設 <version>/metadata/auto_exclusions.csv（未指定版本時 _workspace/working/）")
+    add_metadata_args(parser)
     parser.add_argument("--apply", action="store_true", help="實際寫入自動排除清單；不帶此旗標只列印數量（dry-run）")
     args = parser.parse_args()
+    if args.apply:
+        ensure_version_unfrozen(args.dataset_version, Path(args.dataset_root))
+    fill_metadata_defaults(args, {"out": "auto_exclusions.csv"})
 
     index_rows = read_all_indexes(Path(args.crop_root))
     reports = Path(args.reports_dir)

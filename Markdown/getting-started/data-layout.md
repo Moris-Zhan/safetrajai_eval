@@ -30,7 +30,7 @@ dataset/
 - 有疑慮、不可使用的權重或資料，用 `mv` 移到**所在目錄**下的 `temp/`，不刪除。
 - **先寫紀錄再搬移**：在 `temp/DO_NOT_USE.md` 記錄原路徑、日期、原因與還原指令。
 - `config/` 與 `tests/golden/configs/` 不能引用 `temp/` 內的路徑（smoke 測試會攔截）。
-- 目前已隔離：`dataset/reid/` 全部舊內容、`models/yolo-reid/*`、`models/class_reid_weights/{person,scooter}`、`all8` 的限縮版與重複版標註。
+- 目前已隔離：`dataset/reid/_workspace/temp/`（原 `dataset/reid/` 的舊內容）、`models/reid/temp/yolo-reid/*`、`models/reid/temp/{person,scooter}`、`dataset/detection/temp/`（過時的偵測訓練版本）、`all8` 的限縮版與重複版標註。
 
 ## 4. 禁止大量 I/O
 

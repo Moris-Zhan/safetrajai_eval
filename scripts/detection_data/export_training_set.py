@@ -271,7 +271,7 @@ def select_masks(masks: Dict[str, dict], val_cameras: Sequence[str], val_masks: 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--version", required=True, help="export folder name under dataset/detection/exports/")
+    parser.add_argument("--version", required=True, help="export folder name under dataset/detection/")
     parser.add_argument("--annotations", type=Path, default=REVIEW_DIR / "pilot_v1_annotations.json")
     parser.add_argument("--box-issues", type=Path, default=REVIEW_DIR / "box_issues.csv")
     parser.add_argument("--val", nargs="+", default=list(DEFAULT_VAL))

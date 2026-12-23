@@ -187,7 +187,7 @@ def test_run_stage1_rejects_before_tracking(tmp_path: Path, monkeypatch: pytest.
     crop_dir = tmp_path / "crops"
     cfg = types.SimpleNamespace(
         OUTPUT_ROOT=tmp_path / "out", run_det_eval_dir="a", run_track_eval_dir="b",
-        SOURCE_VIDEO_DIR=tmp_path / "raw", dataset_layout="raw", dataset_cameras=["C000025"],
+        SOURCE_VIDEO_DIR=tmp_path / "raw", dataset_layout="raw", dataset_cameras=["C000025"], split=None,
         save_reid_crops=True, reid_crop_dir=str(crop_dir),
     )
     monkeypatch.setattr(tracking_pipeline.dataset_layout, "load_dataset_registry", lambda: REGISTRY)

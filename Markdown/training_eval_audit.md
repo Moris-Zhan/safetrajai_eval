@@ -25,7 +25,7 @@
 
 **#5 執行說明（2026-11-12）**：依「未來計畫」第 1～7、8、9 點執行了 pilot 階段的取樣、偽標籤、人工覆核前的準備工作：
 
-- **取樣與偽標籤**：新增 `scripts/detection_data/sample_and_pseudolabel.py`，對 `PILOT_FILES` 清單（9 支鏡頭各 1 個檔案，`C000054` 取時間跨度最大的頭尾 2 個檔案，共 10 個檔案）每 1.5 秒取樣一張畫面，用目前在用的偵測權重（`botsort_reid_timm.yaml` 的 `det_model_path`／`iou`／`imgsz`）推論產生偽標籤。輸出 3308 幀到 `dataset/detection/pseudo/pilot_v1/images/`／`labels/`（YOLO 格式，無框的背景幀寫 0-byte 空檔）與 `dataset/detection/pseudo/pilot_v1/manifest.csv`，仿照 `dataset/reid/crops` 的版本化慣例（對應第 8 點）。逐類別框數：person 1754、car 34882、scooter 24464、small_truck 2184、bus 437、truck 3824，全部超過 pilot 門檻（100，對應第 6 點）。
+- **取樣與偽標籤**：新增 `scripts/detection_data/sample_and_pseudolabel.py`，對 `PILOT_FILES` 清單（9 支鏡頭各 1 個檔案，`C000054` 取時間跨度最大的頭尾 2 個檔案，共 10 個檔案）每 1.5 秒取樣一張畫面，用目前在用的偵測權重（`botsort_reid_timm.yaml` 的 `det_model_path`／`iou`／`imgsz`）推論產生偽標籤。輸出 3308 幀到 `dataset/detection/sources/pseudo/pilot_v1/images/`／`labels/`（YOLO 格式，無框的背景幀寫 0-byte 空檔）與 `dataset/detection/sources/pseudo/pilot_v1/manifest.csv`，仿照 `dataset/reid/crops` 的版本化慣例（對應第 8 點）。逐類別框數：person 1754、car 34882、scooter 24464、small_truck 2184、bus 437、truck 3824，全部超過 pilot 門檻（100，對應第 6 點）。
 - **資料集登記**：`config/datasets.yaml` 新增獨立的 `detection_source` 項目（對應第 9 點），鏡頭與 `reid_sources` 重疊但不共用同一個 dataset id。
 - **CVAT 部署**：依「手動任務做成網頁服務」慣例，在本機用 Docker Compose 自架 CVAT（`cvat/deploy/cvat/`，clone 自 `cvat-ai/cvat`，gitignored，不計入版控），對應第 7 點（啟動、停止與覆核腳本用法見 `Markdown/detection/cvat-operations.md`）。過程中發現兩個實務問題：
   1. `/mnt/moris` 是 NFS 掛載，docker daemon 看不到同一份內容，無法用 bind mount 的「share 目錄」方式匯入影像；改用 CVAT 官方 HTTP 上傳 API（`cvat-sdk`，裝在獨立的 `cvat/deploy/cvat_client_venv/`，不動 conda env `track_eval`）。

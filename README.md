@@ -398,11 +398,11 @@ Measured shortfalls that are known today. The reinforcement priorities and execu
 | C000025 manual ground truth (6 sequences of 15 s) | `dataset/track/cctv_all8/` | HF `Moris555/safetrajai-eval`, tag `gt-2026-09-23` |
 | Tune / holdout subsets | `dataset/track/cctv_all8_subsets/` | Rebuild the symlinks from `subsets.yaml` |
 | C000025 full videos | `dataset/raw/videos/C000025/` | Same as above |
-| Re-ID manifests (v1 / v2 / v3) | `dataset/reid/splits/<v>/` | HF `Moris555/safetrajai-source`, tag `reid-v3-2026-10-08` |
+| Re-ID manifests (v1 / v2 / v3) | `dataset/reid/<v>/splits/` | HF `Moris555/safetrajai-source`, tag `reid-v3-2026-10-08` |
 | Re-ID image packs (v2 / v3) | `~/.cache/safetrajai/reid_packs/<v>/` | Same as above |
-| Exclusion / merge lists, quality reports | `dataset/reid/`, `dataset/reports/reid/` | Same as above |
-| Re-ID weights | `models/class_reid_weights/<run>/` | Same as above; only `dinov2s_v3` is kept, the rest is quarantined in `temp/` |
-| **YOLO detection weights** | `models/yolo/yolo11x_dennis.pt`, `models/yolo/yolo11x.pt` | **Not on HF**; ask the project maintainer |
+| Exclusion / merge lists, quality reports | `dataset/reid/<v>/metadata/`, `dataset/reports/reid/` | Same as above |
+| Re-ID weights | `models/reid/class_reid_weights_<run>/` | Same as above; only `dinov2s_v3` is kept, the rest is quarantined in `temp/` |
+| **YOLO detection weights** | `models/detection/yolo11x_dennis.pt`, `models/detection/yolo11x.pt` | **Not on HF**; ask the project maintainer |
 | Raw videos of the source cameras (9 files, about 10.8 GB) | `dataset/raw/videos/<camera>/` | **Not on HF**; fetch again from the source |
 | Individual Re-ID crop JPEGs (about 288k) | `dataset/reid/crops/{class}/...` | **Not uploaded**; training uses the packs |
 

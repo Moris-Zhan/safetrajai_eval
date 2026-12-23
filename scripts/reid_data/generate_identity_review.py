@@ -39,6 +39,7 @@ import numpy as np
 from safetrajai.paths import PROJECT_ROOT
 from safetrajai.reid.dataset_index import read_all_indexes
 from safetrajai.reid.manifest import load_split_rules
+from safetrajai.reid.version_paths import add_metadata_args, fill_metadata_defaults
 
 THUMB_MAX_SIDE = 160
 MAX_THUMBS_PER_IDENTITY = 12
@@ -343,13 +344,15 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--rules", default=str(PROJECT_ROOT / "config" / "reid" / "reid_split.yaml"))
     parser.add_argument("--audit-only", action="store_true", help="只產生自動排除後的抽查頁")
-    parser.add_argument("--auto-exclusions", default=str(PROJECT_ROOT / "dataset" / "reid" / "auto_exclusions.csv"))
-    parser.add_argument("--exclusions", default=str(PROJECT_ROOT / "dataset" / "reid" / "exclusions.csv"))
+    parser.add_argument("--auto-exclusions", default=None, help="預設 <version>/metadata/auto_exclusions.csv（未指定版本時 _workspace/working/）")
+    parser.add_argument("--exclusions", default=None, help="預設 <version>/metadata/exclusions.csv（未指定版本時 _workspace/working/）")
+    add_metadata_args(parser)
     parser.add_argument("--major-share", type=float, default=0.05)
     parser.add_argument("--audit-major", type=int, default=60)
     parser.add_argument("--audit-minor", type=int, default=15)
     parser.add_argument("--audit-bus", type=int, default=20)
     args = parser.parse_args()
+    fill_metadata_defaults(args, {"exclusions": "exclusions.csv", "auto_exclusions": "auto_exclusions.csv"})
 
     crop_root, reports = Path(args.crop_root), Path(args.reports_dir)
     if args.audit_only:

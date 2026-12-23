@@ -57,20 +57,21 @@ python scripts/homography/download_satellite.py --camera <cam> --purpose verify|
 
 # Re-ID 資料工具：蒐集 → 標記 → 自動排除 → 抽查 → 排除 → 碎片合併 → manifest
 python scripts/reid_data/detect_contamination.py                  # DINOv2 標記，輸出 dataset/reports/reid/
-python scripts/reid_data/apply_auto_exclusions.py [--apply]       # 由標記整份重算 dataset/reid/auto_exclusions.csv
+python scripts/reid_data/apply_auto_exclusions.py [--apply]       # 由標記整份重算 auto_exclusions.csv（加 --dataset-version <v> 寫入 dataset/reid/<v>/metadata/，否則寫 dataset/reid/_workspace/working/）
 python scripts/reid_data/generate_identity_review.py --audit-only # 自動排除後的抽查頁＋audit_sample.csv（勾選＝排除）
 python scripts/reid_data/summarize_audit.py --confirm-csv <csv...> # 每支鏡頭的不合格率（> 10% 要處理）
-python scripts/reid_data/apply_review_exclusions.py --confirm-csv <csv> [--apply]  # 合併進 dataset/reid/exclusions.csv
+python scripts/reid_data/apply_review_exclusions.py --confirm-csv <csv> [--apply]  # 合併進 exclusions.csv（預設 dataset/reid/_workspace/working/，--dataset-version <v> 寫入該版本的 metadata/）
 python scripts/reid_data/extract_fragment_features.py            # 只讀碎片候選端點裁切的 DINOv2 特徵
 python scripts/reid_data/build_fragment_merges.py [--sample 80 --seed 0 | --calibrate <csv> | --apply]  # 碎片合併清單
-python scripts/reid_data/build_reid_split.py --version <v> [--exclude-cameras <cam...>] [--merges dataset/reid/fragment_merges.csv]  # 兩份排除清單都套用
+python scripts/reid_data/migrate_to_versions.py [--apply|--verify|--cleanup]   # 舊版面 → dataset/reid/<version>/（預設 dry-run；2026-12-23 已遷移完成）
+python scripts/reid_data/build_reid_split.py --dataset-version <v> [--exclude-cameras <cam...>] [--merges <fragment_merges.csv>]  # 兩份排除清單都套用；輸出 dataset/reid/<v>/（splits、metadata、Train／Gallery／Query 清單、dataset.yaml、README.md），--version 為舊名稱
 
 # Re-ID 模型訓練：manifest → 本機快取（只讀一次掛載磁碟）→ 訓練 → val 評估
-python scripts/reid_train/pack_manifest.py --version <v> [--reuse-version <v0>]   # ~/.cache/safetrajai/reid_packs/<v>/；--reuse-version 只補讀缺少的裁切
-python scripts/reid_train/train_reid.py --version <v> --output models/class_reid_weights/<run>  # 背景執行，30 epoch 約 25～45 分鐘（單獨一個任務）
+python scripts/reid_train/pack_manifest.py --dataset-version <v> [--reuse-version <v0>]   # ~/.cache/safetrajai/reid_packs/<v>/；--reuse-version 只補讀缺少的裁切
+python scripts/reid_train/train_reid.py --dataset-version <v> --output models/reid/class_reid_weights_<run>  # 背景執行，30 epoch 約 25～45 分鐘（單獨一個任務）
 #   [--downscale-prob 0.5]（解析度增強，最短邊 --downscale-min/--downscale-max 預設 8～40px）
 #   [--distractor-fraction 0.5]（干擾物取樣，讀 crops/_index/ 與 config/roi/）  [--select-by reduced_val|val]（預設縮小版 val）
-python scripts/reid_train/eval_reid.py --weights models/class_reid_weights/<run>/model.pt --version <v>  # val mAP／Rank-1，只作參考
+python scripts/reid_train/eval_reid.py --weights models/reid/class_reid_weights_<run>/model.pt --dataset-version <v>  # val mAP／Rank-1，只作參考
 python scripts/reid_train/fusion_distance_stats.py --out <json>   # 調參序列 GT 的外觀距離分布、AUC、TPR@FPR5%、融合門檻候選（拒絕保留序列）
 #   [--legacy-crop]（量測參考用的舊裁切）  [--reference <json> --noise-reference <seed_json> <base_json>]（外觀分離度關卡判定）
 python scripts/reid_train/acceptance_grid.py configs --name <run> [--subsets tune holdout] --set CLASS.KEY=VALUE ...  # 追蹤驗收設定（以 botsort_reid_timm.yaml 為底）
@@ -169,13 +170,14 @@ SOURCE 端（序列影片、人工 GT）沿用舊命名 `annotation_<seq>/`、`m
   - 舊格式：完整模型 pickle，行為不變（只處理第一個框）。
 - **`utils/model.py` 是 pickle 相容 shim，不可刪除或改名**：舊格式的 `best_full_model.pt` 是用 `torch.save` 存下的完整模型 pickle，`Custom_ReID` 用 `weights_only=False` 載入時，會依 `utils.model.<Class>` 找類別。實作在 `safetrajai/reid/model.py`，shim 只 re-export；pyproject 把 `utils` 登記為頂層 package，所以任意工作目錄下都能載入。真的要移除 shim，先用舊路徑載入、轉存成 state_dict 並確認可用。
 - 不要再引入已經移除的 SOTA_ReID、FastReID、TransReID。
-- 舊的 Re-ID 資料與權重（`dataset/reid/temp/`、`models/yolo-reid/temp/`、`models/class_reid_weights/temp/`）已確認無效並隔離；不要引用或拿來訓練。
+- 舊的 Re-ID 資料與權重（`dataset/reid/_workspace/temp/`、`models/reid/temp/yolo-reid/`、`models/reid/temp/`）已確認無效並隔離；不要引用或拿來訓練。
 - Re-ID 資料已由 change `rebuild-reid-dataset` 從 `dataset/raw/videos/` 重建（流程、目錄與資料量見 `scripts/reid_data/README.md`）：
   - 裁切在 `dataset/reid/crops/{class}/{seq}_track{id}/{frame:06d}.jpg`，每支序列一份 metadata 索引 `crops/_index/<seq>.csv`；只從 `role: source` 的鏡頭蒐集，評估鏡頭一律拒絕，每支鏡頭都必須有 ROI 檔。蒐集設定是 `config/reid/reid_crops.yaml`。
-  - **訓練一律讀 `dataset/reid/splits/<version>/manifest.csv`**（`crop_path` 相對於 `crops/`），不要直接掃 `crops/`；排除清單、每身分 4～30 張、依鏡頭與日期切分（`config/reid/reid_split.yaml`）只在 manifest 中套用。訓練與 val 評估只從本機快取 `~/.cache/safetrajai/reid_packs/<version>/` 讀取影像（`pack_manifest.py` 依 manifest 從掛載磁碟各讀一次），不要讓每個 epoch 直接讀 `crops/`。
+  - **以資料集版本為核心（2026-12-23 起）**：`dataset/reid/<version>/` 內含 `splits/`（manifest、split_rules、summary）、`metadata/`（該版本實際用到的 `auto_exclusions.csv`、`exclusions.csv`、`fragment_merges.csv`、`provenance.yaml`）、`bounding_box_train/`、`bounding_box_test/`（Gallery）、`query/`（三者是 `images.csv` 清單檔，不複製影像；Query 沿用 val 評估規則、種子 0）、`crops/LOCATION.yaml`、`dataset.yaml`、`README.md`。裁切樹仍是共用的 `dataset/reid/crops/`（v1／v2／v3 共用，不屬於單一版本）；暫存與舊版面在 `dataset/reid/_workspace/`。訓練、評估、打包一律用 `--dataset-version <v>` 指定版本（`--version`、`--splits-root` 為舊版面相容旗標）。
+  - **訓練一律讀 `dataset/reid/<version>/splits/manifest.csv`**（`crop_path` 相對於共用的 `crops/`），不要直接掃 `crops/`；排除清單、每身分 4～30 張、依鏡頭與日期切分（`config/reid/reid_split.yaml`）只在 manifest 中套用。訓練與 val 評估只從本機快取 `~/.cache/safetrajai/reid_packs/<version>/` 讀取影像（`pack_manifest.py` 依 manifest 從掛載磁碟各讀一次），不要讓每個 epoch 直接讀 `crops/`。
   - 標記、排除、抽查都只寫紀錄，不移動裁切（排除只寫紀錄、不動檔案；隔離才是用 `mv` 移到 `temp/`）。品質把關以**自動排除為主、人工只抽查**：`auto_exclusions.csv` 由標記整份重算、`exclusions.csv` 只累加人工結果，manifest 兩份都套用；不要改回全量人工審查，而是加大抽查樣本或新增規則。
   - `v2`（22,164 個身分、156,141 張）與 `v3` 都可訓練；兩者訓練出的模型在追蹤上表現相同，平手依規則採用 `v3`。`v1` 是審查前的基準，只供比較。
-  - 遮擋碎片由 change `merge-occlusion-fragments` 離線合併：只寫 `dataset/reid/fragment_merges.csv`（不動裁切），manifest 以 `--merges` 在排除之後套用。
+  - 遮擋碎片由 change `merge-occlusion-fragments` 離線合併：只寫 `fragment_merges.csv`（現在只屬於 v3，在 `dataset/reid/v3/metadata/`；不動裁切），manifest 以 `--merges` 在排除之後套用。
     - 同一序列、同一類別內，以時間、外插位置加上 DINOv2 外觀門檻（`config/reid/fragment_merge.yaml`，以人工確認校準到 ≥ 95%）一對一配對。
     - 時間條件以幀數計算：幀差 ≤ `track_config` 的逐類別 `track_buffer` ＋ `margin_frames`，不依追蹤器或序列幀率換算，外插用每幀速度。
     - 只靠時間與位置不可靠（C000054 車流密集）。

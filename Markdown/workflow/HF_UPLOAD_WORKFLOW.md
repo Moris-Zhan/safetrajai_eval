@@ -185,7 +185,7 @@ path = snapshot_download("Moris555/safetrajai-eval", repo_type="dataset",
 
 條件：使用者確認 Re-ID 資料已全部完成。
 
-- 上傳的單位是**資料集版本**：`dataset/reid/splits/<version>/`（`manifest.csv`、`split_rules.yaml`、`summary.json`）、`~/.cache/safetrajai/reid_packs/<version>/` 打包檔、`auto_exclusions.csv`、`exclusions.csv`、`fragment_merges.csv`，以及對應的 `models/class_reid_weights/<run>/`（`model.pt`、`train_record.json`）。
+- 上傳的單位是**資料集版本**：`dataset/reid/<version>/splits/`（`manifest.csv`、`split_rules.yaml`、`summary.json`；2026-12-23 起的本機版面，HF 上的舊路徑見下方）、`~/.cache/safetrajai/reid_packs/<version>/` 打包檔、`dataset/reid/<version>/metadata/` 的 `auto_exclusions.csv`、`exclusions.csv`、`fragment_merges.csv`，以及對應的 `models/class_reid_weights/<run>/`（`model.pt`、`train_record.json`）。
 - 打包檔在本機快取（不在掛載磁碟上），直接上傳它就不必再讀一次 `crops/`。
 - 放在 `safetrajai-source`，不要放進 `safetrajai-eval`；每個版本打一個 tag（例如 `reid-v3`）。
 - 評估鏡頭（C000025）和 C000026 不能出現在這個 repo。
@@ -204,7 +204,7 @@ path = snapshot_download("Moris555/safetrajai-eval", repo_type="dataset",
 
 ### 上傳內容
 
-- `dataset/reid/splits/{v1,v2,v3}/`：manifest、split_rules、summary。v1 只保存歷史 metadata，沒有現成影像 pack。
+- `dataset/reid/splits/{v1,v2,v3}/`（2026-10-08 當時的舊版面；2026-12-23 起本機為 `dataset/reid/<v>/splits/`，下次上傳依新版面）：manifest、split_rules、summary。v1 只保存歷史 metadata，沒有現成影像 pack。
 - `reid_packs/{v2,v3}/`：既有 `crops.bin`、`index.csv`、`pack.json`。未重讀原始裁切影像。
 - `dataset/reid/crops/_index/`：39 份來源框座標索引，用於干擾物取樣。
 - 排除與合併清單：`auto_exclusions.csv`、`exclusions.csv`、`fragment_merges.csv`。

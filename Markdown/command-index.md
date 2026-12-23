@@ -73,7 +73,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | 蒐集 | `config/reid/reid_crops.yaml`（只跑 stage1）、`config/reid/botsort_save_reid_crops.yaml`、`config/reid/botsort_save_reid_crops_video.yaml` |
 | 標記與排除 | `scripts/reid_data/detect_contamination.py`、`apply_auto_exclusions.py`、`generate_identity_review.py`、`summarize_audit.py`、`apply_review_exclusions.py` |
 | 碎片合併 | `scripts/reid_data/extract_fragment_features.py`、`build_fragment_merges.py`、`config/reid/fragment_merge.yaml` |
-| manifest | `scripts/reid_data/build_reid_split.py`、`config/reid/reid_split.yaml` |
+| manifest | `scripts/reid_data/build_reid_split.py`、`config/reid/reid_split.yaml`；舊版面遷移成 `dataset/reid/<version>/`：`scripts/reid_data/migrate_to_versions.py`（預設 dry-run，`--apply`／`--verify`／`--cleanup`） |
 | 訓練與驗收 | `scripts/reid_train/pack_manifest.py`、`train_reid.py`、`eval_reid.py`、`fusion_distance_stats.py`、`acceptance_grid.py` |
 
 新模型要上線，須在調參序列上與驗收基準比較：結果不變差，而且 IDSW 減少或 IDP 上升；只有 val mAP 上升不算通過。**從 HF 還原後不要執行 `pack_manifest.py`**：打包檔已還原，個別裁切 JPEG 不在 HF。
@@ -94,7 +94,13 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 
 | 腳本 | 用途 |
 |---|---|
-| `scripts/detection_data/eval_finetune.py` | 在 export 的 val split 上比較多組權重，逐鏡頭與合併報告（評估規則見 `dataset-build-rules.md` 第 8 節） |
+| `scripts/detection_data/eval_finetune.py` | 在 export 的 val split 上比較多組權重，逐鏡頭與合併報告（評估規則見 `dataset-build-rules.md` 第 8 節）；加 `--sets tune refine_val fair_val [--imgsz 640 960] --out <json>` 則一次評估三個評估集（整體與逐序列／逐鏡頭、逐類別 mAP50-95 與 mAP50），供精煉輪次判定 |
+| `scripts/detection_data/refine_round.py` | 精煉輪次控制（change `iterative-label-refinement`）：`labels --name hl_v1` 凍結人工標籤集並切出精煉驗證幀與 30 秒間隔；`refine-val` 建立精煉驗證幀的評估資料集 |
+| `scripts/detection_data/consistency_check.py` | 自動標籤的一致性檢查：標籤產生模型在原圖、水平翻轉、512、800 與前後 ±2 幀上推論，每個框判為 `stable`／`suspect`（`tta_partial`、`tta_class`、`temporal_class`、`temporal_isolated`、`temporal_unchecked`）／`low`，寫成 `check.jsonl`；會讀原始影片，執行前先用 `refine_round.py check` 預覽幀數 |
+| `scripts/detection_data/agent_verdicts.py` | 可疑框的 Claude 子代理判斷：12 格拼圖（框外擴 50%、短邊至少 96 px、紅框標目標）與 `batch_<k>.json`、`verdict_<k>.json` 的驗證、快取 `agent_cache.jsonl`；由 `refine_round.py agent-prepare`（預設只預覽，`--run` 才解碼影格）與 `agent-collect` 呼叫；提示詞在 `scripts/detection_data/agent_verdict_prompt.md` |
+| `scripts/detection_data/bench_detectors.py` | 多架構偵測器比較（change `iterative-label-refinement`）：`run --model <名稱> --export ft_r2 --train-list <清單>` 用各模型自己環境（`det_bench`；YOLOv13 用 `det_bench_v13`）的 Python 執行共用的 `train_finetune.py` 與 `eval_finetune.py`，並記錄套件版本、權重 sha256、參數量與含 NMS 的單張延遲到 `runs/detection/finetune/bench/<名稱>/bench_record.json`；`track_eval` 不會被使用 |
+| `scripts/detection_data/build_eval_report.py` | 評測報告（change `iterative-label-refinement`）：只讀精煉與多架構比較各步驟輸出的 JSON，產生 `models/detection/評測報告_標籤精煉與多架構比較.md` 與 `runs/detection/finetune/refine/report/index.html`；不評估、不含影像。`--root`、`--out-md`、`--out-html` 可改位置 |
+| `scripts/detection_data/export_human_override.py` | 複製一份 export，把人工覆核的幀換成原始影格加人工框（ignore 塗灰 114）；`--labels hl_v1 --split train` 改用凍結的人工標籤集，只換訓練幀，並移除精煉驗證幀與其 30 秒內的影格 |
 | `scripts/detection_data/count_detection_errors.py` | 在 val split 上以固定信心門檻逐鏡頭、逐類別計算誤報與漏框；`--dump-fp` 輸出誤報清單給 `serve_fp_review.py` |
 | `scripts/detection_data/compare_label_style.py` | `style`：訓練標籤與 cctv_all8 GT 的風格距離關卡；`thresholds`：偽標籤門檻檢查 |
 | `scripts/detection_data/migrate_detection_layout.py` | 把 `dataset/detection/` 從舊的功能式結構（`exports/`、`human/`、`refine/`、`pseudo/`）搬成版本式結構（`<version>/`、`eval/`、`sources/`、`temp/`）；預設只 dry-run 印出計畫與檔案數，`--apply` 才用同磁碟 `mv` 改名並寫 `sources/migration_moves.json`；已搬過時什麼都不做 |

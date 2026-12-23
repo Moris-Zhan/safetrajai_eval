@@ -40,7 +40,8 @@ def read_manifest(path: Path) -> list[dict]:
 
 
 def manifest_version(path: Path) -> str:
-    return Path(path).parent.name
+    parent = Path(path).parent
+    return parent.parent.name if parent.name == "splits" else parent.name
 
 
 def default_pack_dir(version: str) -> Path:

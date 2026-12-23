@@ -12,14 +12,14 @@
 
 | 資料夾 | 內容 | 標籤來源 |
 |---|---|---|
-| `pseudo/<version>/` | 從原始影片取樣的影格（`images/<seq>/`）、模型偽標籤（`labels/<seq>/`）、`manifest.csv`；目前只有 `pilot_v1` | 模型，未經人工 |
-| `human/review/<round>/` | 覆核輪次的 CVAT task 資料（`train_pilot`、`train_r2`）：影像、`manifest.csv`、`prefill.json`、`cvat_task.json` | 人工覆核 |
-| `human/fair_val/` | 公平驗證集（C000012、C000056） | 人工標註 |
-| `human/cvat_backups/` | CVAT task 備份與備份監看程式的狀態檔 | — |
-| `refine/` | 精煉過程的人工標籤集（`human_labels/`）與精煉驗證幀（`refine_val/`），由 change `iterative-label-refinement` 建立 | 人工（凍結版本） |
-| `exports/<version>/` | 給 Ultralytics 訓練的匯出（`ft_*`），混合人工與模型標籤 | 依各版本的 `export_record.json` |
-| `exports/temp/` | 2026-12-21 隔離的過時匯出（`ft_v1`、`ft_v1_trial`、`ft_v2`、`ft_v2_pseudo`、`ft_v3_trial`、`ft_v3_rep3`、`ft_v3_tiny`、`ft_e1`、`r2_prelabel_v1`、`ft_e0`、`ft_v3`），見該目錄的 `DO_NOT_USE.md` | — |
-| `temp/` | 隔離區，見 `temp/DO_NOT_USE.md` | — |
+| `<version>/`（`ft_e2`、`ft_r1`、`ft_r2`、`ft_r2_auto`） | 給 Ultralytics 訓練的版本：`images/{train,val}/`、`labels/{train,val}/`、`data.yaml`、`export_record.json`（另有 `annotations_snapshot.json`、`partial_pending.json` 等版本專屬檔） | 依各版本的 `export_record.json` |
+| `eval/fair_val/` | 公平驗證集（C000012、C000056），含 `data.yaml`、`manifest.csv`、`cvat_task.json` | 人工標註 |
+| `eval/refine_val/` | 精煉驗證幀（`images/val`、`labels/val`、`lists/`），由 change `iterative-label-refinement` 建立 | 人工（凍結版本） |
+| `sources/pseudo/<version>/` | 從原始影片取樣的影格（`images/<seq>/`）、模型偽標籤（`labels/<seq>/`）、`manifest.csv`；目前只有 `pilot_v1` | 模型，未經人工 |
+| `sources/review/<round>/` | 覆核輪次的 CVAT task 資料（`train_pilot`、`train_r2`）：影像、`manifest.csv`、`prefill.json`、`cvat_task.json` | 人工覆核 |
+| `sources/human_labels/<name>/` | 凍結的人工標籤集（`hl_v1`：`labels.json`、`split.json`、`record.json`） | 人工（凍結版本） |
+| `sources/cvat_backups/` | CVAT task 備份與備份監看程式的狀態檔 | — |
+| `temp/` | 隔離區（所有過時版本：`ft_v1`、`ft_v1_trial`、`ft_v2`、`ft_v2_pseudo`、`ft_v3`、`ft_v3_trial`、`ft_v3_rep3`、`ft_v3_tiny`、`ft_e0`、`ft_e1`、`r2_prelabel_v1`、`train_r2_floor5`），原路徑、原因與還原指令見 `temp/DO_NOT_USE.md` | — |
 
 新的精煉輸出照這個結構：匯出的訓練集寫到 `dataset/detection/<version>/`（`version_root()` 會拒絕 `eval`、`sources`、`temp` 等保留名稱），評估集在 `eval/`，標註來源在 `sources/`。
 
