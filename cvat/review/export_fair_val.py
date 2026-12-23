@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Export the reviewed fair_val CVAT task as YOLO labels (finetune-plan.md section 3.6).
 
-Reads the task id from dataset/detection/human/fair_val/cvat_task.json, fetches the rectangle shapes, and writes
-  dataset/detection/human/fair_val/labels/<stem>.txt   (YOLO: class cx cy w h, normalized; empty file = no objects)
-  dataset/detection/human/fair_val/annotations_<UTC>.json  (raw snapshot of the shapes, for reproduction)
-  dataset/detection/human/fair_val/data.yaml           (Ultralytics val/train both = images/)
+Reads the task id from dataset/detection/eval/fair_val/cvat_task.json, fetches the rectangle shapes, and writes
+  dataset/detection/eval/fair_val/labels/<stem>.txt   (YOLO: class cx cy w h, normalized; empty file = no objects)
+  dataset/detection/eval/fair_val/annotations_<UTC>.json  (raw snapshot of the shapes, for reproduction)
+  dataset/detection/eval/fair_val/data.yaml           (Ultralytics val/train both = images/)
 Image sizes come from prefill.json. Labels outside the 6 project classes are an error. Run it again after more
 corrections; labels/ is rewritten from the latest CVAT state each time.
 
@@ -23,7 +23,7 @@ from cvat_sdk import make_client
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ENV_PATH = PROJECT_ROOT / ".env"
-FAIR_VAL = PROJECT_ROOT / "dataset" / "detection" / "human" / "fair_val"
+FAIR_VAL = PROJECT_ROOT / "dataset" / "detection" / "eval" / "fair_val"
 LABELS = ["person", "car", "scooter", "small_truck", "bus", "truck"]  # utils/modules/safetrajai/classes.py order
 
 

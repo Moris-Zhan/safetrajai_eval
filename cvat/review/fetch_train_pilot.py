@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Snapshot the train-pilot CVAT task for the review page (finetune-plan.md section 4.4).
 
-Reads the task id from dataset/detection/human/review/train_pilot/cvat_task.json and writes
+Reads the task id from dataset/detection/sources/review/train_pilot/cvat_task.json and writes
 runs/detection/label_review/train_pilot/snapshot_<UTC>.json:
   {"task_id", "fetched_at", "frames": [{"frame", "image", "part", "width", "height",
                                          "shapes": [{"id", "label", "xyxy", "low_conf", "overlap", "check_class", "conf"}]}]}

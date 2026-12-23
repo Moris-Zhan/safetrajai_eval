@@ -65,7 +65,7 @@ dataset/track/cctv_all8/
 dataset/raw/videos/C000025/<video>.mp4
 ```
 
-### 2.3 重建 tune／holdout 子集
+### 2.3 重建 tune／holdout 子集（只給遷移工具使用）
 
 本機的子集原本是 symlink，HF 不保存 symlink，所以依 `subsets.yaml` 重建（`scripts/reid_train/fusion_distance_stats.py` 預設讀 `dataset/track/cctv_all8_subsets/tune/`）：
 

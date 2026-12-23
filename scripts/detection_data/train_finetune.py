@@ -19,8 +19,9 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
+from safetrajai.detection_layout import DETECTION_ROOT
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-EXPORTS = PROJECT_ROOT / "dataset" / "detection" / "exports"
+EXPORTS = DETECTION_ROOT
 RUNS = PROJECT_ROOT / "runs" / "detection" / "finetune"
 DEFAULT_WEIGHTS = PROJECT_ROOT / "models" / "detection" / "yolo11x_base.pt"
 
@@ -47,7 +48,7 @@ def add_freeze_bn_callbacks(model) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--export", required=True, help="export version under dataset/detection/exports/")
+    parser.add_argument("--export", required=True, help="export version under dataset/detection/")
     parser.add_argument("--name", required=True, help="run folder name under runs/detection/finetune/")
     parser.add_argument("--weights", type=Path, default=DEFAULT_WEIGHTS)
     parser.add_argument("--epochs", type=int, default=50)

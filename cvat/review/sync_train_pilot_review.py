@@ -23,6 +23,7 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
+from safetrajai.detection_layout import REVIEW_ROOT
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location("train_pilot_review", Path(__file__).with_name("train_pilot_review.py"))
@@ -31,7 +32,7 @@ _spec.loader.exec_module(review)  # sibling module shared with the cvat_client_v
 
 ROUND = os.environ.get("REVIEW_ROUND", "train_pilot")  # same variable as create_train_pilot_task.py
 WORK_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review" / ROUND
-PILOT = PROJECT_ROOT / "dataset" / "detection" / "human" / "review" / ROUND
+PILOT = REVIEW_ROOT / ROUND
 ARTIFACT_DIR = WORK_DIR / "artifact"
 SYNCED = WORK_DIR / "synced.json"
 

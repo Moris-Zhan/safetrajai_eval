@@ -25,6 +25,7 @@ import numpy as np
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 from safetrajai.reid.dinov2_features import letterbox, MODEL_NAME, INPUT_SIZE  # noqa: E402
+from safetrajai.detection_layout import PSEUDO_ROOT
 
 
 def embed_one_crop(model, mean, std, device, track: dict, manifest: list[dict], images_root: Path) -> np.ndarray | None:
@@ -54,8 +55,8 @@ def main() -> None:
     parser.add_argument("--annotations", type=Path,
                          default=PROJECT_ROOT / "runs" / "detection" / "label_review" / "pilot_v1_annotations.json")
     parser.add_argument("--manifest", type=Path,
-                         default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv")
-    parser.add_argument("--images-root", type=Path, default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images")
+                         default=PSEUDO_ROOT / "pilot_v1" / "manifest.csv")
+    parser.add_argument("--images-root", type=Path, default=PSEUDO_ROOT / "pilot_v1" / "images")
     parser.add_argument("--label", required=True)
     parser.add_argument("--track-ids-csv", type=Path, required=True, help="dedup_clusters.py 產生的 singles CSV")
     parser.add_argument("--k", type=int, required=True)

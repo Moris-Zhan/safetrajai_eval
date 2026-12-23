@@ -97,9 +97,10 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `scripts/detection_data/eval_finetune.py` | 在 export 的 val split 上比較多組權重，逐鏡頭與合併報告（評估規則見 `dataset-build-rules.md` 第 8 節） |
 | `scripts/detection_data/count_detection_errors.py` | 在 val split 上以固定信心門檻逐鏡頭、逐類別計算誤報與漏框；`--dump-fp` 輸出誤報清單給 `serve_fp_review.py` |
 | `scripts/detection_data/compare_label_style.py` | `style`：訓練標籤與 cctv_all8 GT 的風格距離關卡；`thresholds`：偽標籤門檻檢查 |
-| `scripts/detection_data/build_fair_val.py` | 從 C000012、C000056 驗證序列平均抽幀，產生基準模型底稿 `dataset/detection/human/fair_val/prefill.json`，建一次 |
-| `scripts/detection_data/build_train_pilot.py` | 訓練標籤人工修正試點：從 7 支訓練鏡頭挑主動 75＋隨機 75 幀，產生基準模型底稿（`low_conf`／`overlap`／`check_class` 旗標）到 `dataset/detection/human/review/train_pilot/`，建一次；`--random 0 --out <dir> --exclude-manifest <manifest> --take-all <cam...> --per-camera-floor N` 是只用主動分數的後續輪次（第二輪：`dataset/detection/human/review/train_r2`） |
-| `scripts/detection_data/prelabel_round.py` | 覆核輪次的暫時底稿模型（不是微調候選）：`export` 用試點與這一輪已完成幀的人工標籤匯出（ignore 塗灰，每段序列保留約 20% 已完成幀當比較用）→ 用 `train_finetune.py` 訓練 → `compare` 在保留幀上比較基準模型與暫時模型的底稿各需幾次修改 → `prefill` 對還沒開啟的幀產生新底稿 `dataset/detection/human/review/<round>/prefill_<name>.json` |
+| `scripts/detection_data/migrate_detection_layout.py` | 把 `dataset/detection/` 從舊的功能式結構（`exports/`、`human/`、`refine/`、`pseudo/`）搬成版本式結構（`<version>/`、`eval/`、`sources/`、`temp/`）；預設只 dry-run 印出計畫與檔案數，`--apply` 才用同磁碟 `mv` 改名並寫 `sources/migration_moves.json`；已搬過時什麼都不做 |
+| `scripts/detection_data/build_fair_val.py` | 從 C000012、C000056 驗證序列平均抽幀，產生基準模型底稿 `dataset/detection/eval/fair_val/prefill.json`，建一次 |
+| `scripts/detection_data/build_train_pilot.py` | 訓練標籤人工修正試點：從 7 支訓練鏡頭挑主動 75＋隨機 75 幀，產生基準模型底稿（`low_conf`／`overlap`／`check_class` 旗標）到 `dataset/detection/sources/review/train_pilot/`，建一次；`--random 0 --out <dir> --exclude-manifest <manifest> --take-all <cam...> --per-camera-floor N` 是只用主動分數的後續輪次（第二輪：`dataset/detection/sources/review/train_r2`） |
+| `scripts/detection_data/prelabel_round.py` | 覆核輪次的暫時底稿模型（不是微調候選）：`export` 用試點與這一輪已完成幀的人工標籤匯出（ignore 塗灰，每段序列保留約 20% 已完成幀當比較用）→ 用 `train_finetune.py` 訓練 → `compare` 在保留幀上比較基準模型與暫時模型的底稿各需幾次修改 → `prefill` 對還沒開啟的幀產生新底稿 `dataset/detection/sources/review/<round>/prefill_<name>.json` |
 
 ### 與 CVAT 往來（需要 `cvat_sdk`）
 
@@ -112,7 +113,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 | `cvat/review/create_fair_val_task.py` | 建立 fair_val task、上傳影像並匯入底稿（矩形 shape，每類別有 `low_conf` 屬性），task id 寫入 `fair_val/cvat_task.json` |
 | `cvat/review/export_fair_val.py` | 把 fair_val task 目前的框匯出成 YOLO 標籤、`annotations_<UTC>.json` 快照與 `data.yaml`；可重複執行 |
 | `cvat/review/create_train_pilot_task.py` | 建立訓練標籤修正試點 task：job 1 是主動部分、job 2 是隨機部分，底稿帶 `low_conf`／`overlap`／`check_class` 屬性，task id 與 job 對照寫入 `train_pilot/cvat_task.json` |
-| `cvat/review/backup_cvat_task.py` | 把 CVAT task 的備份（標註＋影像，CVAT 自己的備份格式）下載到 `dataset/detection/human/cvat_backups/task<id>_<建立時間>_<備份時間>.zip`；不帶參數立刻備份一次，`--watch` 每 10 分鐘只備份有變動的任務（保留最近 10 份＋每天最後一份，紀錄在 `backup.log`）；環境重啟後用 CVAT 的「Create from backup」還原 |
+| `cvat/review/backup_cvat_task.py` | 把 CVAT task 的備份（標註＋影像，CVAT 自己的備份格式）下載到 `dataset/detection/sources/cvat_backups/task<id>_<建立時間>_<備份時間>.zip`；不帶參數立刻備份一次，`--watch` 每 10 分鐘只備份有變動的任務（保留最近 10 份＋每天最後一份，紀錄在 `backup.log`）；環境重啟後用 CVAT 的「Create from backup」還原 |
 | `cvat/review/fetch_train_pilot.py` | 抓訓練試點 task 目前的標註，存成覆核頁用的快照 `runs/detection/label_review/train_pilot/snapshot_<UTC>.json`（旗標與信心值從 `prefill.json` 對應） |
 | `cvat/review/train_pilot_artifact.html` | 訓練試點覆核頁（claude.ai 私人 artifact 的頁面原始碼）：每框 6 類／ignore／刪除、改框、補漏標，低信心框預設 ignore，記錄每幀工時，答案存在 artifact 資料庫；另有重疊確認與統計分頁、「這批完成，請同步」按鈕 |
 | `cvat/review/sync_train_pilot_review.py` | artifact 覆核的本機端：`plan --answers <db 匯出檔>` 產生 `final_<UTC>.json`（完成且沒有待確認重疊的幀＋修正率＋工時）；`build-data` 產生 artifact 的 `data.json` 與影像 |

@@ -35,6 +35,8 @@ from typing import Dict, Iterator, List, Sequence, Tuple
 import numpy as np
 
 from safetrajai.classes import CLASS_NAMES
+from safetrajai.detection_layout import DETECTION_ROOT
+from safetrajai.evaluation.dataset_layout import read_split_names
 from safetrajai.paths import PROJECT_ROOT
 
 WEIGHTS = PROJECT_ROOT / "models" / "yolo" / "yolo11x_base.pt"
@@ -80,9 +82,10 @@ def label_path(image: Path) -> Path:
 
 
 def tune_images() -> List[Path]:
-    images = sorted(TUNE_ROOT.glob("*/images/*/*.jpg"))
+    names = read_split_names(TRACK_DATASET, "tune")
+    images = sorted(image for name in names for image in (TRACK_DATASET / "sources" / "annotations" / name / "images").glob("*.jpg"))
     if not images:
-        raise SystemExit(f"no images under {TUNE_ROOT}")
+        raise SystemExit(f"no images for the tune split under {TRACK_DATASET}")
     return images
 
 

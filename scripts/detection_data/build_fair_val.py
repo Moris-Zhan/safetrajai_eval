@@ -13,7 +13,7 @@ Cross-class duplicates (two labels on one object, IoU >= --overlap-iou) are filt
 stays and is flagged `overlap`, the other is recorded per frame under `removed_overlaps` in prefill.json
 (safetrajai.detection.prefill.suppress_cross_class_overlaps). scooter/person pairs keep both boxes, both flagged.
 
-Output: dataset/detection/human/fair_val/{images/<stem>.jpg, manifest.csv, prefill.json}
+Output: dataset/detection/eval/fair_val/{images/<stem>.jpg, manifest.csv, prefill.json}
 
     python scripts/detection_data/build_fair_val.py --per-camera 50
 """
@@ -28,12 +28,12 @@ import numpy as np
 
 from safetrajai.classes import CLASS_NAMES
 from safetrajai.detection.prefill import DEFAULT_KEEP_BOTH_PAIRS, DEFAULT_OVERLAP_IOU, suppress_cross_class_overlaps
+from safetrajai.detection_layout import PSEUDO_ROOT, FAIR_VAL_ROOT
 from safetrajai.paths import PROJECT_ROOT
 
-DETECTION_ROOT = PROJECT_ROOT / "dataset" / "detection"
-MANIFEST = DETECTION_ROOT / "pseudo" / "pilot_v1" / "manifest.csv"
-OUT = DETECTION_ROOT / "human" / "fair_val"
-WEIGHTS = PROJECT_ROOT / "models" / "yolo" / "yolo11x_base.pt"
+MANIFEST = PSEUDO_ROOT / "pilot_v1" / "manifest.csv"
+OUT = FAIR_VAL_ROOT
+WEIGHTS = PROJECT_ROOT / "models" / "detection" / "yolo11x_base.pt"
 FAIR_CAMERAS = ("C000012", "C000056")
 
 
@@ -69,7 +69,7 @@ def main() -> None:
     for row in picked:
         stem = stem_of(row)
         target = OUT / "images" / f"{stem}.jpg"
-        shutil.copy2(DETECTION_ROOT / "pseudo" / "pilot_v1" / "images" / row["image_path"], target)
+        shutil.copy2(PSEUDO_ROOT / "pilot_v1" / "images" / row["image_path"], target)
         result = model.predict(str(target), imgsz=640, conf=args.conf, verbose=False)[0]
         height, width = result.orig_shape
         boxes = [{"label": CLASS_NAMES[int(c)], "conf": round(float(s), 4), "xyxy": [round(v, 2) for v in b],

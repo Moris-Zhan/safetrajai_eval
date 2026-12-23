@@ -32,12 +32,13 @@ from urllib.parse import parse_qs, urlsplit
 
 import cv2
 
+from safetrajai.detection_layout import PSEUDO_ROOT
 from safetrajai.paths import PROJECT_ROOT
 from safetrajai.picker.server import load_or_create_token, redact_token
 
 ANNOTATIONS_PATH = PROJECT_ROOT / "runs" / "detection" / "label_review" / "pilot_v1_annotations.json"
-MANIFEST_PATH = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
-IMAGES_ROOT = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images"
+MANIFEST_PATH = PSEUDO_ROOT / "pilot_v1" / "manifest.csv"
+IMAGES_ROOT = PSEUDO_ROOT / "pilot_v1" / "images"
 DEFAULT_TOKEN_PATH = PROJECT_ROOT / "runs" / "detection" / "label_review" / "server_token"
 DEFAULT_CLASSES = ["small_truck", "bus"]
 PAGE_SIZE = 25

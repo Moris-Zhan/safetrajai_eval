@@ -38,11 +38,12 @@ from urllib.parse import parse_qs, urlsplit
 import cv2
 import yaml
 
+from safetrajai.detection_layout import DETECTION_ROOT
 from safetrajai.paths import PROJECT_ROOT
 from safetrajai.picker.server import load_or_create_token, redact_token
 
 REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
-EXPORTS = PROJECT_ROOT / "dataset" / "detection" / "exports"
+EXPORTS = DETECTION_ROOT
 TOKEN_PATH = REVIEW_DIR / "server_token"
 COOKIE_NAME = "fp_review_token"
 VERDICTS = [("missed_gt", "是目標類別，GT 漏標"), ("false", "不是道路使用者，真的誤報"),
@@ -240,7 +241,7 @@ def main() -> None:
     parser.add_argument("--fp", type=Path, required=True, help="count_detection_errors.py --dump-fp output")
     parser.add_argument("--camera", required=True)
     parser.add_argument("--class-name", default="person", help="class the false positives belong to (page text only)")
-    parser.add_argument("--export", default="ft_v3", help="export whose images/val and labels/val the list refers to")
+    parser.add_argument("--export", default="ft_e2", help="export whose images/val and labels/val the list refers to")
     parser.add_argument("--strata", type=float, nargs="+", default=[0.25, 0.5], help="confidence edges between strata")
     parser.add_argument("--per-stratum", type=int, default=17)
     parser.add_argument("--seed", type=int, default=0)

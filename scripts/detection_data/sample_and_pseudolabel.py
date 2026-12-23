@@ -10,12 +10,12 @@ Pilot 檔案清單（PILOT_FILES）：9 支鏡頭裡 8 支各只有 1 個原始�
 `C000054` 有 31 個檔案，取其中相隔最遠的 2 個（第一個與最後一個時間戳記），
 盡量涵蓋不同日期／時段的車流樣態，符合共識第 4 點「各取 1～2 個檔案」。
 
-輸出（dataset/detection/pseudo/<version>/，模型偽標籤、未經人工，每個版本自成一個資料夾）：
-    dataset/detection/pseudo/<version>/images/<seq>/<frame_idx:06d>.jpg
-    dataset/detection/pseudo/<version>/labels/<seq>/<frame_idx:06d>.txt   (YOLO 格式：cls xc yc w h，正規化；
+輸出（dataset/detection/sources/pseudo/<version>/，模型偽標籤、未經人工，每個版本自成一個資料夾）：
+    dataset/detection/sources/pseudo/<version>/images/<seq>/<frame_idx:06d>.jpg
+    dataset/detection/sources/pseudo/<version>/labels/<seq>/<frame_idx:06d>.txt   (YOLO 格式：cls xc yc w h，正規化；
                                                            沒有偵測到任何框的幀也會寫 0-byte 空檔，
                                                            明確標示「已取樣、已推論、背景幀」)
-    dataset/detection/pseudo/<version>/manifest.csv
+    dataset/detection/sources/pseudo/<version>/manifest.csv
 
 用法：
     python scripts/detection_data/sample_and_pseudolabel.py
@@ -32,12 +32,12 @@ import cv2
 from safetrajai.classes import CLASS_NAMES
 from safetrajai.detection.detector import Detector
 from safetrajai.evaluation.config_loader import load_config
+from safetrajai.detection_layout import PSEUDO_ROOT
 from safetrajai.paths import CONFIG_DIR, PROJECT_ROOT
 from safetrajai.tracking.config import load_track_config
 
 TRACK_CONFIG_PATH = CONFIG_DIR / "tracking" / "botsort_reid_timm.yaml"
 
-PSEUDO_ROOT = PROJECT_ROOT / "dataset" / "detection" / "pseudo"
 VIDEO_ROOT = PROJECT_ROOT / "dataset" / "raw" / "videos"
 
 # (camera, 檔名)；C000054 刻意取時間跨度最大的頭尾兩個檔案，其餘 8 支鏡頭各只有 1 個原始檔。

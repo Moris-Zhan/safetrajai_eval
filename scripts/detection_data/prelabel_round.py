@@ -3,11 +3,11 @@ needs fewer edits than the base model on held-out reviewed frames, then predict 
 
 Not a fine-tune candidate: the model only replaces the prefill of the round it was trained for.
 
-  export   human labels of the pilot and of the round's done frames -> dataset/detection/exports/<name>/
+  export   human labels of the pilot and of the round's done frames -> dataset/detection/<name>/
            (ignore boxes painted gray, no label); about a fifth of each sequence's done round frames is held out as val
   compare  base model vs --weights on the held-out frames: prefill with the round's rules (conf, low_conf, cross-class
            overlap filter, default verdicts), edits needed to reach the person's final boxes -> runs/detection/finetune/<name>/
-  prefill  --weights on the round's frames that have no answer yet -> dataset/detection/human/review/<round>/prefill_<name>.json
+  prefill  --weights on the round's frames that have no answer yet -> dataset/detection/sources/review/<round>/prefill_<name>.json
 
 Usage (conda env track_eval):
     python scripts/detection_data/prelabel_round.py export --name r2_prelabel_v1
@@ -32,6 +32,7 @@ import numpy as np
 
 from safetrajai.classes import CLASS_NAMES
 from safetrajai.detection.prefill import suppress_cross_class_overlaps
+from safetrajai.detection_layout import DETECTION_ROOT, REVIEW_ROOT, version_root
 from safetrajai.paths import PROJECT_ROOT
 
 
@@ -46,8 +47,7 @@ prop = _load("propagate_labels", PROJECT_ROOT / "cvat" / "review" / "propagate_l
 review = prop.review
 pilot = _load("build_train_pilot", Path(__file__).with_name("build_train_pilot.py"))
 
-DETECTION_ROOT = PROJECT_ROOT / "dataset" / "detection"
-EXPORTS = DETECTION_ROOT / "exports"
+EXPORTS = DETECTION_ROOT
 RUNS = PROJECT_ROOT / "runs" / "detection" / "finetune"
 BASE_WEIGHTS = PROJECT_ROOT / "models" / "detection" / "yolo11x_base.pt"
 GRAY = 114
@@ -103,7 +103,7 @@ def training_sample(image: np.ndarray, boxes: Sequence[Mapping]) -> tuple[np.nda
 
 
 def image_path(frame: Mapping) -> Path:
-    return DETECTION_ROOT / "human" / "review" / frame["round"] / "images" / frame["image"]
+    return REVIEW_ROOT / frame["round"] / "images" / frame["image"]
 
 
 def reviewed_frames(round_name: str) -> tuple[list[dict], list[dict]]:
@@ -112,7 +112,7 @@ def reviewed_frames(round_name: str) -> tuple[list[dict], list[dict]]:
 
 
 def export(args: argparse.Namespace) -> None:
-    out = EXPORTS / args.name
+    out = version_root(args.name)
     if out.exists():
         raise SystemExit(f"{out} exists; use a new --name")
     pilot_done, round_done = reviewed_frames(args.round)
@@ -144,7 +144,7 @@ def export(args: argparse.Namespace) -> None:
 
 
 def prefill_settings(round_name: str) -> dict:
-    data = json.loads((DETECTION_ROOT / "human" / "review" / round_name / "prefill.json").read_text(encoding="utf-8"))
+    data = json.loads((REVIEW_ROOT / round_name / "prefill.json").read_text(encoding="utf-8"))
     return {key: data[key] for key in ("imgsz", "conf", "low_conf", "large_car_frac", "overlap_iou")}
 
 
@@ -197,18 +197,18 @@ def prefill(args: argparse.Namespace) -> None:
     record = json.loads((EXPORTS / args.name / "export_record.json").read_text(encoding="utf-8"))
     round_name = record["round"]
     answered = set(prop.stored_answers(round_name))
-    current = json.loads((DETECTION_ROOT / "human" / "review" / round_name / "prefill.json").read_text(encoding="utf-8"))
+    current = json.loads((REVIEW_ROOT / round_name / "prefill.json").read_text(encoding="utf-8"))
     settings = prefill_settings(round_name)
     model = YOLO(str(weights_of(args)))
     frames = []
     for number, item in enumerate(current["frames"]):
         if f"f{number}" in answered:
             continue
-        kept, removed, width, height = predict_prefill(model, DETECTION_ROOT / "human" / "review" / round_name / "images" / item["image"],
+        kept, removed, width, height = predict_prefill(model, REVIEW_ROOT / round_name / "images" / item["image"],
                                                        settings, args.device)
         frames.append({"frame": number, "image": item["image"], "width": width, "height": height,
                        "boxes": kept, "removed_overlaps": removed})
-    target = DETECTION_ROOT / "human" / "review" / round_name / f"prefill_{args.name}.json"
+    target = REVIEW_ROOT / round_name / f"prefill_{args.name}.json"
     target.write_text(json.dumps({**settings, "weights": str(weights_of(args).relative_to(PROJECT_ROOT)),
                                   "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                                   "skipped_answered": len(answered), "frames": frames}, indent=1, ensure_ascii=False),

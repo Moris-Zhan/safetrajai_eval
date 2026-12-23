@@ -28,6 +28,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import cv2
 
+from safetrajai.detection_layout import PSEUDO_ROOT
 from safetrajai.paths import PROJECT_ROOT
 from safetrajai.picker.server import load_or_create_token, redact_token
 
@@ -36,8 +37,8 @@ SAMPLE_PATH = REVIEW_DIR / "audit_sample.json"
 RESPONSES_PATH = REVIEW_DIR / "audit_responses.jsonl"
 CURRENT_ANNOTATIONS_PATH = REVIEW_DIR / "pilot_v1_annotations.json"
 BACKUP_PATH = REVIEW_DIR / "backups" / "task3_pre_corrections_20261113T033126Z.json"
-MANIFEST_PATH = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
-IMAGES_ROOT = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images"
+MANIFEST_PATH = PSEUDO_ROOT / "pilot_v1" / "manifest.csv"
+IMAGES_ROOT = PSEUDO_ROOT / "pilot_v1" / "images"
 TOKEN_PATH = REVIEW_DIR / "server_token"
 COOKIE_NAME = "cvat_audit_token"
 CROP_FRAMES = 3

@@ -114,6 +114,6 @@ fair_val（`Markdown/detection/finetune-plan.md` 第 3.6 節）的腳本：
 
 | 腳本 | 環境 | 用途 |
 | --- | --- | --- |
-| `scripts/detection_data/build_fair_val.py --per-camera 50` | track_eval | 從 C000012、C000056 的驗證序列平均抽幀，產生基準模型底稿 `dataset/detection/human/fair_val/prefill.json`（信心 ≥ 0.1；< 0.3 標 `low_conf`） |
+| `scripts/detection_data/build_fair_val.py --per-camera 50` | track_eval | 從 C000012、C000056 的驗證序列平均抽幀，產生基準模型底稿 `dataset/detection/eval/fair_val/prefill.json`（信心 ≥ 0.1；< 0.3 標 `low_conf`） |
 | `cvat/review/create_fair_val_task.py` | cvat_client_venv | 建立 task、上傳影像、匯入底稿（矩形 shape，每類別有 `low_conf` 勾選屬性），task id 寫在 `fair_val/cvat_task.json` |
 | `cvat/review/export_fair_val.py` | cvat_client_venv | 把 task 目前的框匯出成 `fair_val/labels/*.txt`（YOLO）、`annotations_<UTC>.json` 快照與 `data.yaml`；可重複執行 |

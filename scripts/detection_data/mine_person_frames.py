@@ -22,10 +22,11 @@ from typing import Dict, List, Set, Tuple
 
 import cv2
 
+from safetrajai.detection_layout import PSEUDO_ROOT
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 VIDEOS = PROJECT_ROOT / "dataset" / "raw" / "videos"
-MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
-WEIGHTS = PROJECT_ROOT / "models" / "yolo" / "yolo11x_base.pt"
+MANIFEST = PSEUDO_ROOT / "pilot_v1" / "manifest.csv"
+WEIGHTS = PROJECT_ROOT / "models" / "detection" / "yolo11x_base.pt"
 SOURCE_CAMERAS = ("C000011", "C000033", "C000043", "C000048", "C000054", "C000085", "C000256")
 BATCH = 16
 

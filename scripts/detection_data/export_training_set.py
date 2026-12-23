@@ -29,7 +29,7 @@ Rules (agreed in the export-design review):
     unless --no-masks; --no-val-masks masks the train cameras only.
   * No resampling here; per-class box counts are written to export_record.json.
 
-Output: dataset/detection/exports/<version>/{images,labels}/{train,val}/, data.yaml,
+Output: dataset/detection/<version>/{images,labels}/{train,val}/, data.yaml,
         export_record.json, annotations_snapshot.json
 
 Usage (conda env track_eval, needs cv2/numpy/yaml):
@@ -46,16 +46,18 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, List, Sequence, Set, Tuple
 
+import importlib.util
+
 import cv2
 import numpy as np
 import yaml
 
 from safetrajai.classes import CLASS_NAMES
+from safetrajai.detection_layout import PSEUDO_ROOT, version_root
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DETECTION_ROOT = PROJECT_ROOT / "dataset" / "detection"
-MANIFEST = DETECTION_ROOT / "pseudo" / "pilot_v1" / "manifest.csv"
-IMAGES = DETECTION_ROOT / "pseudo" / "pilot_v1" / "images"
+MANIFEST = PSEUDO_ROOT / "pilot_v1" / "manifest.csv"
+IMAGES = PSEUDO_ROOT / "pilot_v1" / "images"
 MASK_DIR = PROJECT_ROOT / "config" / "detection_masks"
 REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 EVAL_CAMERA = "C000025"
@@ -290,13 +292,25 @@ def main() -> None:
                         help="label train frames with base-model predictions at these per-class thresholds (see the docstring)")
     parser.add_argument("--base-ignore-conf", type=float, default=0.1,
                         help="with --base-labels: lowest confidence painted gray when the json has no ignore_conf")
+    parser.add_argument("--labels-weights", type=Path, default=None, metavar="WEIGHTS",
+                        help="label train frames from the consistency check and sub-agent verdicts of these weights")
+    parser.add_argument("--weights-tag", default=None,
+                        help="with --labels-weights: model tag in the agent cache keys (default: the weights file stem)")
+    parser.add_argument("--skip-stems-of", type=Path, default=None, metavar="EXPORT",
+                        help="with --labels-weights: frames the human override replaces or removes in that export "
+                             "(its replaced_stems) get no auto labels and need no check record")
+    parser.add_argument("--check-dir", type=Path, default=None, help="with --labels-weights: folder of <sequence>.jsonl records")
+    parser.add_argument("--agent-cache", type=Path, default=None, help="with --labels-weights: agent_cache.jsonl")
+    parser.add_argument("--calibration", type=Path, default=None, help="with --labels-weights: calibration.json")
+    parser.add_argument("--agent-budget-boxes", type=int, default=None,
+                        help="with --labels-weights: verdict budget in boxes; suspects left without one count as over budget")
     parser.add_argument("--no-masks", action="store_true")
     parser.add_argument("--no-val-masks", action="store_true",
                         help="mask only the train cameras; validation frames stay unmasked (same val split as an unmasked export)")
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
 
-    out_root = DETECTION_ROOT / "exports" / args.version
+    out_root = version_root(args.version)
     if out_root.exists():
         if not args.overwrite:
             sys.exit(f"{out_root} exists; versions are never overwritten silently (use --overwrite for a trial)")
@@ -391,12 +405,16 @@ def main() -> None:
         if image is None:
             sys.exit(f"cannot read {row['image_path']}")
         height, width = image.shape[:2]
-        source_boxes = (pseudo_boxes(DETECTION_ROOT / "pseudo" / "pilot_v1" / "labels" / row["label_path"], width, height)
+        source_boxes = (pseudo_boxes(PSEUDO_ROOT / "pilot_v1" / "labels" / row["label_path"], width, height)
                         if args.pseudo_labels else frame_boxes.get(row_index, []))
         restored_frames += row_index in group_boxes
         split = "val" if is_validation(camera, sequence, args.val) else "train"
         if args.base_labels and split == "train":
             emit(camera, frame_stem(camera, sequence, frame_idx), split, image, *base_boxes(image))
+            continue
+        if args.labels_weights and split == "train":
+            stem = frame_stem(camera, sequence, frame_idx)
+            emit(camera, stem, split, image, *treated_boxes(stem))
             continue
         if args.tiny_person_pseudo and split == "train":
             if tiny_model is None:
@@ -446,6 +464,10 @@ def main() -> None:
                 emit(camera, stem, "train", image, *base_boxes(image))
                 used += 1
                 continue
+            if args.labels_weights:
+                emit(camera, stem, "train", image, *treated_boxes(stem))
+                used += 1
+                continue
             result = model.predict(image, imgsz=640, conf=args.other_class_conf, verbose=False)[0]
             detections = [(int(cls), *map(float, xyxy)) for cls, xyxy in zip(result.boxes.cls.tolist(), result.boxes.xyxy.tolist()) if int(cls) != 0]
             filled = fill_other_boxes(detections, reviewed)
@@ -489,6 +511,16 @@ def main() -> None:
                          "ignore_conf": base_ignore_conf,
                          "boxes_before_mask": dict(base_counts), "gray_boxes": dict(base_gray_counts)}
                         if args.base_labels else None),
+        "labels_weights": ({"weights": str(args.labels_weights), "check_dir": str(args.check_dir),
+                            "agent_cache": str(args.agent_cache) if args.agent_cache else None,
+                            "calibration": str(args.calibration) if args.calibration else None,
+                            "skipped_human_frames": len(skipped_stems), "adopted_kinds": sorted(adopted_kinds), "verdicts_cached": len(verdicts),
+                            "agent_budget_boxes": args.agent_budget_boxes, "budget_exhausted": budget_exhausted,
+                            "gray_ratio": {"mean": round(sum(gray_ratios.values()) / len(gray_ratios), 4) if gray_ratios else 0.0,
+                                           "per_frame": dict(sorted(gray_ratios.items()))},
+                            "treatment_counts": {name: {kind: n for (cls, kind), n in treatment_counts.items() if cls == name}
+                                                 for name in sorted({cls for cls, _ in treatment_counts})}}
+                           if args.labels_weights else None),
         "pseudo_labels": args.pseudo_labels, "annotations_source": str(args.annotations), "box_issues": str(args.box_issues),
     }
     (out_root / "export_record.json").write_text(json.dumps(record, indent=1, ensure_ascii=False), encoding="utf-8")

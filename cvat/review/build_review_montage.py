@@ -27,10 +27,11 @@ from typing import Dict, List, Optional, Set
 import cv2
 import numpy as np
 
+from safetrajai.detection_layout import PSEUDO_ROOT
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
-MANIFEST = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv"
-IMAGES = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images"
+MANIFEST = PSEUDO_ROOT / "pilot_v1" / "manifest.csv"
+IMAGES = PSEUDO_ROOT / "pilot_v1" / "images"
 CELL_W, CELL_H = 240, 180
 COLUMNS, ROWS = 5, 4
 LABEL_H = 24

@@ -15,7 +15,7 @@ Output: <out>/errors.json {"<name>/<camera or combined>/<conf>": {"<class>": {"t
 
 Usage (conda env track_eval):
     python scripts/detection_data/count_detection_errors.py --export ft_v3 --out runs/detection/finetune/errors_v3 \\
-        base=models/yolo/yolo11x_base.pt v3_tiny=runs/detection/finetune/ft_v3_tiny_e0/weights/last.pt
+        base=models/detection/yolo11x_base.pt v3_tiny=runs/detection/finetune/ft_v3_tiny_e0/weights/last.pt
 """
 from __future__ import annotations
 
@@ -27,8 +27,9 @@ from typing import Dict, List, Sequence, Tuple
 
 import yaml
 
+from safetrajai.detection_layout import DETECTION_ROOT
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-EXPORTS = PROJECT_ROOT / "dataset" / "detection" / "exports"
+EXPORTS = DETECTION_ROOT
 
 Box = Tuple[float, float, float, float]  # x1, y1, x2, y2 in pixels
 

@@ -4,11 +4,11 @@
 
 狀態：v3 為止的規則已定案（使用者 2026-11-23、2026-11-24 逐項回覆「都先照建議」或指定修改）。v4 為計畫，尚未執行。2026-11-25 起，之後的資料製作與調教方向以 [`finetune-plan.md`](finetune-plan.md) 為準（目標：在 cctv_all8 與公平鏡頭上贏過基準模型；第 9 節 ft_v4 的方向由它取代）。
 
-用途：說明從原始影片到 YOLO 微調資料集（`dataset/detection/exports/<version>/`）的每個步驟與裁決規則，以及評估要怎麼做才公平。類別邊界（什麼算 car、scooter、small_truck…）另見 [`labeling-guide.md`](labeling-guide.md)，CVAT 操作見 [`cvat-operations.md`](cvat-operations.md)。
+用途：說明從原始影片到 YOLO 微調資料集（`dataset/detection/<version>/`）的每個步驟與裁決規則，以及評估要怎麼做才公平。類別邊界（什麼算 car、scooter、small_truck…）另見 [`labeling-guide.md`](labeling-guide.md)，CVAT 操作見 [`cvat-operations.md`](cvat-operations.md)。
 
-## 0. 資料夾結構（2026-12-21 起）
+## 0. 資料夾結構（2026-12-23 起：以版本為單位）
 
-原始影片在 `dataset/raw/videos/`；追蹤評估資料集（附人工 GT，含 C000025 的調參與保留序列）在 `dataset/track/`（原 `dataset/eval/`）。偵測相關資料都在 `dataset/detection/` 之下，依「誰產生標籤」分成四類：
+原始影片在 `dataset/raw/videos/`；追蹤評估資料集（附人工 GT，含 C000025 的調參與保留序列）在 `dataset/track/`（原 `dataset/eval/`）。偵測相關資料都在 `dataset/detection/` 之下，一個訓練版本就是一份自成一體的 YOLO 資料集；固定評估集與標註來源各自獨立。所有路徑常數集中在 `safetrajai.detection_layout`，腳本不要自己拼字串。
 
 | 資料夾 | 內容 | 標籤來源 |
 |---|---|---|
@@ -180,11 +180,11 @@ python scripts/detection_data/train_finetune.py --export ft_v3 --name ft_v3_e0 \
 ```bash
 # 評估（last.pt；逐鏡頭與合併的逐類別 mAP，結果合併寫進 results.json）
 python scripts/detection_data/eval_finetune.py --export ft_v3 --out runs/detection/finetune/eval_v3c \
-  base=models/yolo/yolo11x_base.pt v3_e0=runs/detection/finetune/ft_v3_e0/weights/last.pt
+  base=models/detection/yolo11x_base.pt v3_e0=runs/detection/finetune/ft_v3_e0/weights/last.pt
 
 # 逐鏡頭、逐類別的 TP／FP／FN（信心門檻 0.15／0.25／0.5，FN 依有效高度 ≤ 32 px 拆分）
 python scripts/detection_data/count_detection_errors.py --export ft_v3 --out runs/detection/finetune/errors_v3 \
-  base=models/yolo/yolo11x_base.pt v3_e0=runs/detection/finetune/ft_v3_e0/weights/last.pt
+  base=models/detection/yolo11x_base.pt v3_e0=runs/detection/finetune/ft_v3_e0/weights/last.pt
 
 # 誤報抽查：先輸出逐框誤報清單（最低信心門檻），再開分層抽樣的審查頁（連接埠 8771，權杖沿用 runs/detection/label_review/server_token）
 python scripts/detection_data/count_detection_errors.py --export ft_v3 --out runs/detection/finetune/errors_v3 --dump-fp person \

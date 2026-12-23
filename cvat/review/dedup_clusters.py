@@ -37,6 +37,7 @@ import numpy as np
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 from safetrajai.reid.dinov2_features import letterbox, MODEL_NAME, INPUT_SIZE  # noqa: E402
+from safetrajai.detection_layout import PSEUDO_ROOT
 
 
 def track_stats(track: dict, manifest: list[dict]) -> dict | None:
@@ -119,8 +120,8 @@ def main() -> None:
     parser.add_argument("--annotations", type=Path,
                          default=PROJECT_ROOT / "runs" / "detection" / "label_review" / "pilot_v1_annotations.json")
     parser.add_argument("--manifest", type=Path,
-                         default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "manifest.csv")
-    parser.add_argument("--images-root", type=Path, default=PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images")
+                         default=PSEUDO_ROOT / "pilot_v1" / "manifest.csv")
+    parser.add_argument("--images-root", type=Path, default=PSEUDO_ROOT / "pilot_v1" / "images")
     parser.add_argument("--label", required=True)
     parser.add_argument("--exclude-ids", default="", help="已經人工覆核過的 track id，不納入分群，逗號分隔")
     parser.add_argument("--center-dist-px", type=float, default=25.0)

@@ -29,6 +29,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import cv2
 
+from safetrajai.detection_layout import PSEUDO_ROOT
 from safetrajai.paths import PROJECT_ROOT
 from safetrajai.picker.server import load_or_create_token, redact_token
 
@@ -36,7 +37,7 @@ REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
 PHASE2_DIR = REVIEW_DIR / "phase2"
 SUGGESTED_DIR = PHASE2_DIR / "masks_suggested"
 CONFIRMED_DIR = PHASE2_DIR / "masks_confirmed"
-IMAGES_ROOT = PROJECT_ROOT / "dataset" / "detection" / "pseudo" / "pilot_v1" / "images"
+IMAGES_ROOT = PSEUDO_ROOT / "pilot_v1" / "images"
 TOKEN_PATH = REVIEW_DIR / "server_token"
 COOKIE_NAME = "cvat_masks_token"
 JPEG_QUALITY = 88
