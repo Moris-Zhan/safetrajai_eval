@@ -7,7 +7,7 @@
 **名詞**：「基準模型」（程式與輸出欄位用 `base`）指 `models/detection/yolo11x_dennis.pt`。新工具改讀複本 `models/detection/yolo11x_base.pt`。既有情境 config 與 golden 仍引用原檔名，不改。
 
 **目標**（使用者 2026-11-25）：新模型的偵測結果要比基準模型好，同時滿足兩個條件：
-1. 在 `dataset/track/cctv_all8/annotations_all8`（C000025，6 段人工 GT）上贏過基準模型。
+1. 在 `dataset/track/cctv_all8_v1/sources/annotations`（C000025，6 段人工 GT；舊版面是 `cctv_all8/annotations_all8`）上贏過基準模型。
 2. 在公平鏡頭 C000012＋C000056 上，不能比基準模型差。
 
 第 2 條是因為基準模型訓練時用過 C000025（使用者確認），單看 C000025 會偏向基準模型的記憶。
@@ -64,7 +64,7 @@ Ultralytics val，數字是 mAP50-95：
 ## 2. 原則
 
 1. **C000025 永遠不進訓練資料**（smoke 測試會檢查）。基準模型在 C000025 上的推論只用於診斷與門檻驗證。
-2. **cctv_all8 分成 tune 與 holdout**（`dataset/track/cctv_all8_subsets/`）：
+2. **cctv_all8_v1 分成 tune 與 holdout**（`dataset/track/cctv_all8_v1/splits/{tune,holdout}.txt`，取代舊的 `cctv_all8_subsets/`）：
    - tune：145630_1/2、150634_1/2，共 4 段，所有比較與選擇都在這裡做。
    - holdout：152639_1/2，沒有 truck。只在最後驗收時跑，**總共最多 3 次**，並記錄用了幾次。
 3. **風格以 GT 為準**。每個資料改動都要先用風格比較（第 3.5 節）量化，確認讓資料更接近 GT 才採用。不再做逐條審查；人工只修正明確的錯誤。
@@ -338,6 +338,37 @@ Ultralytics val，數字是 mAP50-95：
 | Q10 | 從基準模型開始，640、AdamW lr0 1e-4、凍結 10 層、50 epoch、last.pt、2 seed；順序是 E0 → v5a → v5b（→ WiSE） |
 - 暫時底稿模型（2026-12-16，使用者決定）：第二輪完成 169 幀時，用人工標籤訓練一個只用來產生底稿的暫時模型，換掉還沒打開的幀的底稿，覆核照常進行。
   - 名稱 `r2_prelabel_v1`，不是微調候選。資料是試點 150 幀，加上第二輪已完成的幀扣掉保留幀，ignore 框塗灰；保留幀是每段序列約 20% 的已完成幀（34 幀），不參與訓練。
-  - 設定：從基準模型開始，AdamW、lr 1e-4、凍結 10 層、30 epoch，匯出在 `dataset/detection/exports/r2_prelabel_v1`（`scripts/detection_data/prelabel_round.py export`）。
+  - 設定：從基準模型開始，AdamW、lr 1e-4、凍結 10 層、30 epoch，匯出在 `dataset/detection/r2_prelabel_v1`（`scripts/detection_data/prelabel_round.py export`）。
   - 換底稿前，在保留幀上用相同的底稿規則比較兩個模型，計算改成人工答案需要幾次修改（補框、刪除、改類別、調整框）；暫時模型明顯比較少、使用者同意後才換。
   - 只換沒有答案、CVAT 也沒被改過的幀（`cvat/review/apply_prelabel.py`，先備份）；這些幀在 `prefill.json` 標成 `part: active_prelabel`，修正率與基準模型底稿分開統計，原檔留在 `prefill_base.json`。
+
+## 8. 精煉輪次（change `iterative-label-refinement`，2026-12-21 起）
+
+人工覆核停止後，改以人工標籤當基準、自動標籤擴充樣本數，用自動檢查取代人工審查。設計細節見 `openspec/changes/iterative-label-refinement/design.md`；這裡只記流程與結果。
+
+### 8.1 流程（每一輪）
+1. 標籤產生模型：最近一個被接受的 YOLO11x；第 1 輪用參考偵測模型 `models/detection/yolo11x_base.pt`。
+2. `export_training_set.py` 匯出 `dataset/detection/ft_r<N>/`（YOLO 版面），再跑一致性檢查（`consistency_check.py`：多尺度與水平翻轉推論、前後 ±2 幀時序），每個框標成 `stable`、`suspect` 或 `low`。
+3. 可疑框交給子代理判斷（每批 12 格的裁切拼圖），不可靠的判斷一律改成塗灰；人工訓練幀以 `export_human_override.py` 覆蓋。
+4. `refine_round.py train` 依策略（lr、凍結方式、人工幀重複次數、自動標籤比例、imgsz）產生訓練清單並訓練，每次嘗試記在 `runs/detection/finetune/refine/r<N>/trials.jsonl`；最多 8 次，被接受就結束這一輪，該模型成為下一輪的標籤產生模型。
+5. 訓練、匯出與評估集都在 `dataset/detection/` 的版本式結構內：訓練集 `ft_r<N>/`，固定評估集 `eval/{fair_val,refine_val}/`，標註來源 `sources/`。
+
+### 8.2 門檻（`decide()`，純函式）
+- `refine_val` 與 `tune`（C000025）的標準答案是參考偵測模型自己的框，所以以 **mAP50** 判定；獨立標註的 `fair_val` 以 **mAP50-95** 判定。
+- `refine_val` 6 類平均至少 +0.010（2 倍雜訊底線 0.005）且逐類不下降；`fair_val` 合計不下降；`tune` 偵測平均下降不超過 0.05、逐類不超過 0.08；第 2 輪起還要比上一輪好。
+- 正式驗收（`decide_holdout()`）：保留序列、三個追蹤情境，只看 ByteTrack 整體 HOTA ≥ 參考偵測模型 − 0.02；上限 3 次，要使用者要求才做，且要先補跑 seed 1。
+
+### 8.3 外部送出的範圍
+- 只有可疑框的裁切拼圖（框外擴 50%）與批次說明，經 Claude Code 的子代理判斷；不送整張影格，不送評估 GT，不送路徑以外的專案資料。
+- 偵測器權重不上傳 Hugging Face；官方 COCO 權重從 Ultralytics 或 YOLOv13 官方 release 下載，YOLOv13 固定在 commit `7982e4ec3f4ba06a643af63a84e9231cfd71f353`。
+- 評測報告 artifact 為私人，只含表格數字，不含影像。
+
+### 8.4 `det_bench` 例外
+`track_eval` 固定 `ultralytics==8.3.141`（凍結的追蹤器覆寫其方法），不能升級，也無法載入 YOLO26 與 YOLOv13。多架構比較因此使用獨立環境：`det_bench`（`ultralytics==8.4.253`，YOLO11／12／26、RT-DETR）與 `det_bench_v13`（YOLOv13 fork，8.3.63）；它們只用於訓練與偵測評估，追蹤驗證一律在 `track_eval`。
+同一份權重在 8.3.x 與 8.4.253 的驗證程式下 mAP 不同（`r2_t2` 差 0.003～0.013，COCO 起點的 YOLO11x 最多 0.111），原因是 Ultralytics 驗證行為，所以兩個版本的結果分開列，排名只在同一個驗證程式內比較。
+
+### 8.5 結果
+- 第 2 輪 `r2_t2` 被接受（`refine_val` mAP50 平均 +0.123、`fair_val` +0.030、`tune` −0.019、比上一輪 +0.015）；`imgsz 960` 的 `r3_t1` 未被接受。權重放在 `models/detection/yolo11x_refined_r2_t2.pt`，不接到任何情境設定，尚未通過 holdout 正式驗收。
+- `fair_val` mAP50-95：參考模型 0.5086、`r2_t2` 0.5390、YOLO11x（COCO 起點）0.4320。三個評估集的完整多架構比較見 `models/detection/評測報告_標籤精煉與多架構比較.md`。
+- 調參序列追蹤（ByteTrack HOTA）：參考模型 0.7870、`r2_t2` 0.7766、YOLO11x（COCO）0.6766。
+- `r2_t2` 的架構是專案自訂的 YOLO11x（深度 1.33、寬度 1.25，1.456 億參數），與官方 YOLO11x（5,688 萬）不同；比較時要分開看「微調」與「架構／預訓練」的差異。

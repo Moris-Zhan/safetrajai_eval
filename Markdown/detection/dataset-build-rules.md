@@ -21,7 +21,9 @@
 | `exports/temp/` | 2026-12-21 隔離的過時匯出（`ft_v1`、`ft_v1_trial`、`ft_v2`、`ft_v2_pseudo`、`ft_v3_trial`、`ft_v3_rep3`、`ft_v3_tiny`、`ft_e1`、`r2_prelabel_v1`、`ft_e0`、`ft_v3`），見該目錄的 `DO_NOT_USE.md` | — |
 | `temp/` | 隔離區，見 `temp/DO_NOT_USE.md` | — |
 
-目前 `exports/` 只保留 `ft_e2`（train 2,869／val 816 幀：`ft_e0` 的影格，其中試點 150 幀與第二輪 850 幀換成人工標籤），作為精煉的起點；`ft_e0`、`ft_v3` 也已隔離到 `exports/temp/`。`exports/` 留在原位，因為既有 `data.yaml` 與訓練紀錄寫的是絕對路徑。`runs/` 底下 2026-12-21 以前的訓練紀錄、log 仍是舊路徑，屬於歷史紀錄，不改。
+新的精煉輸出照這個結構：匯出的訓練集寫到 `dataset/detection/<version>/`（`version_root()` 會拒絕 `eval`、`sources`、`temp` 等保留名稱），評估集在 `eval/`，標註來源在 `sources/`。
+
+目前只保留 `ft_e2`（train 2,869／val 816 幀：`ft_e0` 的影格，其中試點 150 幀與第二輪 850 幀換成人工標籤）作為精煉的起點，加上精煉輪次產生的 `ft_r1`、`ft_r2`、`ft_r2_auto`；`ft_e0`、`ft_v3` 等已隔離到 `temp/`。2026-12-23 搬遷時，`data.yaml`、`runs/detection/` 的訓練紀錄與清單檔（`args.yaml`、`train_record.json`、`lists/*.txt`）、`models/detection/*.json` 旁檔中的路徑都已改寫為新路徑；`.log` 與 `labels.cache`（Ultralytics 會自動重建）沒有改。搬遷紀錄見 `dataset/detection/sources/migration_report.md`。
 
 ## 1. 總流程
 

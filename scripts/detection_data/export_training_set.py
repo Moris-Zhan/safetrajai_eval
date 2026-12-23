@@ -27,6 +27,12 @@ Rules (agreed in the export-design review):
     ignore_conf defaults to --base-ignore-conf. No human corrections are applied to train (no group/unsure gray
     boxes). Validation keeps the CVAT labels, so the fair-camera evaluation is unchanged. Camera masks still apply
     unless --no-masks; --no-val-masks masks the train cameras only.
+  * --labels-weights WEIGHTS (openspec change iterative-label-refinement, D5): like --base-labels, but the train labels
+    come from the consistency-check records of those weights (--check-dir, one <sequence>.jsonl per sequence, made by
+    refine_round.py check): stable boxes are labels, low-confidence boxes gray, and each suspect box follows its
+    sub-agent verdict from --agent-cache when that judgment kind is adopted in --calibration (agent_verdicts.treat_frame);
+    everything else is gray. --agent-budget-boxes N marks suspects without a verdict as over budget once N verdicts exist.
+    The per-class treatment counts go to export_record.json.
   * No resampling here; per-class box counts are written to export_record.json.
 
 Output: dataset/detection/<version>/{images,labels}/{train,val}/, data.yaml,
@@ -339,6 +345,49 @@ def main() -> None:
         base_ignore_conf = float(json.loads(args.base_labels.read_text(encoding="utf-8")).get("ignore_conf", args.base_ignore_conf))
         if base_ignore_conf > min(base_thresholds.values()):
             sys.exit(f"ignore_conf {base_ignore_conf} is above the lowest class threshold")
+    if args.labels_weights and (args.base_labels or args.pseudo_labels or args.tiny_person_pseudo):
+        sys.exit("--labels-weights replaces the train labels; it cannot be combined with --base-labels/--pseudo-labels/--tiny-person-pseudo")
+    treated_frames: Dict[str, dict] = {}
+    treatment_counts: Counter = Counter()
+    gray_ratios: Dict[str, float] = {}
+    verdict_module = None
+    verdicts: Dict[str, str] = {}
+    adopted_kinds: Set[str] = set()
+    budget_exhausted = False
+    weights_tag = args.weights_tag or (args.labels_weights.stem if args.labels_weights else "")
+    if args.labels_weights:
+        if not (args.check_dir and args.check_dir.is_dir()):
+            sys.exit("--labels-weights needs --check-dir with the consistency-check records (refine_round.py check --run)")
+        spec = importlib.util.spec_from_file_location("agent_verdicts", Path(__file__).with_name("agent_verdicts.py"))
+        verdict_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(verdict_module)
+        for path in sorted(args.check_dir.glob("*.jsonl")):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    frame_record = json.loads(line)
+                    treated_frames[frame_record["stem"]] = frame_record
+        cached = verdict_module.read_cache(args.agent_cache) if args.agent_cache and args.agent_cache.exists() else []
+        verdicts = {entry["key"]: entry["verdict"] for entry in cached if entry.get("verdict")}
+        calibration = (json.loads(args.calibration.read_text(encoding="utf-8"))
+                       if args.calibration and args.calibration.exists() else {})
+        adopted_kinds = verdict_module.adopted_kinds(calibration)
+        budget_exhausted = args.agent_budget_boxes is not None and len(verdicts) >= args.agent_budget_boxes
+
+    skipped_stems: Set[str] = set()
+    if args.skip_stems_of:
+        skipped_stems = set(json.loads((args.skip_stems_of / "export_record.json").read_text(encoding="utf-8"))["replaced_stems"])
+
+    def treated_boxes(stem: str) -> Tuple[List[Box], List[Box]]:
+        if stem in skipped_stems:
+            return [], []
+        if stem not in treated_frames:
+            sys.exit(f"{stem}: no consistency-check record in {args.check_dir}; run refine_round.py check first")
+        labels, gray, counts = verdict_module.treat_frame(treated_frames[stem], weights_tag, verdicts,
+                                                          adopted_kinds, budget_exhausted)
+        treatment_counts.update(counts)
+        gray_ratios[stem] = verdict_module.gray_ratio(labels, gray)
+        return labels, gray
+
     base_model = None
     base_counts: Counter = Counter()
     base_gray_counts: Counter = Counter()

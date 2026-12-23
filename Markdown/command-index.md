@@ -80,7 +80,7 @@ Homography 鏡頭設定（`config/homography/<camera>.yaml`）依下列順序操
 
 ## 偵測資料與 CVAT 覆核
 
-這條線用目前在用的偵測權重（`models/yolo/yolo11x_dennis.pt`）產生偽標籤，匯入自架的 CVAT，再以腳本輔助人工覆核，用來精煉偵測資料集。背景與決議見 [`training_eval_audit.md`](training_eval_audit.md)，CVAT 的啟停與覆核流程見 [`detection/cvat-operations.md`](detection/cvat-operations.md)，標註規則見 [`detection/labeling-guide.md`](detection/labeling-guide.md)。
+這條線用目前在用的偵測權重（`models/detection/yolo11x_dennis.pt`）產生偽標籤，匯入自架的 CVAT，再以腳本輔助人工覆核，用來精煉偵測資料集。背景與決議見 [`training_eval_audit.md`](training_eval_audit.md)，CVAT 的啟停與覆核流程見 [`detection/cvat-operations.md`](detection/cvat-operations.md)，標註規則見 [`detection/labeling-guide.md`](detection/labeling-guide.md)。
 
 ### 取樣與偽標籤
 

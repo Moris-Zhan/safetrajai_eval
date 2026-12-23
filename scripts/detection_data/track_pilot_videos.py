@@ -16,6 +16,8 @@ YOLO11x__<class>/data/<seq>.txt），供之後對齊 pilot_v1 manifest 的取樣
 """
 from __future__ import annotations
 
+import argparse
+
 from safetrajai.evaluation.config_loader import load_config
 from safetrajai.evaluation.mot_format import save_mot_format
 from safetrajai.paths import CONFIG_DIR, PROJECT_ROOT
@@ -44,6 +46,7 @@ PILOT_FILES = [
 
 
 def main() -> None:
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     load_track_config(str(TRACK_CONFIG_PATH))
     cfg = load_config(str(TRACK_CONFIG_PATH))
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)

@@ -46,6 +46,19 @@ def add_freeze_bn_callbacks(model) -> None:
     model.add_callback("on_train_batch_start", bn_eval)
 
 
+def write_list_data_yaml(export: Path, train_list: Path) -> Path:
+    """Data yaml of an export whose training images come from an image list (strategy trials of the label refinement);
+    validation stays the export's own val split. Written beside the list."""
+    import yaml
+
+    names = yaml.safe_load((export / "data.yaml").read_text(encoding="utf-8"))["names"]
+    target = train_list.with_name(f"{train_list.stem}_data.yaml")
+    target.write_text(yaml.safe_dump({"path": str(export), "train": str(train_list),
+                                      "val": str(export / "images" / "val"), "names": names},
+                                     sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return target
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--export", required=True, help="export version under dataset/detection/")
@@ -66,6 +79,9 @@ def main() -> None:
                         help="keep every BatchNorm in eval mode (running stats never change; affine weights still train). "
                              "Ultralytics only does this for --freeze layers; the drift of the other BN stats alone cost "
                              "0.024 tune mAP50-95 in one epoch at lr0 0 (finetune-plan.md, E0 diagnostics)")
+    parser.add_argument("--train-list", type=Path, default=None,
+                        help="image list (txt, repeated lines allowed) used as the training set instead of the export's "
+                             "images/train; validation stays the export's val split")
     parser.add_argument("--resume", action="store_true", help="continue the existing run --name from its weights/last.pt (all other options come from that run)")
     parser.add_argument("--workers", type=int, default=8, help="dataloader workers (lower it if training segfaults)")
     args = parser.parse_args()
@@ -73,6 +89,10 @@ def main() -> None:
     data_yaml = EXPORTS / args.export / "data.yaml"
     if not data_yaml.exists():
         raise SystemExit(f"{data_yaml} not found; run export_training_set.py first")
+    if args.train_list is not None:
+        if not args.train_list.exists():
+            raise SystemExit(f"{args.train_list} not found")
+        data_yaml = write_list_data_yaml(EXPORTS / args.export, args.train_list.resolve())
     if (RUNS / args.name).exists() and not args.resume:
         raise SystemExit(f"{RUNS / args.name} exists; use a new --name for every run")
 
@@ -119,7 +139,7 @@ def main() -> None:
     export_record = json.loads((EXPORTS / args.export / "export_record.json").read_text(encoding="utf-8"))
     (run_dir / "train_record.json").write_text(json.dumps({
         "started_utc": started, "finished_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "weights": str(args.weights), "export": args.export, "options": options, "git_commit": commit,
+        "weights": str(args.weights), "export": args.export, "train_list": str(args.train_list) if args.train_list else None, "options": options, "git_commit": commit,
         "export_record": export_record}, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
