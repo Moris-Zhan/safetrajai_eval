@@ -126,7 +126,51 @@ Detectors evaluated on the 6 project classes (2026-12-24). `fair_val` is indepen
 
 </details>
 
-### Tracking accuracy: C000025 acceptance baseline
+### Tracking accuracy: C000025
+
+Tracking scenarios on the evaluation camera C000025, `tune` subset (4 sequences, 2,549 ground-truth detections after the ROI), overall over all classes. Only the detector weights are replaced in each scenario config (2026-12-21).
+
+| Scenario | Tracker | Re-ID | Detector | tune<br><sup>HOTA | tune<br><sup>DetA | tune<br><sup>AssA | tune<br><sup>IDSW |
+|---|---|---|---|---:|---:|---:|---:|
+| [`bytetrack.yaml`](config/tracking/bytetrack.yaml) | ByteTrack | off | `yolo11x_base` | 78.70 | 76.49 | 82.29 | 17 |
+| [`botsort_noreid.yaml`](config/tracking/botsort_noreid.yaml) | BoTSORT | off | `yolo11x_base` | **84.49** | 82.28 | **87.85** | **7** |
+| [`botsort_reid.yaml`](config/tracking/botsort_reid.yaml) | BoTSORT | per class, YOLO encoder | `yolo11x_base` | 83.49 | **82.34** | 85.69 | 17 |
+
+<details>
+<summary>Table notes and evaluation protocol</summary>
+
+- Source: `runs/detection/finetune/refine/track/reference/track_eval.json` (not in git), written by `refine_round.py track`; the scenario configs in `config/tracking/` are used unchanged except for the detector weights, the split and the output folder.
+- The holdout subset was not run for these scenarios: it is reserved for the formal acceptance, which has not been run.
+- The Re-ID acceptance baseline `botsort_reid_timm.yaml` (detector `yolo11x_dennis.pt`) is not in this table because only per-class scores were recorded for it; see the per-class table below.
+- Per-frame tracking time was measured only in the 2026-10-12 Re-ID comparison on all 6 sequences: 0.0081 s with Re-ID off and 0.0767 s with `dinov2s_v3` on (`botsort_reid_timm.yaml`), 0.839 s and 1.181 s for the older `botsort_noreid` / `botsort_reid` structure ([`baseline-scores.md`](document/tracking/baseline-scores.md)).
+- `yolo11x_base.pt` and `yolo11x_dennis.pt` are listed by their file names; they were not compared byte for byte.
+- Per-class table: the tune subset has no bus ground truth (its only bus lies outside the ROI and is ignored); the holdout subset has no truck ground truth. The bus score comes from a single track of 21 frames and is only a single-case signal.
+- Scores come from one camera and 6 short sequences, so they cannot be compared with published MOT benchmark numbers.
+- **Evaluation camera**: C000025 (Zhonghua 3rd Rd. and Minsheng 2nd Rd., north-east corner), 6 sequences of 15 seconds, about 5 fps, 640×480, 6 classes. Dataset id `cctv_all8_v1`, `role: eval`, used for evaluation only.
+- **Subsets**: `tune` (4 sequences) is for parameter tuning and acceptance comparisons; `holdout` (2 sequences) is for final confirmation only and must not be used for tuning (`fusion_distance_stats.py` refuses to read it).
+- **ROI**: stage2 marks manual ground truth outside the ROI as ignore (UA-DETRAC style), matches predictions to all ground truth one-to-one at IoU ≥ 0.5, and then removes the ignored matches, so false positives only come from inside the ROI.
+- **Detection evaluation**: uses the manual ground truth as the reference and currently applies no ROI; the report says "ROI: not applied (full frame)".
+- **Grid-search score** is `HOTA.AssA_mean`, an association metric, not HOTA. The reports also give an arithmetic mean over sequences that have ground truth, and the two can disagree.
+- Comparison conditions, older settings, subset sequences and per-class scores: [`document/tracking/baseline-scores.md`](document/tracking/baseline-scores.md).
+
+</details>
+
+<details>
+<summary>Detector × scenario (tune HOTA / IDSW)</summary>
+
+| Detector | `bytetrack` | `botsort_noreid` | `botsort_reid` |
+|---|---:|---:|---:|
+| `yolo11x_base` (reference) | **78.70** / 17 | **84.49** / **7** | **83.49** / **17** |
+| `r1_t4` (refinement round 1) | 77.66 / 24 | 83.00 / 17 | 81.92 / 27 |
+| `r2_t2` (refinement round 2) | 77.66 / 21 | 82.79 / 14 | 81.75 / 27 |
+| YOLO11x (COCO, 100 epochs) | 67.66 / **15** | 71.70 / 13 | 71.14 / 23 |
+
+Source: `runs/detection/finetune/refine/track/<detector>/track_eval.json` (2026-12-21 to 2026-12-23). The fine-tuned detectors score higher on `fair_val` (see [Detection checkpoints](#detection-checkpoints)) but track slightly worse on C000025.
+
+</details>
+
+<details>
+<summary>Per-class acceptance baseline (<code>botsort_reid_timm</code>)</summary>
 
 `botsort_reid_timm.yaml` with Re-ID off for all 6 classes, detector `yolo11x_dennis.pt` (2026-10-12).
 
@@ -138,18 +182,6 @@ Detectors evaluated on the 6 project classes (2026-12-24). `fair_val` is indepen
 | small_truck | 88.70 | 0 | 96.72 | 0 |
 | bus | n/a | 0 | 94.97 | 0 |
 | truck | 93.54 | 0 | n/a | 0 |
-
-<details>
-<summary>Table notes and evaluation protocol</summary>
-
-- The tune subset has no bus ground truth (its only bus lies outside the ROI and is ignored); the holdout subset has no truck ground truth. The bus score comes from a single track of 21 frames and is only a single-case signal.
-- Scores come from one camera and 6 short sequences, so they cannot be compared with published MOT benchmark numbers.
-- **Evaluation camera**: C000025 (Zhonghua 3rd Rd. and Minsheng 2nd Rd., north-east corner), 6 sequences of 15 seconds, about 5 fps, 640×480, 6 classes. Dataset id `cctv_all8_v1`, `role: eval`, used for evaluation only.
-- **Subsets**: `tune` (4 sequences) is for parameter tuning and acceptance comparisons; `holdout` (2 sequences) is for final confirmation only and must not be used for tuning (`fusion_distance_stats.py` refuses to read it).
-- **ROI**: stage2 marks manual ground truth outside the ROI as ignore (UA-DETRAC style), matches predictions to all ground truth one-to-one at IoU ≥ 0.5, and then removes the ignored matches, so false positives only come from inside the ROI.
-- **Detection evaluation**: uses the manual ground truth as the reference and currently applies no ROI; the report says "ROI: not applied (full frame)".
-- **Grid-search score** is `HOTA.AssA_mean`, an association metric, not HOTA. The reports also give an arithmetic mean over sequences that have ground truth, and the two can disagree.
-- Comparison conditions, older settings, subset sequences and per-class scores: [`document/tracking/baseline-scores.md`](document/tracking/baseline-scores.md).
 
 </details>
 
@@ -293,7 +325,7 @@ Per-class appearance features for BoTSORT: crops are collected from the source c
 
 | Experiment | Result |
 |---|---|
-| `dinov2s_v3` switched on, baseline above | IDSW, IDP and TP unchanged for all 6 classes; per-frame tracking time about 9.5× higher. Kept off. |
+| `dinov2s_v3` switched on, `botsort_reid_timm` baseline | IDSW, IDP and TP unchanged for all 6 classes; per-frame tracking time about 9.5× higher. Kept off. |
 | Appearance-separability gate on 4 candidate models | `_lowres` and `_both` pass the gate after the object-pair rule; the gain did not carry over to tracking. |
 | 40 acceptance configurations on `dinov2s_v3_both` (gate, veto, original fusion × person / car / scooter / small_truck / truck) | No class passed. The center gate made car (IDSW 2 up to 18) and scooter (4 up to 28-40) clearly worse; the veto and the original fusion changed nothing. |
 | Re-run on the `botsort_noreid` structure (2026-11-10) | Only scooter met the rule: AssA 0.7815 to 0.7933, IDP 0.8997 to 0.9480, IDSW 6 to 8. The report treats it as preliminary, and it does not transfer to the `botsort_reid_timm` baseline, where no class improved. |
