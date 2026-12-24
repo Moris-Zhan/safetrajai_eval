@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../../.."
 
 PORT="${PICKER_PORT:-8765}"
-LOG="${PICKER_LOG:-runs/picker/server.log}"
+LOG="${PICKER_LOG:-runs/tools/picker/server.log}"
 
 # 沒帶權杖的請求會得到 401，代表服務在線；沒有人在聽時 curl 會失敗。
 if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:${PORT}/"; then
