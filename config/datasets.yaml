@@ -4,7 +4,7 @@
 # 詳見 document/project/config-reference.md 第 2 節。
 #
 # role：eval（附人工 GT、只用於評估）或 source（無人工 GT、用來產生訓練資料），見 CONTEXT.md。
-#       eval 與 source 的 cameras 不得重疊（tests/test_smoke.py 檢查）。
+#       eval 與 source 的 cameras 不得重疊（tests/project/test_smoke.py 檢查）。
 # layout：annotated（<root>/<run_det_eval_dir>/annotation_<seq>/<seq>.mp4）、
 #         raw（<root>/<camera>/<seq>.mp4，只探索 cameras 清單內的鏡頭）
 #         或 mot_v1（版本化 MOTChallenge 資料集：<root>/sources/videos/<seq>.mp4、<root>/sequences/<seq>/gt、

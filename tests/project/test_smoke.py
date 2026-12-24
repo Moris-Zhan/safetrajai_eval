@@ -17,7 +17,9 @@ import yaml
 
 import safetrajai
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+from safetrajai.paths import PROJECT_ROOT
+
+REPO_ROOT = PROJECT_ROOT
 CONFIG_DIRS = ("", "tracking", "grid_search", "reid", "collision")
 CONFIG_PATHS = sorted(p for d in CONFIG_DIRS for p in (REPO_ROOT / "config" / d).glob("*.yaml"))
 # cvat/nuclio/ holds nuclio function code (CVAT automatic-annotation handler):

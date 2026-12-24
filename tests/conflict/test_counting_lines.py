@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from safetrajai.paths import PROJECT_ROOT
 from safetrajai.collision.counting.lines import CountingLine, load_counting_lines, resolve_counting_lines
 from safetrajai.picker.yaml_output import counting_lines_yaml
 
@@ -109,7 +110,7 @@ def test_bad_counting_blocks_are_rejected(block, message: str) -> None:
         load_counting_config(block)
 
 
-SHIPPED_LINE_FILES = sorted((Path(__file__).resolve().parents[1] / "config" / "counting_lines").glob("*.yaml"))
+SHIPPED_LINE_FILES = sorted((PROJECT_ROOT / "config" / "counting_lines").glob("*.yaml"))
 
 
 @pytest.mark.parametrize("path", SHIPPED_LINE_FILES, ids=lambda p: p.name)

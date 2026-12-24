@@ -73,7 +73,7 @@
 | 我想要… | 做法 |
 |---|---|
 | 跑基準評估 | `python track_eval.py --config config/tracking/bytetrack.yaml` |
-| 做新實驗 | 複製一份基準檔到同資料夾並改名，只改要試的鍵；**不要覆寫基準情境**。新增的 yaml 還要在 `README.md` 或 `document/HOW-to-USE.md` 提到檔名，否則 `tests/test_readme_coverage.py` 會失敗 |
+| 做新實驗 | 複製一份基準檔到同資料夾並改名，只改要試的鍵；**不要覆寫基準情境**。新增的 yaml 還要在 `README.md` 或 `document/HOW-to-USE.md` 提到檔名，否則 `tests/project/test_readme_coverage.py` 會失敗 |
 | 只重算 stage2 | `python document/tracking/scripts/pipeline/run_evaluation.py --config <config>`，或在 config 設 `stages.run_stage1: false` |
 | 只跑某幾支鏡頭 | `paths.cameras: [<camera>, ...]` |
 | 縮小評估範圍 | 調整 `eval_flags.run_det_eval`、`eval_flags.run_track_eval`；或讓 `paths.SOURCE_VIDEO_DIR` 指向只放該序列的資料夾 |
@@ -164,7 +164,7 @@ class_tracking:
 
 1. 複製最接近的基準檔到同資料夾並改名，例如 `config/tracking/my_experiment.yaml`。
 2. 只改要試的鍵；改 `class_tracking_params` 時，每個類別都要有合法的 `track_buffer`。
-3. 在 `README.md` 或 `document/HOW-to-USE.md` 提到新檔名（`tests/test_readme_coverage.py` 會檢查）。
+3. 在 `README.md` 或 `document/HOW-to-USE.md` 提到新檔名（`tests/project/test_readme_coverage.py` 會檢查）。
 4. 驗證載入：
 
    ```bash
@@ -345,7 +345,7 @@ stage3 只讀 stage1 產生的 7 欄 MOT 軌跡，不讀人工 GT。與基準 `b
 
 - 影響：用同一批軌跡比較，現行版本的 PET 事件數會少於用舊工具算出的數量。合成資料中被略過的配對有八成以上，在舊版會被算成 PET < 2.5 秒；真實場景的比例沒有量測過。
 - 邊界：進出衝突區用 `<=`（舊版是 `<`），只影響距離恰好等於 `pet_zone_m` 的點。
-- 測試：`tests/test_conflict_metrics.py::test_no_pet_when_paths_stay_apart`。
+- 測試：`tests/conflict/test_conflict_metrics.py::test_no_pet_when_paths_stay_apart`。
 - `summary.json` 的 `limitations` 目前沒有列出這一項；加進去會改變 `conflict` 類別的輸出，需要重建黃金比對基準。
 
 > ⚠️ 未經實測校正的事件數與指標只能當技術訊號，不能當成正式的安全結論。C000025 上的事件多在畫面遠端，那裡投影誤差最大。
@@ -396,7 +396,7 @@ datasets:
 | 鍵 | 說明 |
 |---|---|
 | `root` | 資料集根目錄 |
-| `role` | `eval`：附人工 GT，只用於評估；`source`：沒有人工 GT，用來產生訓練資料。**`eval` 與 `source` 的鏡頭不得重疊**（`tests/test_smoke.py` 檢查），評估鏡頭也不能進任何訓練資料 |
+| `role` | `eval`：附人工 GT，只用於評估；`source`：沒有人工 GT，用來產生訓練資料。**`eval` 與 `source` 的鏡頭不得重疊**（`tests/project/test_smoke.py` 檢查），評估鏡頭也不能進任何訓練資料 |
 | `layout` | `annotated`：`<root>/<run_det_eval_dir>/annotation_<seq>/<seq>.mp4`；`raw`：`<root>/<camera>/<seq>.mp4`，只探索 `cameras` 清單內的鏡頭；`mot_v1`：`<root>/sources/videos/<seq>.mp4`、GT 在 `<root>/sequences/<seq>/gt`，情境檔用 `paths.SPLIT`（`splits` 清單內的名稱，預設 `all`）選 `splits/<split>.txt` |
 | `cameras` | 這個資料集登記的鏡頭；情境檔的 `paths.cameras` 只能取它的子集 |
 | `run_det_eval_dir`、`run_track_eval_dir` | `annotated` 版面的來源子目錄名稱，也是 `OUTPUT_ROOT` 下輸出子目錄的名稱（`mot_v1` 只當輸出子目錄名稱） |

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from safetrajai.paths import PROJECT_ROOT
 from safetrajai.collision.homography.camera_config import load_camera_config, update_camera_config_fields
 
 
@@ -14,7 +15,7 @@ def write_config(tmp_path: Path, extra: str = "") -> Path:
 
 
 SHIPPED_VIEW_POINT_PATHS = [
-    path for path in sorted((Path(__file__).resolve().parents[1] / "config" / "homography").glob("*.yaml"))
+    path for path in sorted((PROJECT_ROOT / "config" / "homography").glob("*.yaml"))
     if load_camera_config(path).camera_view_point is not None
 ]
 

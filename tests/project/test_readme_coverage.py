@@ -11,7 +11,9 @@ from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+from safetrajai.paths import PROJECT_ROOT
+
+REPO_ROOT = PROJECT_ROOT
 DOCUMENTED_FILES = (REPO_ROOT / "README.md", *sorted((REPO_ROOT / "document").rglob("HOW-to-USE.md")), REPO_ROOT / "cvat" / "HOW-to-USE.md")
 README_TEXT = "\n".join(path.read_text(encoding="utf-8") for path in DOCUMENTED_FILES if path.is_file())
 

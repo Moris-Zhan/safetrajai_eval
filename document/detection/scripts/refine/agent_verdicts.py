@@ -5,7 +5,7 @@ prepare: suspect boxes of the consistency check -> montages of 12 cells (4 x 3, 
 collect: verdict_<k>.json written by a sub-agent -> validated records appended to agent_cache.jsonl; anything missing or
          outside the legal options is undecided (painted gray later, counted in the report).
 
-The pure functions are tested in tests/test_agent_verdicts.py; refine_round.py agent-prepare / agent-collect call them.
+The pure functions are tested in tests/detection/test_agent_verdicts.py; refine_round.py agent-prepare / agent-collect call them.
 """
 from __future__ import annotations
 

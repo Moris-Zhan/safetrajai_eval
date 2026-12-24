@@ -9,7 +9,9 @@ from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+from safetrajai.paths import PROJECT_ROOT
+
+REPO_ROOT = PROJECT_ROOT
 SNAPSHOT_DIR = Path(__file__).parent / "fixtures" / "grid_search_cli"
 SCRIPTS = ("grid_search_bytetrack", "grid_search_botsort", "grid_search_botsort_reid")
 CASES = {

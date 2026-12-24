@@ -9,7 +9,9 @@ import cv2
 import numpy as np
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+from safetrajai.paths import PROJECT_ROOT
+
+REPO_ROOT = PROJECT_ROOT
 SNAPSHOT = Path(__file__).parent / "fixtures" / "gt_overlay" / "draw_gt_on_frame.json"
 SCRIPTS = ("visualize_gt_on_video", "visualize_gt_on_class_video")
 VARIANTS = {
