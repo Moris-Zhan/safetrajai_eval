@@ -57,12 +57,7 @@ pytest tests/project/test_smoke.py      # smoke only, seconds; this is what CI r
 tests/golden/run_all.sh <run>           # manual golden run, about 16 minutes, needs data and weights
 ```
 
-```mermaid
-flowchart LR
-    TRIG["push to main<br/>or pull request"] --> SMOKE["smoke job<br/>ubuntu, Python 3.10<br/>pip install -e .[dev]<br/>pytest tests/project/test_smoke.py<br/>full git history fetched"]
-    LOCALT["local: pytest<br/>about 4 minutes"]
-    MANUAL["manual: tests/golden/run_all.sh<br/>about 16 minutes, needs data and weights"] --> CMP["compare.py against the baseline<br/>tolerance 0"]
-```
+![CI and regression](document/project/diagrams/ci-regression.drawio.svg)
 
 CI runs only `tests/project/test_smoke.py` (`.github/workflows/smoke-test.yml`): module imports, config loading, the class-ID contract, the AST freeze of the tracker override methods, the `sys.path` scan and `--help` of every script. Layers and the unit-test map are in [`document/project/guide.md`](document/project/guide.md#測試與回歸驗證); the golden baseline and tolerance are in [`tests/golden/TOLERANCE.md`](tests/golden/TOLERANCE.md).
 
@@ -80,23 +75,13 @@ CI runs only `tests/project/test_smoke.py` (`.github/workflows/smoke-test.yml`):
 | Data discipline | The evaluation camera never enters any training data (checked by a smoke test), manual ground truth is never modified, doubtful data is moved to `temp/` instead of deleted |
 | Human-in-the-loop labeling | Pseudo-labels from the current detector are reviewed in CVAT with scripted triage (dedup, appearance sampling, suspicion ranking) and audited through token-protected web pages |
 
+Diagrams are draw.io files in [`document/project/diagrams/`](document/project/diagrams/) (open them in draw.io to edit); the colors follow one legend:
+
+![Diagram legend](document/project/diagrams/legend.drawio.svg)
+
 A **sequence** (one video) goes in. Stage1 detects objects frame by frame and tracks them per class, writing one 7-column MOT **track** file per class. Stage2 evaluates the tracks with TrackEval and writes an Excel report; stage3 finds **conflict events** where TTC or PET falls below a threshold. The six classes and their IDs are a cross-module contract (`utils/modules/safetrajai/classes.py`): `person=0`, `car=1`, `scooter=2`, `small_truck=3`, `bus=4`, `truck=5`. Stage1 tracks are **not filtered by ROI**; downstream stages apply the region of interest themselves.
 
-```mermaid
-flowchart LR
-    VIDEO[/"Sequence video"/] --> ENTRY["track_eval.py<br/>entry point"]
-    ENTRY --> DET["stage1: detection<br/>YOLO11x"]
-    DET --> TRK["class-aware tracker<br/>ByteTrack / BoTSORT"]
-    TRK --> MOT[("MOT tracks<br/>7 columns, one file per class")]
-    GT[("Manual ground truth")] --> S2
-    MOT --> S2["stage2: TrackEval<br/>then Excel report"]
-    MOT --> S3["stage3: conflict analysis<br/>TTC / PET to events"]
-    S3 -. "optional" .-> CNT["Counting lines<br/>csv"]
-    S3 -. "optional" .-> BEV["Bird's-eye video<br/>bev.mp4, 5 fps"]
-    S3 -. "optional" .-> BLIND["Blind-area analysis<br/>blind_area.csv"]
-    S3 -. "optional" .-> CM["Conflict metrics<br/>4 cameras, meters"]
-    TRAIN["Re-ID training<br/>crops, manifest, DINOv2"] -. "per-class use_reid, all 6 off" .-> TRK
-```
+![Pipeline overview](document/project/diagrams/pipeline-overview.drawio.svg)
 
 ### Detection checkpoints
 
@@ -207,33 +192,12 @@ Source: `runs/detection/finetune/refine/track/<detector>/track_eval.json` (2026-
 
 Refines the detector's training labels in three phases. Phase 1: the current weights generate pseudo-labels on a pilot set of 10 videos, which are reviewed in a self-hosted CVAT with scripted triage. Phase 2: 1,000 human-labelled frames (pilot 150 + `train_r2` 850) are frozen as the label set `hl_v1`, and a held-out part of them becomes the `refine_val` evaluation set. Phase 3: automatic refinement rounds (r1, r2) check every pseudo-label for consistency, let Claude subagents judge the suspect boxes, export the next training set and run up to 8 strategy trials per round against fixed gates. Commands: [`document/detection/HOW-to-USE.md`](document/detection/HOW-to-USE.md) and [`cvat/HOW-to-USE.md`](cvat/HOW-to-USE.md); labeling rules: [`document/detection/guide.md`](document/detection/guide.md#偵測標註規則類別邊界); dataset rules: [`document/detection/dataset-build-rules.md`](document/detection/dataset-build-rules.md); experiment log: [`document/detection/reports/finetune-plan.md`](document/detection/reports/finetune-plan.md).
 
-```mermaid
-flowchart LR
-    HL[("hl_v1<br/>1,000 human-labelled frames")] --> EXP
-    PREV["previous export<br/>ft_rN"] --> CHECK["check<br/>consistency_check.py<br/>stable / suspect / low"]
-    CHECK --> AGENT["agent-prepare / agent-collect<br/>Claude subagent verdicts<br/>on suspect boxes"]
-    AGENT --> EXP["export<br/>ft_rN+1"]
-    EXP --> TRAIN["train<br/>strategy trial, up to 8 per round"]
-    TRAIN --> EVAL["eval<br/>tune, refine_val, fair_val"]
-    EVAL --> DEC{"decide<br/>trial gate"}
-    DEC -->|rejected| TRAIN
-    DEC -->|accepted| ACC["seed1 rerun,<br/>then holdout acceptance"]
-```
+![Detection refinement loop](document/project/diagrams/detection-refinement-loop.drawio.svg)
 
 <details>
 <summary>Phase 1 labeling flow (CVAT review of the pilot set)</summary>
 
-```mermaid
-flowchart LR
-    VID[/"10 pilot videos"/] --> PSEUDO["sample_and_pseudolabel.py<br/>track_pilot_videos.py"]
-    PSEUDO --> CVAT[("CVAT task<br/>pseudo-labels with track IDs")]
-    CVAT --> FETCH["fetch_task_annotations.py<br/>cvat_sdk venv"]
-    FETCH --> TRIAGE["Triage helpers<br/>dedup_clusters, appearance_sample,<br/>reid_outlier_scan, static_clusters,<br/>rank_suspicion"]
-    TRIAGE --> REVIEW["Human review<br/>serve_review.py<br/>build_review_montage.py"]
-    REVIEW --> AUDIT["Audit sample<br/>build_audit_sample.py<br/>serve_audit.py"]
-    REVIEW --> APPLY["apply_corrections.py<br/>cvat_sdk venv, backup first"]
-    APPLY --> CVAT
-```
+![Phase 1 labeling flow](document/project/diagrams/detection-phase1-labeling.drawio.svg)
 
 - Missed objects (phase-2 measurement) are not auto-fixed: re-detected candidates are only about 55% precise. Suggested mask polygons were confirmed instead (`config/detection_masks/`), but masks tried in experiment E1 (2026-11-30) lowered fair_val by about 0.03 on both seeds, so every later export is built without masks; masks are left for a separate experiment.
 - Exports split by sequence (validation: C000012 and C000056, the cameras the baseline never saw), refuse the evaluation camera C000025, and paint ignore regions gray.
@@ -370,21 +334,7 @@ CVAT itself runs locally on port 8080; start, stop and check commands are in [`d
 
 `dataset/`, `models/` and `runs/` are not in git. They sit on a mounted disk and are restored from two private Hugging Face repositories, split by the dataset `role` so that training code cannot read evaluation data by mistake. The YOLO detection weights and the raw videos of the source cameras are not on Hugging Face; ask the project maintainer. Always download with a pinned tag, never from `main`. Restore steps: [`document/project/hf-restore.md`](document/project/hf-restore.md); upload workflow and its limits: [`document/project/workflow.md`](document/project/workflow.md#hugging-face-資料上傳流程hf-private-repo-upload-workflow).
 
-```mermaid
-flowchart LR
-    subgraph HF["Hugging Face (private)"]
-        EVAL[("safetrajai-eval<br/>C000025 ground truth<br/>tag gt-2026-09-23")]
-        SRC[("safetrajai-source<br/>Re-ID manifests, packs, weights<br/>tag reid-v3-2026-10-08")]
-    end
-    subgraph LOCAL["Local mounted disk (gitignored)"]
-        DEVAL["dataset/track/cctv_all8_v1"]
-        DSRC["dataset/reid/<v>/splits, reid_packs cache,<br/>models/reid"]
-        MAINT["models/detection/*.pt<br/>dataset/raw/videos/ (other cameras)"]
-    end
-    EVAL -->|restore, pinned tag| DEVAL
-    SRC -->|restore, pinned tag| DSRC
-    OWNER(["Project maintainer"]) -. "not on HF" .-> MAINT
-```
+![Data and model hosting](document/project/diagrams/data-hosting.drawio.svg)
 
 <details>
 <summary>Data table</summary>
@@ -470,94 +420,27 @@ The six packages with the most internal structure each get one diagram. Simple u
 
 **pipeline/: stage1-3 orchestration.** `cli/run_pipeline.py` builds a `TrackingEvalPipeline` and triggers the three stages in order. Inside stage1 a `VideoSequenceTracker` loops over the sequences and calls detection and tracking on every frame; Re-ID crops and the overlay video are only produced when `save_reid_crops` or `save` is on (the overlay video is fixed at 5 fps and ignores the fps argument).
 
-```mermaid
-flowchart TD
-    CLI["cli/run_pipeline.py<br/>CLI entry"] --> CORE["TrackingEvalPipeline<br/>tracking_pipeline.py"]
-    CORE --> S1["stage1: VideoSequenceTracker<br/>sequence_tracker.py"]
-    CORE --> S2["stage2 entry<br/>evaluation/pipeline.py"]
-    CORE --> S3["stage3 entry<br/>collision/__init__.py"]
-    S1 -->|every frame| DT["Detector then create_tracker()"]
-    S1 -. "save_reid_crops=True" .-> CROPS["Re-ID crop collection"]
-    S1 -. "save video" .-> VIDEO["video_io.py<br/>fixed 5 fps"]
-```
+![pipeline/ module](document/project/diagrams/module-pipeline.drawio.svg)
 
 **tracking/: class-aware three-stage matching.** Detections are grouped by class first, then matched in three Hungarian stages (high-confidence, low-confidence, unconfirmed). Every stage looks up per-class thresholds through `get_params_for_class()`. Steps marked `NEW` are added by this project and replace the native ultralytics logic. Unmatched tracks end differently depending on whether they were confirmed (lost-survival check) or unconfirmed (removed).
 
-```mermaid
-flowchart TD
-    IN["Detections and existing tracks<br/>per frame"] --> LOOK["get_params_for_class()<br/>per-class thresholds"]
-    LOOK --> M1["Stage 1: high-confidence match<br/>get_dists_class_aware() [NEW]"]
-    M1 --> M2["Stage 2: low-confidence match<br/>iou_distance on unmatched tracks"]
-    M2 --> M3["Stage 3: unconfirmed match<br/>get_dists_class_aware() [NEW]"]
-    M3 --> NEWT["New track<br/>new_track_thresh per class [NEW]"]
-    M2 --> UNM{"unmatched track<br/>confirmed?"}
-    UNM -->|yes| LOST["Lost-survival check<br/>track_buffer in frames, per class"]
-    UNM -->|no| REM["Removed<br/>unconfirmed"]
-    LOST --> MERGE["Merge states<br/>remove_duplicate_stracks()"]
-    NEWT --> MERGE
-```
+![tracking/ module](document/project/diagrams/module-tracking.drawio.svg)
 
 **evaluation/: stage2 two-chain evaluation.** After sequence discovery there are two chains that do not depend on each other. Track evaluation reads the stage1 output, applies the ignore region and calls the read-only vendored TrackEval. Detection evaluation uses only the manual ground truth and re-runs YOLO validation; it reads no tracking label. Both chains write into the same Excel report.
 
-```mermaid
-flowchart LR
-    subgraph TRK["Track evaluation (reads stage1 output)"]
-        T1["Sequence discovery"] --> T2["GT preparation<br/>prepare_gt_shadow()"] --> T3["Ignore region<br/>apply_ignore_region()"] --> T4["TrackEval<br/>Evaluator.evaluate()"] --> T5["Excel merge<br/>export_results()"]
-    end
-    subgraph DETE["Detection evaluation (manual GT only)"]
-        D1["DET dataset<br/>build_det_dataset()"] --> D2["YOLO validation<br/>det_model.val()"] --> D3["DET output<br/>export_metrics()"]
-    end
-    T1 -. "triggers" .-> D1
-    D3 --> T5
-```
+![evaluation/ module](document/project/diagrams/module-evaluation.drawio.svg)
 
 **collision/ core: TTC / PET conflict events.** Only the stage1 MOT tracks are read. When a Homography matrix or manual point pairs exist, coordinates are converted first; otherwise CCTV pixel coordinates are used. Both paths end in the same TTC / PET core, and the event coordinates are projected back to CCTV pixels for output.
 
-```mermaid
-flowchart LR
-    IN[/"MOT tracks<br/>trackers/*.txt, 7 columns"/] --> LOAD["load_sequence_tracks()"]
-    LOAD --> RES["resolve_camera_homography()"]
-    RES -->|has H| ADD["add_homography_fields()"]
-    RES -->|no H, CCTV pixels| CORE
-    ADD --> CORE["TTC / PET core<br/>detection_core.py"]
-    CORE --> INV["invert_homography()<br/>back to CCTV pixels"] --> OUT["Events<br/>ttc_events, pet_events"]
-    CORE -. "optional" .-> HEAT["Heatmap<br/>draw_collision_heatmap()"]
-```
+![collision/ core](document/project/diagrams/module-collision-core.drawio.svg)
 
 **collision/ optional outputs: counting lines and conflict metrics.** Counting lines do not depend on Homography. Conflict-metric analysis is computed only on the cameras that have a meters-per-pixel conversion (4 cameras). The bird's-eye video and the blind-area analysis are enabled separately after the core metrics finish and share one entry function; they are not independent branches parallel to counting. The blind-area shadows are drawn onto the bird's-eye video.
 
-```mermaid
-flowchart TD
-    IN[/"stage1 MOT tracks"/] --> CNT
-    subgraph COUNT["Counting (no Homography needed)"]
-        CFG["counting_lines/CAMERA.yaml"] --> CNT["run_counting_for_sequence()"] --> CO["counts.csv, summary.json"]
-    end
-    IN --> GATE["Homography and scale gate<br/>4 cameras only, meters per pixel"]
-    GATE --> CM["Core metrics<br/>pairs, ttc, pet, chains, events"]
-    CM --> CMO["conflict_events, pet, heatmap"]
-    CM -. "if enabled" .-> BLIND["Blind-area analysis<br/>blind_area.csv"]
-    CM -. "if enabled" .-> BEV["Bird's-eye video<br/>bev.mp4, 5 fps"]
-    BLIND -. "shadows" .-> BEV
-    CNT -. "lines and counts" .-> BEV
-```
+![collision/ optional outputs](document/project/diagrams/module-collision-outputs.drawio.svg)
 
 **reid/: inference and training.** Training starts from a manifest that the data-quality tools have vetted, packs a local cache, trains the backbone plus BNNeck, and writes a `model.pt` that `Custom_ReID` loads at inference. Both ends share one letterbox crop utility. The separate `ReID` path (YOLO as the encoder) is independent of training. The appearance-separability gate only measures feature quality; it does not predict that tracking ID switches will improve (all 6 classes stay off).
 
-```mermaid
-flowchart LR
-    subgraph TRAIN["Training (reid/training/)"]
-        Q["Data-quality tools<br/>contamination, exclusion"] --> MAN["Manifest dataset<br/>build_manifest()"] --> PACK["Local cache pack<br/>pack_manifest.py"] --> TR["PK sampling and training<br/>cross-entropy + triplet"] --> VAL["Val evaluation"]
-        BB["Backbone + BNNeck<br/>DINOv2 ViT-S/14"] --> TR
-    end
-    TR --> W[("model.pt<br/>safetrajai-reid-v1")]
-    subgraph INFER["Inference"]
-        W --> CUS["Custom_ReID<br/>state_dict or pickle"]
-        YR["ReID, YOLO encoder<br/>independent path"]
-    end
-    LB["DINOv2 letterbox crop<br/>dinov2_features.py"] -. "shared" .-> TR
-    LB -. "shared" .-> CUS
-    GATE["Appearance-separability gate<br/>fusion_stats.py"] -. "measures" .-> CUS
-```
+![reid/ module](document/project/diagrams/module-reid.drawio.svg)
 
 </details>
 
