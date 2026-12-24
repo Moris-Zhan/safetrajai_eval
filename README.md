@@ -2,7 +2,7 @@
 
 Offline CCTV traffic-monitoring pipeline: YOLO11 detection, class-aware BoTSORT / ByteTrack tracking, TrackEval evaluation (HOTA / CLEAR / Identity), and conflict-event analysis (TTC / PET with Homography), with Excel reports.
 
-> **Status: runnable, but evaluated on a single camera (C000025). The pipeline (stage1 to stage3) and the test suite run in the conda env `track_eval`; the evaluation set is 6 sequences of 15 seconds from one camera, so every score below describes that camera only. Counting lines, the bird's-eye video and the blind-area analysis are optional stage3 outputs and are all disabled by default. Re-ID is trained locally (DINOv2 ViT-S/14, val mAP 0.783) but is switched off for all 6 classes: on the `botsort_reid_timm.yaml` baseline no class passed the tracking acceptance rule, and the appearance-separability improvement did not turn into fewer ID switches. The only positive Re-ID signal, a preliminary one for scooters on a different tracker baseline, is documented in [Results](#results) and not used. The conflict indicators (TTC, PET, DRAC and the others) are technical signals, not safety conclusions: only cameras with a passed scale check are converted to meters, and the metrics were not calibrated against field measurements. CI runs the smoke tests on every push; the golden regression comparison (about 16 minutes, needs the full data and weights) is a manual step and is not in CI. A detection-dataset refinement effort (pseudo-labels reviewed in a self-hosted CVAT) is in progress: person, small_truck, bus and truck are fully reviewed, car and scooter went through ranked review plus acceptance sampling with measured residual error rates (see [Known gaps](#known-gaps-to-reinforce)), the phase-2 measurement found many missed (unlabeled) objects, and no dataset split or retraining has been done yet.** Domain terms are defined in [`CONTEXT.md`](CONTEXT.md), development rules and the full command table are in [`CLAUDE.md`](CLAUDE.md), the command index is [`document/HOW-to-USE.md`](document/HOW-to-USE.md), and per-topic guides start at [`document/HOW-to-USE.md`](document/HOW-to-USE.md) (these guides are written in Traditional Chinese).
+> **Status: runnable, but evaluated on a single camera (C000025). The pipeline (stage1 to stage3) and the test suite run in the conda env `track_eval`; the evaluation set is 6 sequences of 15 seconds from one camera, so every score below describes that camera only. Counting lines, the bird's-eye video and the blind-area analysis are optional stage3 outputs and are all disabled by default. Re-ID is trained locally (DINOv2 ViT-S/14, val mAP 0.783) but is switched off for all 6 classes: on the `botsort_reid_timm.yaml` baseline no class passed the tracking acceptance rule, and the appearance-separability improvement did not turn into fewer ID switches. The only positive Re-ID signal, a preliminary one for scooters on a different tracker baseline, is documented in [Results](#results) and not used. The conflict indicators (TTC, PET, DRAC and the others) are technical signals, not safety conclusions: only cameras with a passed scale check are converted to meters, and the metrics were not calibrated against field measurements. CI runs the smoke tests on every push; the golden regression comparison (about 16 minutes, needs the full data and weights) is a manual step and is not in CI. A detection-dataset refinement effort (pseudo-labels reviewed in a self-hosted CVAT) is in progress: person, small_truck, bus and truck are fully reviewed, car and scooter went through ranked review plus acceptance sampling with measured residual error rates (see [Known gaps](#known-gaps-to-reinforce)), the phase-2 measurement found many missed (unlabeled) objects, and no dataset split or retraining has been done yet.** Domain terms are defined in [`CONTEXT.md`](CONTEXT.md), development guidelines are in [`CLAUDE.md`](CLAUDE.md), and the commands and per-task guides start at [`document/HOW-to-USE.md`](document/HOW-to-USE.md) (written in Traditional Chinese).
 
 ## What this project demonstrates
 
@@ -79,12 +79,12 @@ The YOLO detection weights and the raw videos of the source cameras are not on H
 
 ```mermaid
 flowchart LR
-    TRIG["push to main<br/>or pull request"] --> SMOKE["smoke job<br/>ubuntu, Python 3.10<br/>pip install -e .[dev]<br/>pytest tests/test_smoke.py<br/>full git history fetched"]
-    LOCALT["local: pytest<br/>about 1 minute, no data needed"]
+    TRIG["push to main<br/>or pull request"] --> SMOKE["smoke job<br/>ubuntu, Python 3.10<br/>pip install -e .[dev]<br/>pytest tests/project/test_smoke.py<br/>full git history fetched"]
+    LOCALT["local: pytest<br/>about 4 minutes"]
     MANUAL["manual: tests/golden/run_all.sh<br/>about 16 minutes, needs data and weights"] --> CMP["compare.py against the baseline<br/>tolerance 0"]
 ```
 
-CI runs only `tests/test_smoke.py` (`.github/workflows/smoke-test.yml`): module imports, config loading, the class-ID contract, the AST freeze of the tracker override methods, the `sys.path` scan and `--help` of every script. The full `pytest` run and the golden comparison need the local environment. Layers and the unit-test map are in [`document/project/guide.md`](document/project/guide.md#測試與回歸驗證).
+CI runs only `tests/project/test_smoke.py` (`.github/workflows/smoke-test.yml`): module imports, config loading, the class-ID contract, the AST freeze of the tracker override methods, the `sys.path` scan and `--help` of every script. The full `pytest` run and the golden comparison need the local environment. Layers and the unit-test map are in [`document/project/guide.md`](document/project/guide.md#測試與回歸驗證).
 
 ## Web services
 
@@ -133,7 +133,7 @@ Use only the conda env `track_eval`. Always install with `--no-deps` so that pip
 conda activate track_eval
 pip install -e . --no-deps
 pip install pytest huggingface_hub   # tests and data download
-pytest                               # smoke and unit tests, no data, weights or GPU needed
+pytest                               # smoke and unit tests (tests/<task>/), about 4 minutes
 ```
 
 Dependencies are defined by `pyproject.toml`; `requirement.txt` is an old script and not authoritative. After restoring the data and weights (see [Data & model hosting](#data--model-hosting)), the common commands are:
@@ -149,25 +149,45 @@ Output goes to `runs/tracking/track_eval/`. The full list (grid search, homograp
 
 ## Repository layout
 
+Tracked in git:
+
 ```
 track_eval.py              entry point (compatibility wrapper to safetrajai.cli.run_pipeline)
-utils/modules/safetrajai/            main package
+utils/modules/safetrajai/  main package
+  cli/                     run_pipeline entry point
   pipeline/                stage1/2/3 orchestration, per-sequence tracking, Re-ID crop collection
-  detection/               YOLO inference + per-class confidence thresholds
+  detection/               YOLO inference, per-class confidence thresholds, CVAT prefill filtering
   tracking/                class-aware ByteTrack / BoTSORT (override methods frozen)
-  reid/                    Re-ID inference, data-quality tools, training/
+  reid/                    Re-ID inference, data-quality tools, dataset versions, training/
   evaluation/              stage2: path layout, MOT conversion, ROI ignore region, TrackEval, Excel
   collision/               stage3: TTC / PET, heatmaps, homography/, conflict/, counting/
+  track_dataset/           versioned MOT tracking dataset (naming, migration, validation)
   grid_search/             shared grid-search logic for the tracking parameters
   picker/                  web pickers
-document/                  task folders (detection/, tracking/, reid/, conflict/, tools/, project/): each holds
-                           HOW-to-USE.md, guides, reports/ and the task's CLIs under scripts/
-cvat/                      CVAT tooling: review/ (labeling review tools), nuclio/ (auto-annotation function),
-                           bin/nuctl and deploy/ (CVAT checkout + SDK venv), both gitignored
-config/                    scenario configs (tracking/, grid_search/, reid/, collision/), datasets.yaml,
-                           roi/, homography/, counting_lines/
-tests/                     smoke tests, unit tests, golden comparison
-utils/modules/_vendor/trackeval/     modified vendored TrackEval (read-only)
+  visualization/           GT overlay drawing
+  paths.py, classes.py     PROJECT_ROOT and data roots; the 6-class ID contract
+utils/modules/_vendor/trackeval/   modified vendored TrackEval (read-only)
+document/                  HOW-to-USE.md (top-level entry) and one folder per task:
+  detection/ tracking/     each holds HOW-to-USE.md (commands), guide.md (rules and background),
+  reid/ conflict/ tools/   reports/ (dated records) and the task's CLIs under scripts/<group>/
+  project/                 project-wide guide, config reference, workflow, HF restore
+cvat/                      HOW-to-USE.md, review/ (labeling review tools), nuclio/ (auto-annotation function);
+                           bin/nuctl and deploy/ (CVAT checkout + SDK venv) are gitignored
+config/                    scenario configs: tracking/, grid_search/, reid/, collision/; datasets.yaml;
+                           per-camera roi/, homography/, homography_checkpoints/, counting_lines/;
+                           detection_masks/ (confirmed mask polygons for the detection dataset)
+tests/                     unit tests grouped by task: detection/ tracking/ reid/ conflict/ tools/ cvat/,
+                           project/ (smoke, documentation coverage, secrets, layout); golden/ (regression)
+tools/                     shell helpers (environment setup, fine-tune monitor)
+CONTEXT.md, CLAUDE.md      domain glossary; development guidelines
+```
+
+Not in git (mounted disk, see [Data](#data)):
+
+```
+dataset/                   detection/<version>/ (YOLO), track/cctv_all8_v1/ (MOTChallenge), reid/<v>/, raw/videos/
+models/                    detection/*.pt, reid/<run>/, homography/ (matrices, satellite images, validation output)
+runs/                      outputs grouped by task: detection/, tracking/, reid/, conflict/, tools/, regression/
 ```
 
 ## Module architecture
@@ -394,8 +414,8 @@ Measured shortfalls that are known today. The reinforcement priorities and execu
 
 | Data | Local path | How to get it |
 |---|---|---|
-| C000025 人工 GT（6 段 15 秒序列） | `dataset/track/cctv_all8_v1/`（MOTChallenge 相容） | HF `Moris555/safetrajai-eval` 歷史 tag `gt-2026-09-23` 是舊版面，下載後用 `document/tracking/scripts/migrate/migrate_track_dataset.py` 轉成 v1 |
-| Tune／holdout split | `dataset/track/cctv_all8_v1/splits/{tune,holdout}.txt` | 隨 v1 一起（取代舊的 `subsets.yaml` 與 symlink 子集） |
+| C000025 manual GT (6 sequences of 15 seconds) | `dataset/track/cctv_all8_v1/` (MOTChallenge compatible) | HF `Moris555/safetrajai-eval`, tag `gt-2026-09-23`; the tag holds the old layout, convert it with `document/tracking/scripts/migrate/migrate_track_dataset.py` |
+| Tune / holdout split | `dataset/track/cctv_all8_v1/splits/{tune,holdout}.txt` | Created with v1 (replaces the old `subsets.yaml` and symlinked subsets) |
 | C000025 full videos | `dataset/raw/videos/C000025/` | Same as above |
 | Re-ID manifests (v1 / v2 / v3) | `dataset/reid/<v>/splits/` | HF `Moris555/safetrajai-source`, tag `reid-v3-2026-10-08` |
 | Re-ID image packs (v2 / v3) | `~/.cache/safetrajai/reid_packs/<v>/` | Same as above |
