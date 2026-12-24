@@ -32,6 +32,8 @@ DISPLAY_NAMES = {
     "yolo12x": "YOLO12x",
     "rtdetr_x": "RT-DETR-x",
     "yolo26x": "YOLO26x",
+    "seed 0": "r2_t2 seed 0",
+    "seed 1": "r2_t2 seed 1",
 }
 BENCH_MODELS = ("yolo11x_coco", "yolov13x", "yolo12x", "rtdetr_x", "yolo26x")
 
@@ -122,6 +124,38 @@ def _refined_facts(root: Path) -> Optional[dict]:
             "start_sha256": hashes["base"], "trained_sha256": hashes["refined"], "epochs": 50}
 
 
+def load_seed1(root: Path) -> Optional[dict]:
+    """Both seeds of the accepted model on the three sets, the refine_val per-class mAP50 against the reference
+    detector, and the verdict recorded for the seed 1 run; None when seed 1 was never run."""
+    seed1, seed0 = _read_json(root / "refine" / "r2_t2_s1" / "eval.json"), _read_json(root / "refine" / "r2_t2" / "eval.json")
+    state = _read_json(root / "refine" / "state.json")
+    if not seed1 or not seed0 or not state:
+        return None
+    trials = (root / "refine" / "r2" / "trials.jsonl").read_text(encoding="utf-8").splitlines()
+    verdict = next((json.loads(line) for line in reversed(trials) if line.strip() and json.loads(line).get("trial") == "r2_t2_s1"), None)
+
+    def per_class(payload: Mapping) -> dict:
+        return next(iter(payload.values()))["sizes"][IMAGE_SIZE]["refine_val"]["all"]["per_class_ap50"]
+    return {"scores": {"seed 0": load_eval_scores(root / "refine" / "r2_t2" / "eval.json"),
+                       "seed 1": load_eval_scores(root / "refine" / "r2_t2_s1" / "eval.json")},
+            "per_class": {"參考模型": state["reference"]["scores"]["refine_val"]["per_class_map50"],
+                          "seed 0": per_class(seed0), "seed 1": per_class(seed1)},
+            "verdict": verdict}
+
+
+def render_seed1(data: Mapping) -> list[str]:
+    classes = list(data["per_class"]["seed 0"])
+    lines = ["", "## 7. 正式驗收前補跑 seed 1（r2_t2）", "", "同一份訓練清單，只更換訓練 seed；驗證程式 8.3.x，640。", ""]
+    lines += _score_table(data["scores"], ("seed 0", "seed 1"))
+    lines += ["", "精煉驗證幀逐類 mAP50：", ""]
+    lines += _table(["模型"] + classes, [[name] + [f"{values[cls]:.4f}" for cls in classes] for name, values in data["per_class"].items()])
+    verdict = data["verdict"]
+    if verdict:
+        lines += ["", f"seed 1 判定：{'通過' if verdict['accepted'] else '未通過'}"
+                      + ("" if verdict["accepted"] else f"（未過條件：{', '.join(verdict['failed'])}），依規格不進行正式驗收。")]
+    return lines
+
+
 def collect_report_data(root: Path) -> dict:
     facts = {"r2_t2": _refined_facts(root)}
     facts.update({name: _bench_facts(root, name) for name in BENCH_MODELS})
@@ -130,6 +164,7 @@ def collect_report_data(root: Path) -> dict:
         "scores_84": {name: load_eval_scores(root / relative) for name, relative in SCORE_FILES_84.items()},
         "tracking": {label: load_track_overall(root / relative) for label, relative in TRACK_FILES},
         "facts": facts,
+        "seed1": load_seed1(root),
     }
 
 
@@ -209,6 +244,8 @@ def render_markdown(data: Mapping, generated_on: Optional[str] = None) -> str:
               "", "## 6. 未執行的項目", "",
               "- YOLO26x、YOLOv13x：凍結的追蹤程式在 `track_eval`（Ultralytics 8.3.141）無法載入這兩種架構，沒有跑追蹤。",
               "- YOLO26x：8.3.x 驗證程式無法載入，只有 8.4.253 的分數。YOLOv13x：8.4.253 無法載入，只有 8.3.x 的分數。"]
+    if data.get("seed1"):
+        lines += render_seed1(data["seed1"])
     return "\n".join(lines) + "\n"
 
 

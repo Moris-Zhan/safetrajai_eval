@@ -499,6 +499,11 @@ def trial_name(state: Mapping) -> str:
     return f"r{state['round']}_t{state['attempts']}"
 
 
+def eval_summary(entry: Mapping) -> dict:
+    return {imgsz: {name: {"map50_95": values["all"]["map50_95"], "map50": values["all"]["map50"]}
+                    for name, values in sets.items()} for imgsz, sets in entry["sizes"].items()}
+
+
 def decide_trial(state: Mapping, name: str, config: Mapping, entry: Mapping) -> tuple[dict, dict]:
     """Judge an evaluated trial: (new state, trials.jsonl record). The scores at the trial's training image size are
     what is compared with the reference (a 960-trained model is not judged at 640); every size is recorded."""
@@ -509,10 +514,33 @@ def decide_trial(state: Mapping, name: str, config: Mapping, entry: Mapping) -> 
     record = {"trial": name, "round": state["round"], "status": "done", "config": dict(config),
               "decided_at_imgsz": int(size), "accepted": decision["accepted"], "failed": decision["failed"],
               "checks": decision["checks"],
-              "eval": {imgsz: {name_: {"map50_95": values["all"]["map50_95"], "map50": values["all"]["map50"]}
-                               for name_, values in sets.items()} for imgsz, sets in entry["sizes"].items()}}
+              "eval": eval_summary(entry)}
     new_state = accept_trial(state, name, entry["weights"], scores) if decision["accepted"] else dict(state)
     return new_state, record
+
+
+def decide_seed1(state: Mapping, model: str, config: Mapping, entry: Mapping) -> tuple[dict, dict]:
+    """Judge the second-seed retraining of an accepted model with the gate it passed (the reference detector and the
+    best accepted model of the rounds before it). A pass is recorded in `seed1_passed`; the round and the attempts of
+    the state never change."""
+    accepted = state["accepted"]
+    position = next((index for index, item in enumerate(accepted) if item["trial"] == model), None)
+    if position is None:
+        raise ValueError(f"{model}: not an accepted model; only an accepted model gets a seed 1 run")
+    size = str(config["imgsz"])
+    previous = accepted[position - 1]["scores"] if position else None
+    decision = decide(scores_from_eval(entry, size), state["reference"]["scores"], previous)
+    record = {"trial": f"{model}_s1", "round": accepted[position]["round"], "status": "done", "seed": 1,
+              "config": dict(config), "decided_at_imgsz": int(size), "accepted": decision["accepted"],
+              "failed": decision["failed"], "checks": decision["checks"], "eval": eval_summary(entry)}
+    passed = [*state["seed1_passed"], model] if decision["accepted"] and model not in state["seed1_passed"] else state["seed1_passed"]
+    return {**state, "seed1_passed": list(passed)}, record
+
+
+def judge_holdout(candidate: Mapping, reference: Mapping) -> dict:
+    """decide_holdout() on the ByteTrack overall HOTA of two track_eval.json summaries' holdout blocks."""
+    return decide_holdout(candidate["holdout"]["bytetrack"]["overall"]["HOTA"],
+                          reference["holdout"]["bytetrack"]["overall"]["HOTA"])
 
 
 def run_train(args: argparse.Namespace) -> None:
@@ -539,19 +567,23 @@ def run_train(args: argparse.Namespace) -> None:
     (RUN_ROOT / "configs" / f"{name}.json").write_text(json.dumps(config, indent=1), encoding="utf-8")
     if not args.smoke:
         save_state(STATE_FILE, state)
+    train_run(name, args.export, list_path, config)
+
+
+def train_run(name: str, export: str, list_path: Path, config: Mapping) -> None:
     run_dir = RUN_ROOT / name
     log = RUN_ROOT / "logs" / f"{name}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
 
     def launch(resume: bool) -> int:
         waited = wait_for_gpu()
-        command = [sys.executable, str(DETECTION_SCRIPTS / "train" / "train_finetune.py"), "--export", args.export,
-                   "--name", f"refine/{name}", "--train-list", str(list_path), "--epochs", str(args.epochs),
-                   "--patience", "0", "--optimizer", "AdamW", "--lr0", str(args.lr0), "--imgsz", str(args.imgsz),
-                   "--seed", str(args.seed)]
-        if args.freeze is not None:
-            command += ["--freeze", str(args.freeze)]
-        if args.freeze_bn:
+        command = [sys.executable, str(DETECTION_SCRIPTS / "train" / "train_finetune.py"), "--export", export,
+                   "--name", f"refine/{name}", "--train-list", str(list_path), "--epochs", str(config["epochs"]),
+                   "--patience", "0", "--optimizer", "AdamW", "--lr0", str(config["lr0"]), "--imgsz", str(config["imgsz"]),
+                   "--seed", str(config["seed"])]
+        if config["freeze"] is not None:
+            command += ["--freeze", str(config["freeze"])]
+        if config["freeze_bn"]:
             command.append("--freeze-bn")
         if resume:
             command.append("--resume")
@@ -560,9 +592,59 @@ def run_train(args: argparse.Namespace) -> None:
             handle.flush()
             return subprocess.run(command, stdout=handle, stderr=subprocess.STDOUT, cwd=PROJECT_ROOT).returncode
 
-    result = train_until_done(launch, run_dir, args.epochs, discard=shutil.rmtree)
-    print(f"{name}: trained {args.epochs} epochs ({result['launches']} launches, "
+    result = train_until_done(launch, run_dir, config["epochs"], discard=shutil.rmtree)
+    print(f"{name}: trained {config['epochs']} epochs ({result['launches']} launches, "
           f"{result['restarts_from_scratch']} restarts from scratch) -> {run_dir}")
+
+
+def run_seed1(args: argparse.Namespace) -> None:
+    state = load_state()
+    if args.trial not in {item["trial"] for item in state["accepted"]}:
+        raise SystemExit(f"refused: {args.trial} is not an accepted model")
+    config, _ = _trial_files(args.trial)
+    config = {**config, "seed": 1}
+    name = f"{args.trial}_s1"
+    (RUN_ROOT / "configs" / f"{name}.json").write_text(json.dumps(config, indent=1), encoding="utf-8")
+    # same train list as seed 0: only the training seed changes
+    train_run(name, config["export"], RUN_ROOT / "lists" / f"{args.trial}.txt", config)
+
+
+def run_decide_seed1(args: argparse.Namespace) -> None:
+    name = f"{args.model}_s1"
+    config, run_dir = _trial_files(name)
+    entry = json.loads((run_dir / "eval.json").read_text(encoding="utf-8"))[name]
+    state, record = decide_seed1(load_state(), args.model, config, entry)
+    append_trial(RUN_ROOT / f"r{record['round']}" / "trials.jsonl", record)
+    save_state(STATE_FILE, state)
+    print(f"{name}: {'PASSED' if record['accepted'] else 'not passed'}; failed: {record['failed'] or '-'}")
+    for check, result in record["checks"].items():
+        print(f"  {check}: {result['value']:+.4f} (threshold {result['threshold']:+.4f}) {'ok' if result['passed'] else 'FAIL'}")
+
+
+def run_accept(args: argparse.Namespace) -> None:
+    state = load_state()
+    candidate = next((item for item in state["accepted"] if item["trial"] == args.model), None)
+    if candidate is None:
+        raise SystemExit(f"refused: {args.model} is not an accepted model")
+    try:
+        state = begin_holdout(state, args.model)
+    except ValueError as error:
+        raise SystemExit(f"refused: {error}")
+    save_state(STATE_FILE, state)  # counted before the run: an interrupted acceptance still used one look at the holdout
+    reference_weights = state["reference"]["weights"]
+    for name, weights in (("reference", reference_weights), (args.model, candidate["weights"])):
+        track_models(weights, name, "holdout", list(SCENARIOS), configs_only=False)
+    summaries = {name: json.loads((TRACK_ROOT / name / "track_eval.json").read_text(encoding="utf-8"))
+                 for name in ("reference", args.model)}
+    verdict = judge_holdout(summaries[args.model], summaries["reference"])
+    record = {"model": args.model, "attempt": state["holdout_used"], "passed": verdict["passed"], "gap": verdict["gap"],
+              "threshold": verdict["threshold"],
+              "scenarios": {scenario: {name: summaries[name]["holdout"][scenario]["overall"] for name in summaries}
+                            for scenario in SCENARIOS},
+              "decided_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    append_trial(RUN_ROOT / "holdout.jsonl", record)
+    print(f"holdout acceptance {state['holdout_used']}/{MAX_HOLDOUT} for {args.model}: "
+          f"{'PASSED' if verdict['passed'] else 'NOT PASSED'} (ByteTrack HOTA gap {verdict['gap']:+.4f}, threshold {verdict['threshold']:+.4f})")
 
 
 def _trial_files(name: str) -> tuple[dict, Path]:
@@ -622,10 +704,12 @@ def scenario_metrics(output_root: Path, config: Mapping) -> dict:
 def run_track(args: argparse.Namespace) -> None:
     if args.subset == "holdout":
         raise SystemExit("refused: the holdout is only used by the formal acceptance (`accept`), never by trials")
-    weights = args.model
-    name = args.name or default_model_name(Path(weights))
-    files = write_track_configs(weights, name, args.subset, args.scenarios)
-    if args.configs_only:
+    track_models(args.model, args.name or default_model_name(Path(args.model)), args.subset, args.scenarios, args.configs_only)
+
+
+def track_models(weights: str, name: str, subset: str, scenarios: Sequence[str], configs_only: bool) -> None:
+    files = write_track_configs(weights, name, subset, scenarios)
+    if configs_only:
         print("\n".join(f"{scenario}: {path}" for scenario, path in files.items()))
         return
     summary_file = TRACK_ROOT / name / "track_eval.json"
@@ -635,7 +719,7 @@ def run_track(args: argparse.Namespace) -> None:
         output = Path(config["paths"]["OUTPUT_ROOT"])
         marker = output / "run.done"
         if marker.exists():
-            print(f"{name}/{scenario}/{args.subset}: cached")
+            print(f"{name}/{scenario}/{subset}: cached")
         else:
             output.mkdir(parents=True, exist_ok=True)
             wait_for_gpu()
@@ -643,14 +727,14 @@ def run_track(args: argparse.Namespace) -> None:
                 code = subprocess.run([sys.executable, str(PROJECT_ROOT / "track_eval.py"), "--config", str(path)],
                                       stdout=handle, stderr=subprocess.STDOUT, cwd=PROJECT_ROOT).returncode
             if code != 0:
-                raise SystemExit(f"{name}/{scenario}/{args.subset}: track_eval.py failed ({code}); see {output / 'run.log'}")
+                raise SystemExit(f"{name}/{scenario}/{subset}: track_eval.py failed ({code}); see {output / 'run.log'}")
             marker.write_text(datetime.now(timezone.utc).isoformat(timespec="seconds"), encoding="utf-8")
         metrics = scenario_metrics(output, config)
-        summary.setdefault(args.subset, {})[scenario] = {"weights": weights, **metrics}
+        summary.setdefault(subset, {})[scenario] = {"weights": weights, **metrics}
         summary_file.parent.mkdir(parents=True, exist_ok=True)
         summary_file.write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
         overall = metrics["overall"]
-        print(f"{name}/{scenario}/{args.subset}: HOTA {overall['HOTA']:.4f} DetA {overall['DetA']:.4f} "
+        print(f"{name}/{scenario}/{subset}: HOTA {overall['HOTA']:.4f} DetA {overall['DetA']:.4f} "
               f"AssA {overall['AssA']:.4f} IDSW {overall['IDSW']}")
 
 
@@ -938,6 +1022,15 @@ def main() -> None:
     evaluate = commands.add_parser("eval", help="evaluate a finished trial on the three sets")
     evaluate.add_argument("--trial", required=True, help="e.g. r1_t1")
     evaluate.set_defaults(run=run_eval)
+    seed1 = commands.add_parser("seed1", help="retrain an accepted model with seed 1 (not a trial; needed before the formal acceptance)")
+    seed1.add_argument("--trial", required=True, help="the accepted model, e.g. r2_t2")
+    seed1.set_defaults(run=run_seed1)
+    decide_seed1_cmd = commands.add_parser("decide-seed1", help="judge the evaluated seed 1 run of an accepted model")
+    decide_seed1_cmd.add_argument("--model", required=True, help="the accepted model, e.g. r2_t2")
+    decide_seed1_cmd.set_defaults(run=run_decide_seed1)
+    accept = commands.add_parser("accept", help="formal acceptance: three tracking scenarios on the holdout (counts once of 3)")
+    accept.add_argument("--model", required=True, help="the accepted model whose seed 1 passed, e.g. r2_t2")
+    accept.set_defaults(run=run_accept)
     decide_cmd = commands.add_parser("decide", help="judge an evaluated trial and update the state and trials.jsonl")
     decide_cmd.add_argument("--trial", required=True)
     decide_cmd.add_argument("--no-track", action="store_true",

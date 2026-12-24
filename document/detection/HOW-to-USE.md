@@ -163,6 +163,10 @@ python document/detection/scripts/refine/refine_round.py train --export ft_r2 --
 python document/detection/scripts/refine/refine_round.py eval --trial r2_t2
 python document/detection/scripts/refine/refine_round.py decide --trial r2_t2               # 被接受時另跑追蹤比較；--no-track 略過
 python document/detection/scripts/refine/refine_round.py track --model <權重> --subset tune  # ByteTrack / BoT-SORT 情境的 HOTA -> track_eval.json
+python document/detection/scripts/refine/refine_round.py seed1 --trial r2_t2                 # 正式驗收前補跑 seed 1（同一份訓練清單，不計入嘗試次數）
+python document/detection/scripts/refine/refine_round.py eval --trial r2_t2_s1                # 評估 seed 1
+python document/detection/scripts/refine/refine_round.py decide-seed1 --model r2_t2           # 以同一組門檻判定，通過才記入 seed1_passed
+python document/detection/scripts/refine/refine_round.py accept --model r2_t2                 # 正式驗收：保留序列三情境，ByteTrack 整體 HOTA 判定（共 3 次機會，開始即計 1 次）
 ```
 
 > **注意**：判定門檻（`decide()`）：`refine_val` 與 `tune` 以 mAP50、`fair_val` 以 mAP50-95 判定，細節見 [`reports/finetune-plan.md`](reports/finetune-plan.md) 第 8.2 節。holdout 只供正式驗收，策略嘗試使用會被拒絕。

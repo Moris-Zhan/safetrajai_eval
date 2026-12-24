@@ -636,3 +636,47 @@ def test_treatment_report_counts_every_box_by_class_and_treatment(tmp_path: Path
     assert report["frames"] == 2 and report["adopted_kinds"] == ["change"]
     assert report["per_class"]["car"] == {"stable": 1, "over_budget": 1, "adopted": 1}
     assert report["per_class"]["scooter"] == {"low": 1}
+
+
+def _two_round_state() -> dict:
+    first = {"round": 1, "trial": "r1_t1", "weights": "w1", "scores": _eval_scores(0.52)}
+    second = {"round": 2, "trial": "r2_t1", "weights": "w2", "scores": _eval_scores(0.54)}
+    return {**refine.new_state(), "round": 3, "reference": {"scores": REFERENCE}, "accepted": [first, second]}
+
+
+def _eval_scores(refine_val: float) -> dict:
+    return refine.scores_from_eval(_entry(refine_val), "640")
+
+
+def test_seed1_pass_is_recorded_without_advancing_the_round() -> None:
+    before = _two_round_state()
+    state, record = refine.decide_seed1(before, "r2_t1", {"imgsz": 640}, _entry(0.55))
+    assert record["accepted"] and record["seed"] == 1 and record["trial"] == "r2_t1_s1"
+    assert state["seed1_passed"] == ["r2_t1"]
+    assert state["round"] == before["round"] and state["attempts"] == before["attempts"]
+    assert state["accepted"] == before["accepted"]
+
+
+def test_seed1_is_judged_against_the_round_before_the_model() -> None:
+    # r2_t1 must beat r1_t1 (0.52) by 0.010, not itself (0.54)
+    state, record = refine.decide_seed1(_two_round_state(), "r2_t1", {"imgsz": 640}, _entry(0.525))
+    assert not record["accepted"] and record["failed"]
+    assert state["seed1_passed"] == []
+
+
+def test_seed1_rejects_a_model_that_was_never_accepted() -> None:
+    with pytest.raises(ValueError, match="accepted"):
+        refine.decide_seed1(_two_round_state(), "r9_t9", {"imgsz": 640}, _entry(0.6))
+
+
+def test_formal_acceptance_judges_only_bytetrack_overall_hota() -> None:
+    def summary(bytetrack: float, botsort: float) -> dict:
+        return {"holdout": {"bytetrack": {"overall": {"HOTA": bytetrack}}, "botsort_noreid": {"overall": {"HOTA": botsort}}}}
+    result = refine.judge_holdout(summary(0.78, 0.10), summary(0.80, 0.90))
+    assert result["passed"] and result["gap"] == pytest.approx(-0.02)
+    assert not refine.judge_holdout(summary(0.77, 0.99), summary(0.80, 0.50))["passed"]
+
+
+def test_the_scripts_launched_as_subprocesses_exist() -> None:
+    for relative in ("train/train_finetune.py", "train/eval_finetune.py", "refine/consistency_check.py"):
+        assert (refine.DETECTION_SCRIPTS / relative).is_file(), relative
