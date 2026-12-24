@@ -35,6 +35,7 @@ from safetrajai.detection_layout import DETECTION_ROOT, FAIR_VAL_ROOT, REFINE_VA
 from safetrajai.paths import PROJECT_ROOT
 EXPORTS = DETECTION_ROOT
 TUNE_DATA = PROJECT_ROOT / "runs" / "detection" / "finetune" / "all8_tune_data.yaml"
+TRACK_DATASET = PROJECT_ROOT / "dataset" / "track" / "cctv_all8_v1"
 EVAL_SETS = ("tune", "refine_val", "fair_val")
 
 
@@ -73,12 +74,23 @@ def summarize_metrics(metrics) -> dict:
             "per_class_ap50": {name: ap_50.get(cls) for cls, name in sorted(names.items())}}
 
 
+def write_tune_data(out: Path = TUNE_DATA, track_dataset: Path = TRACK_DATASET) -> Path:
+    """Ultralytics data yaml of the tuning sequences (splits/tune.txt) from the dataset's own YOLO annotations."""
+    sequences = (track_dataset / "splits" / "tune.txt").read_text(encoding="utf-8").split()
+    images = [str(track_dataset / "sources" / "annotations" / sequence / "images") for sequence in sequences]
+    names = dict(sorted(CLASS_NAMES.items()))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(yaml.safe_dump({"train": images, "val": images, "names": names}, sort_keys=False, allow_unicode=True),
+                   encoding="utf-8")
+    return out
+
+
 def set_data_files(name: str, work: Path, fair_val_root: Path = FAIR_VAL_ROOT,
                    refine_val_root: Path = REFINE_VAL_ROOT) -> Dict[str, Path]:
     """Ultralytics data yaml of each subset of an evaluation set, "all" first; the extra subsets (fair_val cameras,
     refinement validation sequences) are for reporting only."""
     if name == "tune":
-        return {"all": TUNE_DATA}
+        return {"all": write_tune_data()}
     if name == "refine_val":
         extra = sorted(path for path in refine_val_root.glob("data_*.yaml"))
         return {"all": refine_val_root / "data.yaml", **{path.stem[len("data_"):]: path for path in extra}}
