@@ -1,5 +1,7 @@
 # 從 Hugging Face 還原資料與模型
 
+> 2026-12-24 起資料與權重已統一搬到新的 `Moris555/safetrajai`（結構 `dataset/{track,detection,reid}`、`weight/...`），還原方式見 `dataset/HOW_TO_USE.md`。本文件描述的是舊的兩個 repo（`safetrajai-eval`、`safetrajai-source`），內容保留供對照。
+
 新機器還原 `dataset/`、`models/` 的步驟：存取權限 → 評估資料 `safetrajai-eval` → Re-ID 資料與模型 `safetrajai-source`。資料與模型的總覽表在 README 的「資料與模型」一節。
 
 ## 1. Hugging Face 存取前置作業
