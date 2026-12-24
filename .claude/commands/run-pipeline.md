@@ -17,7 +17,7 @@ argument-hint: [config 路徑] [--stage stage1|stage2|stage3]
 
 ```bash
 python track_eval.py --config <config 路徑>
-# 等同：python scripts/pipeline/run_pipeline.py --config <config 路徑>
+# 等同：python document/tracking/scripts/pipeline/run_pipeline.py --config <config 路徑>
 ```
 
 完成後回報各 stage 是否成功、輸出目錄、每序列主要結果，以及任何跳過或警告。

@@ -124,7 +124,7 @@ def run_script(name: str, *args: str) -> str:
 
     from safetrajai.paths import PROJECT_ROOT
 
-    script = PROJECT_ROOT / "scripts" / "reid_train" / name
+    script = PROJECT_ROOT / "document" / "reid" / "scripts" / "train" / name
     result = subprocess.run([sys.executable, str(script), *args], cwd=PROJECT_ROOT, capture_output=True, text=True,
                             timeout=600)
     assert result.returncode == 0, result.stderr[-3000:]

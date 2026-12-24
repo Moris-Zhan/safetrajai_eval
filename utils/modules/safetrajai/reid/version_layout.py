@@ -103,9 +103,9 @@ Market-1501 風格的 Re-ID 資料集版本。**不複製任何影像**：三個
 ## 使用方式
 
 ```bash
-python scripts/reid_train/pack_manifest.py --dataset-version {version}
-python scripts/reid_train/train_reid.py --dataset-version {version} --output models/reid/class_reid_weights_<run>
-python scripts/reid_train/eval_reid.py --dataset-version {version} --weights <model.pt>
+python document/reid/scripts/train/pack_manifest.py --dataset-version {version}
+python document/reid/scripts/train/train_reid.py --dataset-version {version} --output models/reid/class_reid_weights_<run>
+python document/reid/scripts/train/eval_reid.py --dataset-version {version} --weights <model.pt>
 ```
 
 身分（`identity`）、鏡頭（`camera`）與 track id 沿用原值，未重新編號。評估鏡頭不會出現在任何版本。

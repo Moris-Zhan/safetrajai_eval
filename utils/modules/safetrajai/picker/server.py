@@ -1,4 +1,4 @@
-"""Token-protected web service that builds the picker pages on demand (scripts/picker/serve_picker.py).
+"""Token-protected web service that builds the picker pages on demand (document/tools/scripts/picker/serve_picker.py).
 
 Routes: `/` lists the cameras and modes, `/page/<camera>/<mode>` builds one page. Every request needs
 the access token, as `?token=...` or as the cookie set after one valid request. Only listed cameras

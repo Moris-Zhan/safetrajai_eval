@@ -8,7 +8,7 @@ import pytest
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location(
-    "build_eval_report", PROJECT_ROOT / "scripts" / "detection_data" / "build_eval_report.py")
+    "build_eval_report", PROJECT_ROOT / "document" / "detection" / "scripts" / "train" / "build_eval_report.py")
 report = importlib.util.module_from_spec(_spec)
 sys.modules["build_eval_report"] = report
 _spec.loader.exec_module(report)

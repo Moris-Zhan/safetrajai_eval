@@ -2,13 +2,13 @@
 
 Offline CCTV traffic-monitoring pipeline: YOLO11 detection, class-aware BoTSORT / ByteTrack tracking, TrackEval evaluation (HOTA / CLEAR / Identity), and conflict-event analysis (TTC / PET with Homography), with Excel reports.
 
-> **Status: runnable, but evaluated on a single camera (C000025). The pipeline (stage1 to stage3) and the test suite run in the conda env `track_eval`; the evaluation set is 6 sequences of 15 seconds from one camera, so every score below describes that camera only. Counting lines, the bird's-eye video and the blind-area analysis are optional stage3 outputs and are all disabled by default. Re-ID is trained locally (DINOv2 ViT-S/14, val mAP 0.783) but is switched off for all 6 classes: on the `botsort_reid_timm.yaml` baseline no class passed the tracking acceptance rule, and the appearance-separability improvement did not turn into fewer ID switches. The only positive Re-ID signal, a preliminary one for scooters on a different tracker baseline, is documented in [Results](#results) and not used. The conflict indicators (TTC, PET, DRAC and the others) are technical signals, not safety conclusions: only cameras with a passed scale check are converted to meters, and the metrics were not calibrated against field measurements. CI runs the smoke tests on every push; the golden regression comparison (about 16 minutes, needs the full data and weights) is a manual step and is not in CI. A detection-dataset refinement effort (pseudo-labels reviewed in a self-hosted CVAT) is in progress: person, small_truck, bus and truck are fully reviewed, car and scooter went through ranked review plus acceptance sampling with measured residual error rates (see [Known gaps](#known-gaps-to-reinforce)), the phase-2 measurement found many missed (unlabeled) objects, and no dataset split or retraining has been done yet.** Domain terms are defined in [`CONTEXT.md`](CONTEXT.md), development rules and the full command table are in [`CLAUDE.md`](CLAUDE.md), the command index is [`Markdown/command-index.md`](Markdown/command-index.md), and per-topic guides start at [`Markdown/USAGE.md`](Markdown/USAGE.md) (these guides are written in Traditional Chinese).
+> **Status: runnable, but evaluated on a single camera (C000025). The pipeline (stage1 to stage3) and the test suite run in the conda env `track_eval`; the evaluation set is 6 sequences of 15 seconds from one camera, so every score below describes that camera only. Counting lines, the bird's-eye video and the blind-area analysis are optional stage3 outputs and are all disabled by default. Re-ID is trained locally (DINOv2 ViT-S/14, val mAP 0.783) but is switched off for all 6 classes: on the `botsort_reid_timm.yaml` baseline no class passed the tracking acceptance rule, and the appearance-separability improvement did not turn into fewer ID switches. The only positive Re-ID signal, a preliminary one for scooters on a different tracker baseline, is documented in [Results](#results) and not used. The conflict indicators (TTC, PET, DRAC and the others) are technical signals, not safety conclusions: only cameras with a passed scale check are converted to meters, and the metrics were not calibrated against field measurements. CI runs the smoke tests on every push; the golden regression comparison (about 16 minutes, needs the full data and weights) is a manual step and is not in CI. A detection-dataset refinement effort (pseudo-labels reviewed in a self-hosted CVAT) is in progress: person, small_truck, bus and truck are fully reviewed, car and scooter went through ranked review plus acceptance sampling with measured residual error rates (see [Known gaps](#known-gaps-to-reinforce)), the phase-2 measurement found many missed (unlabeled) objects, and no dataset split or retraining has been done yet.** Domain terms are defined in [`CONTEXT.md`](CONTEXT.md), development rules and the full command table are in [`CLAUDE.md`](CLAUDE.md), the command index is [`document/command-index.md`](document/command-index.md), and per-topic guides start at [`document/USAGE.md`](document/USAGE.md) (these guides are written in Traditional Chinese).
 
 ## What this project demonstrates
 
 | Area | Evidence |
 |---|---|
-| Reproducible evaluation | HOTA / CLEAR / Identity on the manually labeled C000025 ground truth, with tune and holdout kept apart ([baseline scores](Markdown/validation/baseline-scores.md)) |
+| Reproducible evaluation | HOTA / CLEAR / Identity on the manually labeled C000025 ground truth, with tune and holdout kept apart ([baseline scores](document/tracking/baseline-scores.md)) |
 | Refactoring without behavior change | The golden comparison runs 6 scenarios plus grid search and homography validation end to end; self-comparison tolerance is 0 ([`tests/golden/TOLERANCE.md`](tests/golden/TOLERANCE.md)) |
 | Per-class tracking | Detections are grouped by class before the Hungarian matching; each class has its own thresholds and retention frames; methods overridden from ultralytics are frozen by an AST check in the smoke tests |
 | Conflict-event analysis | TTC / PET with Homography; only cameras with `scale_check: passed` are converted to meters, the rest stay in pixels and never fall back to a default scale |
@@ -58,7 +58,7 @@ flowchart LR
     OWNER(["Project maintainer"]) -. "not on HF" .-> MAINT
 ```
 
-The YOLO detection weights and the raw videos of the source cameras are not on Hugging Face; ask the project maintainer. Restore steps are in [`Markdown/getting-started/hf-restore.md`](Markdown/getting-started/hf-restore.md), the upload workflow and its limits in [`Markdown/workflow/HF_UPLOAD_WORKFLOW.md`](Markdown/workflow/HF_UPLOAD_WORKFLOW.md).
+The YOLO detection weights and the raw videos of the source cameras are not on Hugging Face; ask the project maintainer. Restore steps are in [`document/project/hf-restore.md`](document/project/hf-restore.md), the upload workflow and its limits in [`document/project/workflow/HF_UPLOAD_WORKFLOW.md`](document/project/workflow/HF_UPLOAD_WORKFLOW.md).
 
 ## Components
 
@@ -84,7 +84,7 @@ flowchart LR
     MANUAL["manual: tests/golden/run_all.sh<br/>about 16 minutes, needs data and weights"] --> CMP["compare.py against the baseline<br/>tolerance 0"]
 ```
 
-CI runs only `tests/test_smoke.py` (`.github/workflows/smoke-test.yml`): module imports, config loading, the class-ID contract, the AST freeze of the tracker override methods, the `sys.path` scan and `--help` of every script. The full `pytest` run and the golden comparison need the local environment. Layers and the unit-test map are in [`Markdown/testing/testing.md`](Markdown/testing/testing.md).
+CI runs only `tests/test_smoke.py` (`.github/workflows/smoke-test.yml`): module imports, config loading, the class-ID contract, the AST freeze of the tracker override methods, the `sys.path` scan and `--help` of every script. The full `pytest` run and the golden comparison need the local environment. Layers and the unit-test map are in [`document/project/testing.md`](document/project/testing.md).
 
 ## Web services
 
@@ -92,16 +92,16 @@ Four small web services exist for human-in-the-loop work. All of them require an
 
 | Service | Script | Default port | Purpose |
 |---|---|---|---|
-| Picker | `scripts/picker/serve_picker.py` | 8765 | Serves the web pickers for camera configuration ([`picker-guide.md`](Markdown/picker/picker-guide.md)) |
+| Picker | `document/tools/scripts/picker/serve_picker.py` | 8765 | Serves the web pickers for camera configuration ([`picker-guide.md`](document/tools/picker-guide.md)) |
 | Review | `cvat/review/serve_review.py` | 8766 | Per-track review of the CVAT pseudo-labels, one class at a time |
 | Audit | `cvat/review/serve_audit.py` | 8767 | Audit of Claude's own review judgments; `/summary` reports the disagreement rate per sample group against a 5% threshold |
 | Masks | `cvat/review/serve_masks.py` | 8768 | Confirm and edit the suggested "unreliable annotation" mask polygons per camera (drag vertices, add or delete polygons); saves to `runs/detection/label_review/phase2/masks_confirmed/` and never touches CVAT |
 
-CVAT itself runs locally on port 8080; start, stop and check commands are in [`Markdown/detection/cvat-operations.md`](Markdown/detection/cvat-operations.md).
+CVAT itself runs locally on port 8080; start, stop and check commands are in [`document/detection/cvat-operations.md`](document/detection/cvat-operations.md).
 
 ## Detection data & labeling
 
-This branch of the project refines the detector's training data. The current weights (`models/detection/yolo11x_dennis.pt`) generate pseudo-labels on a pilot set of 10 videos, a self-hosted CVAT holds them, and scripts shrink the human review effort. Labeling rules are in [`Markdown/detection/labeling-guide.md`](Markdown/detection/labeling-guide.md), the background and decisions in [`Markdown/training_eval_audit.md`](Markdown/training_eval_audit.md).
+This branch of the project refines the detector's training data. The current weights (`models/detection/yolo11x_dennis.pt`) generate pseudo-labels on a pilot set of 10 videos, a self-hosted CVAT holds them, and scripts shrink the human review effort. Labeling rules are in [`document/detection/labeling-guide.md`](document/detection/labeling-guide.md), the background and decisions in [`document/project/reports/training_eval_audit.md`](document/project/reports/training_eval_audit.md).
 
 ```mermaid
 flowchart LR
@@ -117,9 +117,9 @@ flowchart LR
 
 Two measurement scripts cover missed objects (phase 2): `phase2_frames.py` samples whole frames per sequence and draws every current box for by-eye counting, and `recover_candidates.py` re-runs the detector on whole frames plus tiles to list detections that no current box covers. Both only read the CVAT export and write candidate files under `runs/detection/label_review/phase2/`; nothing is written back to CVAT. Because the candidates are only about 55% precise, they are not added as boxes; instead `suggest_masks.py` turns the candidate density into suggested mask polygons per camera, and `serve_masks.py` lets a human confirm them.
 
-`scripts/detection_data/export_training_set.py` turns the CVAT snapshot into a YOLO fine-tuning dataset under `dataset/detection/<version>/`: the confirmed mask polygons in `config/detection_masks/` are painted gray (boxes at least 50% inside a mask are dropped, kept boxes are never painted over), group-deleted frames from `box_issues.csv` are excluded whole or, with `--restore-group-deleted`, kept with the deleted group boxes painted gray, and the split is by sequence (validation: C000012 and C000056, the cameras the baseline never saw; the evaluation camera C000025 is refused). `--mined-person-frames` adds extra person frames from raw videos: `mine_person_frames.py` finds them with the baseline detector, `serve_person_review.py` is the web page where each box gets a class plus a status (normal, false detection, can't tell, partial box) and can be corrected by dragging a new rectangle, and the export turns those answers into labels, gray regions or excluded frames. `propagate_person_answers.py` tried to copy answers to look-alike boxes by DINOv2 appearance, but a spot check agreed only 23% of the time, so it is not used. Each version stores `data.yaml`, `export_record.json` (per-class box counts, dropped boxes, mined-frame statistics) and a copy of the annotation snapshot, and is never overwritten once trained. The full rules (sources, review statuses, masks, split, fair evaluation) are in [`Markdown/detection/dataset-build-rules.md`](Markdown/detection/dataset-build-rules.md).
+`document/detection/scripts/data/export_training_set.py` turns the CVAT snapshot into a YOLO fine-tuning dataset under `dataset/detection/<version>/`: the confirmed mask polygons in `config/detection_masks/` are painted gray (boxes at least 50% inside a mask are dropped, kept boxes are never painted over), group-deleted frames from `box_issues.csv` are excluded whole or, with `--restore-group-deleted`, kept with the deleted group boxes painted gray, and the split is by sequence (validation: C000012 and C000056, the cameras the baseline never saw; the evaluation camera C000025 is refused). `--mined-person-frames` adds extra person frames from raw videos: `mine_person_frames.py` finds them with the baseline detector, `serve_person_review.py` is the web page where each box gets a class plus a status (normal, false detection, can't tell, partial box) and can be corrected by dragging a new rectangle, and the export turns those answers into labels, gray regions or excluded frames. `propagate_person_answers.py` tried to copy answers to look-alike boxes by DINOv2 appearance, but a spot check agreed only 23% of the time, so it is not used. Each version stores `data.yaml`, `export_record.json` (per-class box counts, dropped boxes, mined-frame statistics) and a copy of the annotation snapshot, and is never overwritten once trained. The full rules (sources, review statuses, masks, split, fair evaluation) are in [`document/detection/dataset-build-rules.md`](document/detection/dataset-build-rules.md).
 
-Fine-tuning runs through `scripts/detection_data/train_finetune.py` (fixed epoch count, the last epoch is the result; `--resume` continues after a crash). `scripts/detection_data/wise_ft.py` blends fine-tuned weights with the baseline (WiSE-FT) when a fine-tuned model regresses on classes the baseline handled well.
+Fine-tuning runs through `document/detection/scripts/train/train_finetune.py` (fixed epoch count, the last epoch is the result; `--resume` continues after a crash). `document/detection/scripts/train/wise_ft.py` blends fine-tuned weights with the baseline (WiSE-FT) when a fine-tuned model regresses on classes the baseline handled well.
 
 The second web task (acceptance review) is built by `cvat/review/build_acceptance_sample.py`: per class every track is embedded with DINOv2 and split into 20 appearance clusters, one random member per cluster becomes a question, and `serve_audit.py --sample runs/detection/label_review/acceptance_sample.json` reports a cluster-size-weighted disagreement rate per class.
 
@@ -141,11 +141,11 @@ Dependencies are defined by `pyproject.toml`; `requirement.txt` is an old script
 ```bash
 python track_eval.py --config config/tracking/bytetrack.yaml                         # stage1 + stage2 (stages.* in the config select the stages)
 python track_eval.py --config config/collision/collision_detect.yaml                 # stage1 + stage3 (TTC / PET)
-python scripts/pipeline/run_evaluation.py --config config/tracking/bytetrack.yaml    # stage2 only, on existing stage1 output
-python scripts/grid_search/grid_search_bytetrack.py --target-class scooter --dry-run # count the combinations before a real run
+python document/tracking/scripts/pipeline/run_evaluation.py --config config/tracking/bytetrack.yaml    # stage2 only, on existing stage1 output
+python document/tracking/scripts/grid_search/grid_search_bytetrack.py --target-class scooter --dry-run # count the combinations before a real run
 ```
 
-Output goes to `runs/tracking/track_eval/`. The full list (grid search, homography, pickers, Re-ID data and training, detection labeling, tests) is the [command index](Markdown/command-index.md). Full scans and stage1 reruns are slow and can overwrite existing outputs, so confirm the scope first.
+Output goes to `runs/tracking/track_eval/`. The full list (grid search, homography, pickers, Re-ID data and training, detection labeling, tests) is the [command index](document/command-index.md). Full scans and stage1 reruns are slow and can overwrite existing outputs, so confirm the scope first.
 
 ## Repository layout
 
@@ -160,14 +160,13 @@ utils/modules/safetrajai/            main package
   collision/               stage3: TTC / PET, heatmaps, homography/, conflict/, counting/
   grid_search/             shared grid-search logic for the tracking parameters
   picker/                  web pickers
-scripts/                   CLIs by topic: pipeline/, grid_search/, homography/, visualization/, picker/,
-                           reid_data/, reid_train/, detection_data/
+document/                  task folders (detection/, tracking/, reid/, conflict/, tools/, project/): each holds
+                           HOW-to-USE.md, guides, reports/ and the task's CLIs under scripts/
 cvat/                      CVAT tooling: review/ (labeling review tools), nuclio/ (auto-annotation function),
                            bin/nuctl and deploy/ (CVAT checkout + SDK venv), both gitignored
 config/                    scenario configs (tracking/, grid_search/, reid/, collision/), datasets.yaml,
                            roi/, homography/, counting_lines/
 tests/                     smoke tests, unit tests, golden comparison
-Markdown/                  guides (entry point: Markdown/USAGE.md, command index: Markdown/command-index.md)
 utils/modules/_vendor/trackeval/     modified vendored TrackEval (read-only)
 ```
 
@@ -286,7 +285,7 @@ flowchart LR
 - **Detection evaluation**: uses the manual ground truth as the reference and currently applies no ROI; the report says "ROI: not applied (full frame)".
 - **Grid-search score** is `HOTA.AssA_mean`, an association metric, not HOTA. The reports also give an arithmetic mean over sequences that have ground truth, and the two can disagree.
 
-Dataset specification, subset sequences and per-class scores are in [`Markdown/validation/baseline-scores.md`](Markdown/validation/baseline-scores.md).
+Dataset specification, subset sequences and per-class scores are in [`document/tracking/baseline-scores.md`](document/tracking/baseline-scores.md).
 
 ## Results
 
@@ -305,7 +304,7 @@ Baseline of the Re-ID acceptance (2026-10-12): `botsort_reid_timm.yaml` with Re-
 
 - The tune subset has no bus ground truth (its only bus lies outside the ROI and is ignored); the holdout subset has no truck ground truth. The bus score comes from a single track of 21 frames and is only a single-case signal.
 - Scores come from one camera and 6 short sequences, so they cannot be compared with published MOT benchmark numbers.
-- Comparison conditions, the older settings and their interpretation: [`Markdown/validation/baseline-scores.md`](Markdown/validation/baseline-scores.md).
+- Comparison conditions, the older settings and their interpretation: [`document/tracking/baseline-scores.md`](document/tracking/baseline-scores.md).
 
 ### Re-ID outcome: improved features, no tracking gain
 
@@ -316,7 +315,7 @@ Baseline of the Re-ID acceptance (2026-10-12): `botsort_reid_timm.yaml` with Re-
 | 40 acceptance configurations on `dinov2s_v3_both` (gate, veto, original fusion × person / car / scooter / small_truck / truck) | No class passed. The center gate made car (IDSW 2 up to 18) and scooter (4 up to 28-40) clearly worse; the veto and the original fusion changed nothing. |
 | Re-run on the `botsort_noreid` structure (2026-11-10) | Only scooter met the rule: AssA 0.7815 to 0.7933, IDP 0.8997 to 0.9480, IDSW 6 to 8. The report treats it as preliminary, and it does not transfer to the `botsort_reid_timm` baseline, where no class improved. |
 
-The acceptance rule is: on the tuning sequences, not worse than the baseline, and IDSW down or IDP up. A rise in val mAP alone does not count. Details: [`botsort_reid_all6_report.md`](Markdown/grid_search/botsort_reid_all6_rerun/botsort_reid_all6_report.md).
+The acceptance rule is: on the tuning sequences, not worse than the baseline, and IDSW down or IDP up. A rise in val mAP alone does not count. Details: [`botsort_reid_all6_report.md`](document/tracking/reports/grid_search/botsort_reid_all6_rerun/botsort_reid_all6_report.md).
 
 ### Grid search across the three trackers (2026-11-09 and 2026-11-10)
 
@@ -335,12 +334,12 @@ Adopted settings (4 of the 18 class-by-tracker cells; thresholds are `match_thre
 
 | Class | Tracker | Adopted thresholds | Written to | Best-parameter file of the search | Report |
 |---|---|---|---|---|---|
-| small_truck | ByteTrack | 0.7 / 0.45 / 0.85 | [`config/tracking/bytetrack.yaml`](config/tracking/bytetrack.yaml) | none saved; search setup in [`gs_bytetrack_all6.yaml`](Markdown/grid_search/bytetrack_all6_rerun/gs_bytetrack_all6.yaml) | [`bytetrack_all6_report.md`](Markdown/grid_search/bytetrack_all6_rerun/bytetrack_all6_report.md) |
-| car | BoTSORT (no Re-ID) | 0.8 / 0.5 / 0.85 | [`config/tracking/botsort_noreid.yaml`](config/tracking/botsort_noreid.yaml) | [`gs_botsort_noreid_all6_best.yaml`](Markdown/grid_search/botsort_noreid_all6_rerun/gs_botsort_noreid_all6_best.yaml) | [`botsort_noreid_all6_report.md`](Markdown/grid_search/botsort_noreid_all6_rerun/botsort_noreid_all6_report.md) |
+| small_truck | ByteTrack | 0.7 / 0.45 / 0.85 | [`config/tracking/bytetrack.yaml`](config/tracking/bytetrack.yaml) | none saved; search setup in [`gs_bytetrack_all6.yaml`](document/tracking/reports/grid_search/bytetrack_all6_rerun/gs_bytetrack_all6.yaml) | [`bytetrack_all6_report.md`](document/tracking/reports/grid_search/bytetrack_all6_rerun/bytetrack_all6_report.md) |
+| car | BoTSORT (no Re-ID) | 0.8 / 0.5 / 0.85 | [`config/tracking/botsort_noreid.yaml`](config/tracking/botsort_noreid.yaml) | [`gs_botsort_noreid_all6_best.yaml`](document/tracking/reports/grid_search/botsort_noreid_all6_rerun/gs_botsort_noreid_all6_best.yaml) | [`botsort_noreid_all6_report.md`](document/tracking/reports/grid_search/botsort_noreid_all6_rerun/botsort_noreid_all6_report.md) |
 | small_truck | BoTSORT (no Re-ID) | 0.8 / 0.45 / 0.85 | same file | same file | same report |
 | truck | BoTSORT (no Re-ID) | 0.7 / 0.45 / 0.85 | same file | same file | same report |
 
-The raw per-trial CSV files are under `runs/` (not in git), so they are not linked. The BoTSORT + Re-ID search found no better thresholds (best-parameter file [`gs_botsort_reid_all6_best.yaml`](Markdown/grid_search/botsort_reid_all6_rerun/gs_botsort_reid_all6_best.yaml) is kept for reference only and was not adopted). Reports: [`bytetrack_all6_report.md`](Markdown/grid_search/bytetrack_all6_rerun/bytetrack_all6_report.md), [`botsort_noreid_all6_report.md`](Markdown/grid_search/botsort_noreid_all6_rerun/botsort_noreid_all6_report.md), [`botsort_reid_all6_report.md`](Markdown/grid_search/botsort_reid_all6_rerun/botsort_reid_all6_report.md).
+The raw per-trial CSV files are under `runs/` (not in git), so they are not linked. The BoTSORT + Re-ID search found no better thresholds (best-parameter file [`gs_botsort_reid_all6_best.yaml`](document/tracking/reports/grid_search/botsort_reid_all6_rerun/gs_botsort_reid_all6_best.yaml) is kept for reference only and was not adopted). Reports: [`bytetrack_all6_report.md`](document/tracking/reports/grid_search/bytetrack_all6_rerun/bytetrack_all6_report.md), [`botsort_noreid_all6_report.md`](document/tracking/reports/grid_search/botsort_noreid_all6_rerun/botsort_noreid_all6_report.md), [`botsort_reid_all6_report.md`](document/tracking/reports/grid_search/botsort_reid_all6_rerun/botsort_reid_all6_report.md).
 
 ### Dashboards
 
@@ -379,7 +378,7 @@ None. The project produces Excel reports (stage2) and CSV / JSON / PNG outputs (
 
 ### Known gaps (to reinforce)
 
-Measured shortfalls that are known today. The reinforcement priorities and execution notes are in [`Markdown/training_eval_audit.md`](Markdown/training_eval_audit.md); the earlier inventory is in [`Markdown/training_eval_inventory.md`](Markdown/training_eval_inventory.md).
+Measured shortfalls that are known today. The reinforcement priorities and execution notes are in [`document/project/reports/training_eval_audit.md`](document/project/reports/training_eval_audit.md); the earlier inventory is in [`document/project/reports/training_eval_inventory.md`](document/project/reports/training_eval_inventory.md).
 
 | Area | Gap | Measured state |
 |---|---|---|
@@ -395,7 +394,7 @@ Measured shortfalls that are known today. The reinforcement priorities and execu
 
 | Data | Local path | How to get it |
 |---|---|---|
-| C000025 人工 GT（6 段 15 秒序列） | `dataset/track/cctv_all8_v1/`（MOTChallenge 相容） | HF `Moris555/safetrajai-eval` 歷史 tag `gt-2026-09-23` 是舊版面，下載後用 `scripts/track_dataset/migrate_track_dataset.py` 轉成 v1 |
+| C000025 人工 GT（6 段 15 秒序列） | `dataset/track/cctv_all8_v1/`（MOTChallenge 相容） | HF `Moris555/safetrajai-eval` 歷史 tag `gt-2026-09-23` 是舊版面，下載後用 `document/tracking/scripts/migrate/migrate_track_dataset.py` 轉成 v1 |
 | Tune／holdout split | `dataset/track/cctv_all8_v1/splits/{tune,holdout}.txt` | 隨 v1 一起（取代舊的 `subsets.yaml` 與 symlink 子集） |
 | C000025 full videos | `dataset/raw/videos/C000025/` | Same as above |
 | Re-ID manifests (v1 / v2 / v3) | `dataset/reid/<v>/splits/` | HF `Moris555/safetrajai-source`, tag `reid-v3-2026-10-08` |
@@ -406,7 +405,7 @@ Measured shortfalls that are known today. The reinforcement priorities and execu
 | Raw videos of the source cameras (9 files, about 10.8 GB) | `dataset/raw/videos/<camera>/` | **Not on HF**; fetch again from the source |
 | Individual Re-ID crop JPEGs (about 288k) | `dataset/reid/crops/{class}/...` | **Not uploaded**; training uses the packs |
 
-Always download with a pinned tag, never from `main`. Access and step-by-step restore: [`Markdown/getting-started/hf-restore.md`](Markdown/getting-started/hf-restore.md).
+Always download with a pinned tag, never from `main`. Access and step-by-step restore: [`document/project/hf-restore.md`](document/project/hf-restore.md).
 
 ### Data usage rules
 

@@ -17,7 +17,7 @@ from safetrajai.reid.manifest import MANIFEST_FIELDS, summarize
 from safetrajai.reid.training.data import identity_labels, manifest_version, read_manifest
 from safetrajai.reid.training.evaluate import split_query_gallery
 
-SCRIPT = PROJECT_ROOT / "scripts" / "reid_data" / "migrate_to_versions.py"
+SCRIPT = PROJECT_ROOT / "document" / "reid" / "scripts" / "migrate" / "migrate_to_versions.py"
 
 
 def _row(cls: str, identity: str, camera: str, date: str, split: str, n: int) -> list[dict]:
@@ -213,7 +213,7 @@ def test_build_reid_split_writes_complete_version(tmp_path: Path) -> None:
     root = _index_rows(tmp_path)
     working = root / "_workspace" / "working"
     _write_csv(working / "exclusions.csv", ("class", "identity", "image", "action"), [])
-    cmd = [sys.executable, str(PROJECT_ROOT / "scripts/reid_data/build_reid_split.py"), "--dataset-version", "vx",
+    cmd = [sys.executable, str(PROJECT_ROOT / "document/reid/scripts/data/build_reid_split.py"), "--dataset-version", "vx",
            "--dataset-root", str(root), "--rules", str(PROJECT_ROOT / "config/reid/reid_split.yaml")]
     result = subprocess.run(cmd, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
@@ -229,6 +229,6 @@ def test_build_reid_split_writes_complete_version(tmp_path: Path) -> None:
 
 def test_train_pack_eval_scripts_accept_dataset_version_and_legacy_flags() -> None:
     for name in ("train_reid.py", "pack_manifest.py", "eval_reid.py", "fusion_distance_stats.py"):
-        out = subprocess.run([sys.executable, str(PROJECT_ROOT / "scripts" / "reid_train" / name), "--help"],
+        out = subprocess.run([sys.executable, str(PROJECT_ROOT / "document" / "reid" / "scripts" / "train" / name), "--help"],
                              capture_output=True, text=True).stdout
         assert "--dataset-version" in out and "--version" in out and "--splits-root" in out, name

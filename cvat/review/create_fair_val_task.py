@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Create the fair_val CVAT task and load the base-model prefill as rectangle shapes (finetune-plan.md section 3.6).
 
-Input: dataset/detection/eval/fair_val/{images/, prefill.json} from scripts/detection_data/build_fair_val.py.
+Input: dataset/detection/eval/fair_val/{images/, prefill.json} from document/detection/scripts/build_fair_val.py.
 Labels are the 6 project classes; each has two checkbox attributes for filtering in the CVAT UI: low_conf (prefill
 box below the build_fair_val --low-conf threshold) and overlap (the box survived the cross-class overlap filter, so
 check its label; the dropped box is listed under removed_overlaps in prefill.json). Prefills written before the

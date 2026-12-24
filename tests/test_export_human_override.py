@@ -7,7 +7,7 @@ import numpy as np
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location(
-    "export_human_override", PROJECT_ROOT / "scripts" / "detection_data" / "export_human_override.py")
+    "export_human_override", PROJECT_ROOT / "document" / "detection" / "scripts" / "data" / "export_human_override.py")
 override = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(override)
 

@@ -40,10 +40,10 @@ EXCLUDED_SCRIPTS = {
     REPO_ROOT / "cvat" / "review" / "apply_train_pilot_review.py",
     REPO_ROOT / "cvat" / "review" / "apply_prelabel.py",
 }
-# cvat/ (CVAT tooling: review/, nuclio/) sits outside scripts/; its review scripts are swept too.
+# cvat/ (CVAT tooling: review/, nuclio/) sits outside document/; its review scripts are swept too.
 # cvat/deploy/ is the gitignored upstream CVAT checkout and SDK venv, never project code.
 SCRIPTS = sorted(
-    p for root in (REPO_ROOT / "scripts", REPO_ROOT / "cvat" / "review") for p in root.rglob("*.py")
+    p for root in (REPO_ROOT / "document", REPO_ROOT / "cvat" / "review") for p in root.rglob("*.py")
     if p not in EXCLUDED_SCRIPTS
 )
 BASE_COMMIT = (REPO_ROOT / "tests" / "golden" / "BASE_COMMIT").read_text().strip()
@@ -173,7 +173,7 @@ def test_class_constants_match_legacy_values() -> None:
 
 
 @pytest.mark.parametrize(
-    "script", sorted((REPO_ROOT / "scripts" / "reid_data").glob("*.py")), ids=lambda p: p.name
+    "script", sorted((REPO_ROOT / "document" / "reid" / "scripts" / "data").glob("*.py")), ids=lambda p: p.name
 )
 def test_reid_data_class_order_unchanged(script: Path) -> None:
     if "CLASSES" not in script.read_text(encoding="utf-8"):
@@ -200,7 +200,7 @@ def test_tracker_override_bodies_unchanged(old_path: str, new_path: str, class_n
 
 def test_no_sys_path_mutation() -> None:
     pattern = re.compile(r"\bsys\.path\b")
-    roots = [REPO_ROOT / "scripts", REPO_ROOT / "utils", REPO_ROOT / "cvat" / "review", REPO_ROOT / "cvat" / "nuclio"]
+    roots = [REPO_ROOT / "document", REPO_ROOT / "utils", REPO_ROOT / "cvat" / "review", REPO_ROOT / "cvat" / "nuclio"]
     sources = [
         p for root in roots for p in root.rglob("*.py") if "_vendor" not in p.parts
     ] + [REPO_ROOT / "track_eval.py"]

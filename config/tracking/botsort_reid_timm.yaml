@@ -14,7 +14,7 @@
 #   - change separability-gate-object-pairs：dinov2s_v3_both（解析度增強＋干擾物取樣，外觀分離度關卡通過）
 #     的 40 組網格（閘門、否決、原本融合 × 5 類）沒有任何類別通過；閘門仍讓 car、scooter 的 IDSW 明顯增加。
 # - 候選的 Re-ID 模型：models/reid/class_reid_weights_dinov2s_v3/model.pt（DINOv2 ViT-S/14，資料集版本 v3，
-#   state_dict＋設定格式，由 Custom_ReID 載入）。要重新驗收時，以 scripts/reid_train/acceptance_grid.py
+#   state_dict＋設定格式，由 Custom_ReID 載入）。要重新驗收時，以 document/reid/scripts/train/acceptance_grid.py
 #   產生逐類別設定（use_reid: true、model 與 reid_center_gate_px／appearance_veto_sim 等參數）並彙總，
 #   再依 spec reid-model 判定。
 # =============================================================================

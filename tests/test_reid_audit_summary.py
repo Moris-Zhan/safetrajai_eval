@@ -6,7 +6,7 @@ from safetrajai.paths import PROJECT_ROOT
 
 
 def load():
-    spec = importlib.util.spec_from_file_location("summarize_audit", PROJECT_ROOT / "scripts/reid_data/summarize_audit.py")
+    spec = importlib.util.spec_from_file_location("summarize_audit", PROJECT_ROOT / "document/reid/scripts/data/summarize_audit.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

@@ -15,7 +15,7 @@ from safetrajai.picker.build import PickerInputError, build_picker_page, write_p
 
 CAMERA = "C000054"
 SATELLITE_TAG = "C000054-2-20-1280-1280"
-SCRIPT = PROJECT_ROOT / "scripts" / "picker" / "make_picker.py"
+SCRIPT = PROJECT_ROOT / "document" / "tools" / "scripts" / "picker" / "make_picker.py"
 
 
 @pytest.fixture

@@ -6,7 +6,7 @@ from collections import Counter
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location(
-    "build_train_pilot", PROJECT_ROOT / "scripts" / "detection_data" / "build_train_pilot.py")
+    "build_train_pilot", PROJECT_ROOT / "document" / "detection" / "scripts" / "data" / "build_train_pilot.py")
 pilot = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pilot)
 

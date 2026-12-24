@@ -7,7 +7,7 @@ import pytest
 from safetrajai.paths import PROJECT_ROOT
 from safetrajai.reid import version_paths
 
-SCRIPTS = PROJECT_ROOT / "scripts" / "reid_data"
+SCRIPTS = PROJECT_ROOT / "document" / "reid" / "scripts" / "data"
 
 
 def _run(script: str, *arguments: str) -> subprocess.CompletedProcess:

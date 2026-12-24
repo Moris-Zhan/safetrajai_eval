@@ -4,7 +4,7 @@
 讓人工覆核一群只要看 1 條代表，而不是每條都看——沿用 2026-11-13 CVAT 覆核時
 驗證過的方法（同鏡頭＋同位置＋同尺寸＋幾乎靜止＋DINOv2 外觀高度相似，兩個案例
 分別是 C000256 的固定紅綠燈、C000033 的固定非車輛結構，見
-Markdown/training_eval_audit.md）。
+document/project/reports/training_eval_audit.md）。
 
 只分群，不自動改標籤／刪除：群集結果要先給人工看過代表 track、確認真的是同一個
 實體物件，才能套用到整群（見 cvat/review/apply_corrections.py）。

@@ -95,7 +95,7 @@ def run_cli(*args: str):
 
     from safetrajai.paths import PROJECT_ROOT
 
-    script = PROJECT_ROOT / "scripts" / "reid_train" / "acceptance_grid.py"
+    script = PROJECT_ROOT / "document" / "reid" / "scripts" / "train" / "acceptance_grid.py"
     return subprocess.run([sys.executable, str(script), *args], cwd=PROJECT_ROOT, capture_output=True, text=True,
                           timeout=120)
 

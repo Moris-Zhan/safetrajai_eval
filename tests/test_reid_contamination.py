@@ -116,7 +116,7 @@ def test_detect_script_reads_each_crop_once_and_changes_no_files(tmp_path: Path,
     real_imread = cv2.imread
     monkeypatch.setattr(cv2, "imread", lambda p, *a: reads.append(p) or real_imread(p, *a))
 
-    spec = importlib.util.spec_from_file_location("detect", PROJECT_ROOT / "scripts/reid_data/detect_contamination.py")
+    spec = importlib.util.spec_from_file_location("detect", PROJECT_ROOT / "document/reid/scripts/data/detect_contamination.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     monkeypatch.setattr("sys.argv", ["detect", "--crop-root", str(tmp_path), "--out-dir", str(tmp_path / "reports")])

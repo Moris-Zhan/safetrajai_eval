@@ -7,8 +7,8 @@
 # All outputs land in runs/regression/golden/<run>/. Entry points can be overridden
 # per phase via environment variables:
 #   PIPELINE_CMD       (default: "python track_eval.py")
-#   GRID_SEARCH_CMD    (default: "python scripts/grid_search/grid_search_bytetrack.py")
-#   HOMOGRAPHY_SCRIPT  (default: "scripts/homography/validate_homography.py")
+#   GRID_SEARCH_CMD    (default: "python document/tracking/scripts/grid_search/grid_search_bytetrack.py")
+#   HOMOGRAPHY_SCRIPT  (default: "document/conflict/scripts/homography/validate_homography.py")
 #
 # Steps run in parallel (the pipelines are CPU-bound on a single core each);
 # grid search starts once the bytetrack pipeline has produced its stage1 output.
@@ -37,7 +37,7 @@ OUT="$GOLDEN_ROOT/$RUN"
 SCENARIOS=(bytetrack botsort_noreid botsort_reid collision_detect botsort_save_reid_crops conflict_analysis)
 
 PIPELINE_CMD="${PIPELINE_CMD:-python track_eval.py}"
-GRID_SEARCH_CMD="${GRID_SEARCH_CMD:-python scripts/grid_search/grid_search_bytetrack.py}"
+GRID_SEARCH_CMD="${GRID_SEARCH_CMD:-python document/tracking/scripts/grid_search/grid_search_bytetrack.py}"
 HOMOGRAPHY_SCRIPT="${HOMOGRAPHY_SCRIPT:-scripts/homography/validate_homography.py}"
 PARALLEL="${GOLDEN_PARALLEL:-1}"
 

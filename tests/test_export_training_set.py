@@ -8,7 +8,7 @@ import numpy as np
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location(
-    "export_training_set", PROJECT_ROOT / "scripts" / "detection_data" / "export_training_set.py")
+    "export_training_set", PROJECT_ROOT / "document" / "detection" / "scripts" / "data" / "export_training_set.py")
 export = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(export)
 

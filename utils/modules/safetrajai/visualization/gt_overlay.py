@@ -1,4 +1,4 @@
-"""GT overlay drawing shared by scripts/visualization/visualize_gt_on_video.py and visualize_gt_on_class_video.py."""
+"""GT overlay drawing shared by document/tools/scripts/visualization/visualize_gt_on_video.py and visualize_gt_on_class_video.py."""
 
 import configparser
 from pathlib import Path

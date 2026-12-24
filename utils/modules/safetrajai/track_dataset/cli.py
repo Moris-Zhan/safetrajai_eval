@@ -19,7 +19,11 @@ from safetrajai.track_dataset.migration import (
 from safetrajai.track_dataset.reporting import render_migration_report, render_validation_report, validation_json
 from safetrajai.track_dataset.validation_runner import ValidationResult, validate_destination, validate_legacy
 
-TOOL_SCRIPTS = ("migrate_track_dataset.py", "validate_track_dataset.py")
+TRACKING_SCRIPTS = PROJECT_ROOT / "document" / "tracking" / "scripts"
+TOOL_SCRIPTS = {
+    "migrate_track_dataset.py": TRACKING_SCRIPTS / "migrate" / "migrate_track_dataset.py",
+    "validate_track_dataset.py": TRACKING_SCRIPTS / "track_dataset" / "validate_track_dataset.py",
+}
 
 
 def probe_video(path: Path) -> dict[str, float]:
@@ -111,8 +115,7 @@ def main(argv: Sequence[str] | None = None, prog: str = "migrate_track_dataset.p
             return 1 if result.error_count else 0
 
         scan = scan_legacy_tree(source)
-        toolDir = PROJECT_ROOT / "scripts" / "track_dataset"
-        toolFiles = {name: toolDir / name for name in TOOL_SCRIPTS if (toolDir / name).is_file()}
+        toolFiles = {name: path for name, path in TOOL_SCRIPTS.items() if path.is_file()}
         plan = build_plan(scan, destination, probe_video, toolFiles)
         print(f"plan: {plan.summary}; destination exists: {destination.exists()}; unassigned: {scan.unassigned}")
         if not args.apply:

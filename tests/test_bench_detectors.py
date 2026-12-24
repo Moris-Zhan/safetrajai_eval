@@ -8,7 +8,7 @@ import pytest
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location(
-    "bench_detectors", PROJECT_ROOT / "scripts" / "detection_data" / "bench_detectors.py")
+    "bench_detectors", PROJECT_ROOT / "document" / "detection" / "scripts" / "train" / "bench_detectors.py")
 bench = importlib.util.module_from_spec(_spec)
 sys.modules["bench_detectors"] = bench
 _spec.loader.exec_module(bench)
@@ -49,7 +49,7 @@ def test_train_command_uses_the_shared_training_script_and_the_models_environmen
     command = bench.train_command(model, export="ft_r2", train_list=tmp_path / "list.txt", imgsz=640,
                                   weights=tmp_path / "yolo12n.pt")
     assert command[0] == str(bench.environment_python("det_bench"))
-    assert command[1].endswith("scripts/detection_data/train_finetune.py")
+    assert command[1].endswith("document/detection/scripts/train/train_finetune.py")
     assert command[command.index("--export") + 1] == "ft_r2"
     assert command[command.index("--name") + 1] == "bench/yolo12n_smoke"
     assert command[command.index("--epochs") + 1] == "1"
@@ -63,7 +63,7 @@ def test_eval_command_runs_the_three_sets_in_the_models_environment(tmp_path: Pa
     model = bench.BENCH_MODELS["yolov13x"]
     command = bench.eval_command(model, weights=tmp_path / "last.pt", out=tmp_path / "eval.json", imgsz=640)
     assert command[0] == str(bench.environment_python("det_bench_v13"))
-    assert command[1].endswith("scripts/detection_data/eval_finetune.py")
+    assert command[1].endswith("document/detection/scripts/train/eval_finetune.py")
     sets_at = command.index("--sets")
     assert command[sets_at + 1:sets_at + 4] == ["tune", "refine_val", "fair_val"]
     assert command[command.index("--imgsz") + 1] == "640"

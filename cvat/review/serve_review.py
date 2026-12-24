@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 把 CVAT pilot_v1 task 指定類別（預設 small_truck／bus，降幅最大的兩類，見
-Markdown/training_eval_audit.md 的「人工覆核前的抽樣檢視」）的完整追蹤標註，
-做成網頁服務讓使用者從遠端瀏覽器逐 track 覆核（沿用 scripts/picker/serve_picker.py
+document/project/reports/training_eval_audit.md 的「人工覆核前的抽樣檢視」）的完整追蹤標註，
+做成網頁服務讓使用者從遠端瀏覽器逐 track 覆核（沿用 document/tools/scripts/picker/serve_picker.py
 的部署模式：token 保護、頁面在請求時才產生、影像不離開這台主機）。
 
 前置：先用 cvat/deploy/cvat_client_venv 跑 fetch_task_annotations.py 產生

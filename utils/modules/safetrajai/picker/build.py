@@ -1,4 +1,4 @@
-"""Collect the images and notes for one web picker page (scripts/picker/make_picker.py)."""
+"""Collect the images and notes for one web picker page (document/tools/scripts/picker/make_picker.py)."""
 
 from __future__ import annotations
 
@@ -88,7 +88,7 @@ def build_picker_page(
         image_path = prebuilt_satellite_image_path(satellite_dir, image_tag(config))
         if not image_path.is_file():
             raise PickerInputError(
-                f"找不到衛星圖 {image_path}；請先執行 python scripts/homography/download_satellite.py "
+                f"找不到衛星圖 {image_path}；請先執行 python document/conflict/scripts/homography/download_satellite.py "
                 f"--camera {camera} --purpose basemap")
         frame = cv2.imread(str(image_path))
         if frame is None:

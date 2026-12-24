@@ -6,7 +6,7 @@ import numpy as np
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location(
-    "agent_verdicts", PROJECT_ROOT / "scripts" / "detection_data" / "agent_verdicts.py")
+    "agent_verdicts", PROJECT_ROOT / "document" / "detection" / "scripts" / "refine" / "agent_verdicts.py")
 agent = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(agent)
 

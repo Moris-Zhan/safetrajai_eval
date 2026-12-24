@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Create the train-label correction pilot CVAT task (finetune-plan.md section 4.4).
 
-Input: dataset/detection/sources/review/train_pilot/{images/, prefill.json} from scripts/detection_data/build_train_pilot.py.
+Input: dataset/detection/sources/review/train_pilot/{images/, prefill.json} from document/detection/scripts/build_train_pilot.py.
 The frames are uploaded active part first, then random, with segment size = active part size, so job 1 is the active
 part and job 2 the random part; their correction rates and working times are measured separately.
 Each of the 6 labels carries three checkbox attributes for filtering: low_conf (E0 painted these gray), overlap

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-用 DINOv2 外觀特徵（沿用 scripts/reid_data/detect_contamination.py 的做法，見
+用 DINOv2 外觀特徵（沿用 document/reid/scripts/data/detect_contamination.py 的做法，見
 utils/modules/safetrajai/reid/dinov2_features.py）掃描 CVAT task 某個類別的其餘
 track，找出外觀跟已確認正確的參考 track 差異很大的候選，供人工覆核排序優先序——
 不自動改標籤：這支只分對類別內「看起來奇怪」的 track，不知道正確類別是什麼。

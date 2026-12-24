@@ -10,7 +10,7 @@ from safetrajai import detection_layout as layout
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location(
-    "migrate_detection_layout", PROJECT_ROOT / "scripts" / "detection_data" / "migrate_detection_layout.py")
+    "migrate_detection_layout", PROJECT_ROOT / "document" / "detection" / "scripts" / "migrate" / "migrate_detection_layout.py")
 migrate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(migrate)
 
@@ -109,7 +109,7 @@ def test_conflicting_target_aborts_before_any_move(tmp_path: Path) -> None:
 
 
 LEGACY_PATTERN = re.compile(r"detection/(exports|human|refine|pseudo)\b|\"exports\"|\"refine_val\"\s*/|\"human\"\s*/")
-LIVE_CODE_ROOTS = ("scripts", "cvat", "utils/modules/safetrajai", "config")
+LIVE_CODE_ROOTS = ("document", "cvat", "utils/modules/safetrajai", "config")
 EXEMPT_FILES = {"migrate_detection_layout.py"}
 
 
@@ -140,8 +140,8 @@ def _version_defaults_in_scripts() -> list[tuple[str, str, str]]:
     import ast
 
     found = []
-    for folder in ("scripts/detection_data", "cvat/review"):
-        for path in sorted((PROJECT_ROOT / folder).glob("*.py")):
+    for folder in ("document/detection/scripts", "cvat/review"):
+        for path in sorted((PROJECT_ROOT / folder).rglob("*.py")):
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if not (isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "add_argument"):
                     continue
@@ -161,7 +161,7 @@ def test_default_versions_named_by_scripts_exist_in_the_layout() -> None:
 def test_refine_export_rejects_a_reserved_name_before_any_other_check() -> None:
     import argparse
 
-    spec = importlib.util.spec_from_file_location("refine_round_for_layout", PROJECT_ROOT / "scripts" / "detection_data" / "refine_round.py")
+    spec = importlib.util.spec_from_file_location("refine_round_for_layout", PROJECT_ROOT / "document" / "detection" / "scripts" / "refine" / "refine_round.py")
     refine = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(refine)
     args = argparse.Namespace(name="eval", group_snapshot=Path("/nonexistent/snapshot.json"), base="ft_e2", labels="hl_v1", execute=False)

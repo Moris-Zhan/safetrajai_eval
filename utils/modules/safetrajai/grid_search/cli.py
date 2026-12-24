@@ -1,4 +1,4 @@
-"""Command line and driver shared by scripts/grid_search/grid_search_*.py.
+"""Command line and driver shared by document/tracking/scripts/grid_search/grid_search_*.py.
 
 Each script keeps only its PARAM_GRIDS, its default config/tracker and the options that are
 specific to it; everything else (argument definitions, grid selection, video discovery, running

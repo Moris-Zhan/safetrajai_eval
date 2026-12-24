@@ -57,7 +57,7 @@ def test_build_reid_split_cli_writes_version(tmp_path) -> None:
     rows = [dict(r, sequence="s", frame=i, x1=0, y1=0, x2=40, y2=40, score="0.9")
             for i, r in enumerate(crops("s_track1", 6))]
     write_index(index_path(tmp_path / "crops", "s"), [{k: r[k] for k in INDEX_FIELDS} for r in rows])
-    cmd = [sys.executable, str(PROJECT_ROOT / "scripts/reid_data/build_reid_split.py"), "--version", "t1",
+    cmd = [sys.executable, str(PROJECT_ROOT / "document/reid/scripts/data/build_reid_split.py"), "--version", "t1",
            "--crop-root", str(tmp_path / "crops"), "--exclusions", str(tmp_path / "none.csv"),
            "--auto-exclusions", str(tmp_path / "none_auto.csv"), "--splits-root", str(tmp_path / "splits")]
     subprocess.run(cmd, check=True, capture_output=True)
@@ -86,7 +86,7 @@ def test_build_reid_split_applies_both_lists_and_excluded_cameras(tmp_path) -> N
         "class,identity,image,action\ncar,B,000001.jpg,remove\n", encoding="utf-8")
 
     def build(version: str) -> Path:
-        cmd = [sys.executable, str(PROJECT_ROOT / "scripts/reid_data/build_reid_split.py"), "--version", version,
+        cmd = [sys.executable, str(PROJECT_ROOT / "document/reid/scripts/data/build_reid_split.py"), "--version", version,
                "--crop-root", str(tmp_path / "crops"), "--exclusions", str(tmp_path / "manual.csv"),
                "--auto-exclusions", str(tmp_path / "auto.csv"), "--exclude-cameras", "C000011",
                "--splits-root", str(tmp_path / "splits")]
@@ -139,7 +139,7 @@ def test_build_reid_split_applies_merges_and_records_summary(tmp_path) -> None:
     write_index(index_path(tmp_path / "crops", "s"), [{k: r[k] for k in INDEX_FIELDS} for r in rows])
     (tmp_path / "merges.csv").write_text(
         "class,identity,merged_identity,sequence,score\ncar,B,A,s,0.950000\n", encoding="utf-8")
-    base = [sys.executable, str(PROJECT_ROOT / "scripts/reid_data/build_reid_split.py"),
+    base = [sys.executable, str(PROJECT_ROOT / "document/reid/scripts/data/build_reid_split.py"),
             "--crop-root", str(tmp_path / "crops"), "--exclusions", str(tmp_path / "none.csv"),
             "--auto-exclusions", str(tmp_path / "none_auto.csv"), "--splits-root", str(tmp_path / "splits")]
     subprocess.run([*base, "--version", "plain"], check=True, capture_output=True)

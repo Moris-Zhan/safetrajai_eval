@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Replace the prefill of a round's unopened frames in CVAT with a temporary model's prefill.
 
-Input: dataset/detection/sources/review/<round>/prefill_<name>.json from scripts/detection_data/prelabel_round.py prefill.
+Input: dataset/detection/sources/review/<round>/prefill_<name>.json from document/detection/scripts/data/prelabel_round.py prefill.
 Steps: skip frames that now have an answer in runs/detection/label_review/<round>/db/answers -> back up the task
 (backup_cvat_task.py --task <id>) -> fetch the current shapes -> for each frame whose CVAT shapes still equal its
 prefill.json boxes (nobody edited it), delete them and create the new boxes with their flags -> fetch again and

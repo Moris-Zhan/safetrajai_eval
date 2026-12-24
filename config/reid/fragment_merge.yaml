@@ -1,5 +1,5 @@
 # config/reid/fragment_merge.yaml — 遮擋碎片合併（change merge-occlusion-fragments，見 CONTEXT.md「碎片合併」）
-# 用於 scripts/reid_data/extract_fragment_features.py 與 build_fragment_merges.py。
+# 用於 document/reid/scripts/data/extract_fragment_features.py 與 build_fragment_merges.py。
 #
 # 候選：同一序列、同一類別，A 結束後「保留期限幀數＋margin_frames」幀內 B 出現，
 #       B 起點距 A 末段每幀速度外插位置 ≤ position_factor × 框尺寸（面積平方根，取兩者較大）。

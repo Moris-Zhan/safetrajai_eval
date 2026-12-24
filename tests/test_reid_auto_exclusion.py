@@ -99,7 +99,7 @@ def test_apply_script_is_deterministic_and_touches_nothing_else(tmp_path) -> Non
     manual.write_text("class,identity,image,action\ncar,ok,000001.jpg,remove\n", encoding="utf-8")
     out = tmp_path / "auto_exclusions.csv"
     before = sorted(p.as_posix() for p in crop_root.rglob("*"))
-    cmd = [sys.executable, str(PROJECT_ROOT / "scripts/reid_data/apply_auto_exclusions.py"),
+    cmd = [sys.executable, str(PROJECT_ROOT / "document/reid/scripts/data/apply_auto_exclusions.py"),
            "--crop-root", str(crop_root), "--reports-dir", str(reports), "--out", str(out)]
 
     subprocess.run(cmd, check=True, capture_output=True)

@@ -1,4 +1,4 @@
-"""Single-file HTML page for the web point picker (scripts/picker/make_picker.py).
+"""Single-file HTML page for the web point picker (document/tools/scripts/picker/make_picker.py).
 
 The page works offline: the images are embedded as base64 and the JavaScript builds the YAML itself.
 Its YAML functions live in the "pure logic" section, which has no DOM access so that the tests can run

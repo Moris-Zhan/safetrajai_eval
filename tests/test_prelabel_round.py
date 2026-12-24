@@ -1,4 +1,4 @@
-"""Temporary pre-labeling model of a review round (scripts/detection_data/prelabel_round.py)."""
+"""Temporary pre-labeling model of a review round (document/detection/scripts/data/prelabel_round.py)."""
 
 import importlib.util
 
@@ -7,7 +7,7 @@ import numpy as np
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location(
-    "prelabel_round", PROJECT_ROOT / "scripts" / "detection_data" / "prelabel_round.py")
+    "prelabel_round", PROJECT_ROOT / "document" / "detection" / "scripts" / "data" / "prelabel_round.py")
 pre = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pre)
 

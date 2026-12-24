@@ -1,6 +1,6 @@
 """README and the command index must mention every script and scenario config (spec readme-command-coverage).
 
-Only reads README.md, Markdown/command-index.md and the file names under scripts/, cvat/review/, cvat/nuclio/ and config/;
+Only reads README.md, document/command-index.md and the file names under document/, cvat/review/, cvat/nuclio/ and config/;
 never touches dataset/, models/, runs/.
 """
 
@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DOCUMENTED_FILES = ("README.md", "Markdown/command-index.md")
+DOCUMENTED_FILES = ("README.md", "document/command-index.md")
 README_TEXT = "\n".join((REPO_ROOT / name).read_text(encoding="utf-8") for name in DOCUMENTED_FILES)
 
 # file name -> reason it is intentionally not documented in README or the command index.
@@ -23,7 +23,7 @@ EXEMPT: Mapping[str, str] = {
 
 
 def entry_point_names() -> list[str]:
-    roots = (REPO_ROOT / "scripts", REPO_ROOT / "cvat" / "review", REPO_ROOT / "cvat" / "nuclio")  # not cvat/deploy (upstream)
+    roots = (REPO_ROOT / "document", REPO_ROOT / "cvat" / "review", REPO_ROOT / "cvat" / "nuclio")  # not cvat/deploy (upstream)
     scripts = sorted(path.name for root in roots for path in root.rglob("*.py") if path.name != "__init__.py")
     config_dirs = ("", "tracking", "grid_search", "reid", "collision")
     configs = sorted(path.name for d in config_dirs for path in (REPO_ROOT / "config" / d).glob("*.yaml"))

@@ -5,7 +5,7 @@ import pytest
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location(
-    "consistency_check", PROJECT_ROOT / "scripts" / "detection_data" / "consistency_check.py")
+    "consistency_check", PROJECT_ROOT / "document" / "detection" / "scripts" / "refine" / "consistency_check.py")
 check = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(check)
 

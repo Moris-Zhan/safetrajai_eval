@@ -13,7 +13,7 @@ import numpy as np
 from safetrajai.paths import PROJECT_ROOT
 from safetrajai.reid.dataset_index import INDEX_FIELDS, index_path, write_index
 
-SCRIPTS = PROJECT_ROOT / "scripts" / "reid_data"
+SCRIPTS = PROJECT_ROOT / "document" / "reid" / "scripts" / "data"
 
 
 def load(name: str):

@@ -9,7 +9,7 @@ import yaml
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location(
-    "eval_finetune", PROJECT_ROOT / "scripts" / "detection_data" / "eval_finetune.py")
+    "eval_finetune", PROJECT_ROOT / "document" / "detection" / "scripts" / "train" / "eval_finetune.py")
 evaluate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(evaluate)
 

@@ -217,7 +217,7 @@ def _load_script(name):
 
     from safetrajai.paths import PROJECT_ROOT
 
-    spec = importlib.util.spec_from_file_location(name, PROJECT_ROOT / "scripts" / "reid_data" / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(name, PROJECT_ROOT / "document" / "reid" / "scripts" / "data" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

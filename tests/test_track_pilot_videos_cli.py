@@ -2,7 +2,7 @@ import ast
 
 from safetrajai.paths import PROJECT_ROOT
 
-SCRIPT = PROJECT_ROOT / "scripts" / "detection_data" / "track_pilot_videos.py"
+SCRIPT = PROJECT_ROOT / "document" / "detection" / "scripts" / "data" / "track_pilot_videos.py"
 
 
 def test_script_parses_its_arguments_so_help_never_starts_tracking() -> None:

@@ -1,4 +1,4 @@
-"""scripts/picker/start_picker_service.sh: background start that does nothing when the service already answers."""
+"""document/tools/scripts/picker/start_picker_service.sh: background start that does nothing when the service already answers."""
 
 import os
 import shutil
@@ -13,7 +13,7 @@ import pytest
 
 from safetrajai.paths import PROJECT_ROOT
 
-SCRIPT = PROJECT_ROOT / "scripts" / "picker" / "start_picker_service.sh"
+SCRIPT = PROJECT_ROOT / "document" / "tools" / "scripts" / "picker" / "start_picker_service.sh"
 needs_tools = pytest.mark.skipif(shutil.which("conda") is None or shutil.which("curl") is None,
                                  reason="conda and curl are needed to start the service")
 

@@ -24,7 +24,7 @@ STDERR: dict[tuple[str, tuple[str, ...]], str] = {}   # only for the failure mes
 
 def run_case(script: str, args: list[str]) -> dict:
     result = subprocess.run(
-        [sys.executable, str(REPO_ROOT / "scripts" / "grid_search" / f"{script}.py"), *args],
+        [sys.executable, str(REPO_ROOT / "document" / "tracking" / "scripts" / "grid_search" / f"{script}.py"), *args],
         cwd=REPO_ROOT, capture_output=True, text=True, timeout=300,
     )
     lines = [line for line in result.stdout.replace(str(REPO_ROOT), "<root>").splitlines()

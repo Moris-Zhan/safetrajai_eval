@@ -48,7 +48,7 @@ def draw_digests(draw) -> dict[str, str]:
 
 
 def load_script(name: str):
-    spec = importlib.util.spec_from_file_location(name, REPO_ROOT / "scripts" / "visualization" / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(name, REPO_ROOT / "document" / "tools" / "scripts" / "visualization" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

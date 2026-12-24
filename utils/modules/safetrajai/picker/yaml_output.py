@@ -1,4 +1,4 @@
-"""YAML text for the points clicked in the web picker (scripts/picker/make_picker.py).
+"""YAML text for the points clicked in the web picker (document/tools/scripts/picker/make_picker.py).
 
 Each function validates the points and returns text that the existing loaders read back
 unchanged. Fields of config/homography/<camera>.yaml keep every top-level value on one line

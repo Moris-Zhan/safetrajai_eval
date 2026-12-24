@@ -9,7 +9,7 @@ import pytest
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location(
-    "refine_round", PROJECT_ROOT / "scripts" / "detection_data" / "refine_round.py")
+    "refine_round", PROJECT_ROOT / "document" / "detection" / "scripts" / "refine" / "refine_round.py")
 refine = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(refine)
 
@@ -364,7 +364,7 @@ def test_list_data_yaml_points_train_at_the_list_and_val_at_the_export(tmp_path:
     import yaml
 
     spec = importlib.util.spec_from_file_location(
-        "train_finetune", PROJECT_ROOT / "scripts" / "detection_data" / "train_finetune.py")
+        "train_finetune", PROJECT_ROOT / "document" / "detection" / "scripts" / "train" / "train_finetune.py")
     train = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(train)
     export = _export(tmp_path)
@@ -587,7 +587,7 @@ def test_check_preview_does_not_run_anything(tmp_path: Path, monkeypatch, capsys
 
 
 def test_auto_frames_of_a_sequence_include_its_mined_frames(tmp_path: Path) -> None:
-    consistency = refine._load("consistency_check", refine.SCRIPTS / "consistency_check.py")
+    consistency = refine._load("consistency_check", refine.DETECTION_SCRIPTS / "refine" / "consistency_check.py")
     export = _export(tmp_path, human=1, auto=0)
     for stem in ("C000011_20250512065725_000010", "m_C000011_20250512065725_000030", "C000048_20250512070138_000040"):
         (export / "images" / "train" / f"{stem}.jpg").write_bytes(b"")
@@ -626,7 +626,7 @@ def test_treatment_report_counts_every_box_by_class_and_treatment(tmp_path: Path
     check = tmp_path / "check"
     check.mkdir()
     (check / "seq.jsonl").write_text("\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8")
-    verdicts = refine._load("agent_verdicts", refine.SCRIPTS / "agent_verdicts.py")
+    verdicts = refine._load("agent_verdicts", refine.DETECTION_SCRIPTS / "refine" / "agent_verdicts.py")
     cache = tmp_path / "cache.jsonl"
     cache.write_text(json.dumps({"key": verdicts.box_key("w", "b", [0.0, 0.0, 10.0, 10.0]), "verdict": "scooter"}) + "\n",
                      encoding="utf-8")
