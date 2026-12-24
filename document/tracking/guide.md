@@ -25,13 +25,14 @@ python track_eval.py --config <config> --track-config <tracker_yaml>
 | `config/tracking/bytetrack.yaml` | 1 + 2 | ByteTrack 完整流程（預設） |
 | `config/tracking/botsort_noreid.yaml` | 1 + 2 | BoTSORT，不開 ReID |
 | `config/tracking/botsort_reid.yaml` | 1 + 2 | BoTSORT + 逐類別 ReID（small_truck／scooter 權重是暫代的 `yolo11x.pt`） |
-| `config/reid/botsort_save_reid_crops.yaml` | 1 | 追蹤並蒐集 Re-ID 裁切（`paths.dataset: cctv_all8`，見下方注意事項） |
+| `config/tracking/botsort_reid_timm.yaml` | 1 + 2 | BoTSORT + 本地訓練的 Re-ID 模型；目前 6 類都是 `use_reid: false`，結果等同驗收基準 |
+| `config/reid/botsort_save_reid_crops.yaml` | 1 | 追蹤並蒐集 Re-ID 裁切（`paths.dataset: cctv_all8_v1`，見下方注意事項） |
 | `config/reid/botsort_save_reid_crops_video.yaml` | 1 | 同上，改對 `reid_sources` 蒐集 |
 | `config/collision/collision_detect.yaml` | 1 + 3 | 追蹤後做衝突事件分析（TTC／PET） |
 | `config/grid_search/grid_search_*.yaml` | — | grid search 腳本使用的基準設定 |
 
-> ⚠️ `rebuild-reid-dataset` 的 2.6 已加上裁切前檢查：開啟 `save_reid_crops` 時，**評估鏡頭一律拒絕**，而且每支鏡頭都必須有 `config/roi/<camera>.yaml`。因此：
-> - `botsort_save_reid_crops.yaml`（`cctv_all8`，C000025）目前會直接報錯。
+> **注意**：`rebuild-reid-dataset` 的 2.6 已加上裁切前檢查：開啟 `save_reid_crops` 時，**評估鏡頭一律拒絕**，而且每支鏡頭都必須有 `config/roi/<camera>.yaml`。因此：
+> - `botsort_save_reid_crops.yaml`（`cctv_all8_v1`，含評估鏡頭 C000025）目前會直接報錯。
 > - 正式的裁切設定是 `config/reid/reid_crops.yaml`（`reid_sources`、`frame_rate: auto`，輸出到 `dataset/reid/crops`）。
 > - `botsort_save_reid_crops_video.yaml` 保留作為 `frame_rate: 30` 的對照情境，裁切輸出改到 `runs/reid/crops_video/crops`。
 
@@ -41,7 +42,7 @@ python track_eval.py --config <config> --track-config <tracker_yaml>
 
 ```yaml
 paths:
-  dataset: cctv_all8               # 對照 config/datasets.yaml
+  dataset: cctv_all8_v1            # 對照 config/datasets.yaml
   # cameras: [C000043]             # 選用：只跑登記鏡頭中的一部分
   # SOURCE_VIDEO_DIR: ...          # 選用：顯式覆寫來源目錄
   TRACKEVAL_OUT_DIR: trackeval_output
@@ -144,9 +145,9 @@ python track_eval.py --config config/collision/collision_detect.yaml
 
 - 程式碼中的 `collision` 指的是**衝突事件**（TTC／PET 低於門檻的接近事件），不是實際碰撞。
 - 輸入只讀 stage1 的 7 欄軌跡，不讀 GT；讀入後逐列以 ROI 中心點過濾。
-- 參數在 config 的 `collision:` 區塊：`homography_points_dir`、`max_ttc_frames`、`iou_threshold`、`lookback_sec`、`overlap_threshold`。
+- 參數在 config 的 `collision:` 區塊：`homography_camera_dir`（預設 `config/homography`）、`max_ttc_frames`、`iou_threshold`、`lookback_sec`、`overlap_threshold`。
 - 事件結果請讀 `ttc_events.{json,csv}`、`pet_events.{json,csv}`，不要依賴舊 log 的 `colision_occur_sec`（PET 的這個欄位可能記的是 frame）。
-- Homography 查找順序：`models/homography/` 既有鏡頭矩陣 → `config/homography_points/<seq>.yaml` 人工點選 → 都沒有時直接用 CCTV 像素座標。
+- Homography 以鏡頭為鍵，查找順序：`config/homography/<camera>.yaml` 的 `matrix_tag` 指向的 `models/homography/matrices/H_<tag>.npy` → 同一份鏡頭設定內的 `cctv_points`／`map_points` 算出的矩陣 → 都沒有時直接用 CCTV 像素座標。`matrix_tag` 指向的檔案不存在時直接報錯；舊的 `config/homography_points/<seq>.yaml` 不再讀取，存在時報錯。
 - 誤差單位是像素，不是公尺；未經實測校正的事件數只能當作技術訊號，不能當成正式的安全結論。
 
 ## 追蹤參數 Grid Search
@@ -164,8 +165,8 @@ python document/tracking/scripts/grid_search/grid_search_botsort_reid.py --targe
 | `--target-class` | 要調優的類別：`person`／`car`／`scooter`／`small_truck`／`bus`／`truck` |
 | `--config`／`--track-config` | 基準設定（`--track-config` 不帶時讀 `--config` 的 `class_tracking:`） |
 | `--tracker` | `botsort`／`bytetrack` |
-| `--model` | YOLO 權重，預設取 config 的 `det_model_path` |
-| `--video-glob`／`--max-videos` | 指定影片範圍；`--max-videos` 預設 2 |
+| `--model` | 目前沒有作用；模型一律讀 `--config` 的 `models.det_model_path` |
+| `--video-glob`／`--max-videos` | 指定影片範圍；`--max-videos` 預設 6 |
 | `--params-subset` | 只搜尋指定參數，例如 `match_thresh,new_track_thresh` |
 | `--dry-run` | 只計算組合數，不實際執行 |
 | `--resume`／`--result-csv` | 從既有 CSV 接續（只跳過完全相同且已完成的組合） |
