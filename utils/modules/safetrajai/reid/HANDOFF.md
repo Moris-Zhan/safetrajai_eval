@@ -38,7 +38,7 @@ model 路徑含 "class_reid_weights" ? --yes--> Custom_ReID(model_path)
 
 ## 四、訓練（`training/`、`document/reid/scripts/train/train_reid.py`）
 
-訓練與 val 只讀 manifest 與本機打包檔 `~/.cache/safetrajai/reid_packs/<version>/`（見 `document/reid/reid-data-README.md`）。change `align-reid-training-domain` 新增的參數**預設關閉**：
+訓練與 val 只讀 manifest 與本機打包檔 `~/.cache/safetrajai/reid_packs/<version>/`（見 `document/reid/guide.md`）。change `align-reid-training-domain` 新增的參數**預設關閉**：
 
 | 參數 | 預設 | 說明 |
 |---|---|---|

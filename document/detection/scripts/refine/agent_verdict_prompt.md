@@ -9,7 +9,7 @@
 
 ## 類別定義
 
-完整規則在 `document/detection/labeling-guide.md`（第 1、2 節），先讀過再判斷。摘要如下：
+完整規則在 `document/detection/guide.md` 的「偵測標註規則（類別邊界）」一節（第 1、2 小節），先讀過再判斷。摘要如下：
 
 | 類別 | 內容 |
 | --- | --- |

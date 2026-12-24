@@ -12,7 +12,7 @@
 
 第 2 條是因為基準模型訓練時用過 C000025（使用者確認），單看 C000025 會偏向基準模型的記憶。
 
-類別邊界見 [`labeling-guide.md`](../labeling-guide.md)。騎士、自行車一律算 scooter（2026-11-25 裁定）。
+類別邊界見 [`guide.md`](../guide.md#偵測標註規則類別邊界)。騎士、自行車一律算 scooter（2026-11-25 裁定）。
 
 **執行環境**：一律用 `/mnt/moris/miniconda3/envs/track_eval/bin/python`。torch 2.7.1+cu128、Ultralytics 8.3.141，CUDA 可用。
 
@@ -124,7 +124,7 @@ Ultralytics val，數字是 mAP50-95：
   - `build_fair_val.py` 已抽好 100 幀；基準模型的底稿共 2,362 個框，其中 454 個 `low_conf`。
   - CVAT task 1 已匯入底稿，等待人工修正與漏框檢查。
   - 修正完後用 `export_fair_val.py` 匯出成 YOLO 標籤，再拿基準模型、E0f 與其 WiSE 版本比較。
-  - 工具與部署細節見 [`cvat-operations.md`](../cvat-operations.md)。
+  - 工具與部署細節見 [`guide.md`](../guide.md#cvat-操作手冊偵測資料集覆核用)。
 - **完成（2026-11-26）**：人工修正與漏框檢查完成，匯出 2,220 個框（person 47、car 1,248、scooter 841、small_truck 22、bus 48、truck 14），快照 `fair_val/annotations_20261126T032931Z.json`。
   - 仍有 16 對 IoU ≥ 0.7 的重疊框（不同類別 11 對、同類別 5 對），已列給使用者在 CVAT 修正，修正後重新匯出、重跑比較。
   - 結果（`runs/detection/finetune/fair_val_eval/fair_val_v1.json`，Ultralytics val 640，mAP50-95，全部／C000012／C000056）：

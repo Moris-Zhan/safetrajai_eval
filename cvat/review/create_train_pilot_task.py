@@ -31,7 +31,7 @@ from create_fair_val_task import LABELS, PROJECT_ROOT, _setting
 ROUND = os.environ.get("REVIEW_ROUND", "train_pilot")  # dataset/detection/sources/review/<round>, runs/detection/label_review/<round>
 PILOT = PROJECT_ROOT / "dataset" / "detection" / "sources" / "review" / ROUND
 FLAGS = ("low_conf", "overlap", "check_class")
-IGNORE_LABEL = "ignore"  # training tasks only (labeling-guide.md section 2); never in evaluation GT tasks
+IGNORE_LABEL = "ignore"  # training tasks only (labeling rules section 2 in document/detection/guide.md); never in evaluation GT tasks
 
 
 def main() -> None:

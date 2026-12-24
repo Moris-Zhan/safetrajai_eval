@@ -2,7 +2,7 @@
 
 Offline CCTV traffic-monitoring pipeline: YOLO11 detection, class-aware BoTSORT / ByteTrack tracking, TrackEval evaluation (HOTA / CLEAR / Identity), and conflict-event analysis (TTC / PET with Homography), with Excel reports.
 
-> **Status: runnable, but evaluated on a single camera (C000025). The pipeline (stage1 to stage3) and the test suite run in the conda env `track_eval`; the evaluation set is 6 sequences of 15 seconds from one camera, so every score below describes that camera only. Counting lines, the bird's-eye video and the blind-area analysis are optional stage3 outputs and are all disabled by default. Re-ID is trained locally (DINOv2 ViT-S/14, val mAP 0.783) but is switched off for all 6 classes: on the `botsort_reid_timm.yaml` baseline no class passed the tracking acceptance rule, and the appearance-separability improvement did not turn into fewer ID switches. The only positive Re-ID signal, a preliminary one for scooters on a different tracker baseline, is documented in [Results](#results) and not used. The conflict indicators (TTC, PET, DRAC and the others) are technical signals, not safety conclusions: only cameras with a passed scale check are converted to meters, and the metrics were not calibrated against field measurements. CI runs the smoke tests on every push; the golden regression comparison (about 16 minutes, needs the full data and weights) is a manual step and is not in CI. A detection-dataset refinement effort (pseudo-labels reviewed in a self-hosted CVAT) is in progress: person, small_truck, bus and truck are fully reviewed, car and scooter went through ranked review plus acceptance sampling with measured residual error rates (see [Known gaps](#known-gaps-to-reinforce)), the phase-2 measurement found many missed (unlabeled) objects, and no dataset split or retraining has been done yet.** Domain terms are defined in [`CONTEXT.md`](CONTEXT.md), development rules and the full command table are in [`CLAUDE.md`](CLAUDE.md), the command index is [`document/command-index.md`](document/command-index.md), and per-topic guides start at [`document/USAGE.md`](document/USAGE.md) (these guides are written in Traditional Chinese).
+> **Status: runnable, but evaluated on a single camera (C000025). The pipeline (stage1 to stage3) and the test suite run in the conda env `track_eval`; the evaluation set is 6 sequences of 15 seconds from one camera, so every score below describes that camera only. Counting lines, the bird's-eye video and the blind-area analysis are optional stage3 outputs and are all disabled by default. Re-ID is trained locally (DINOv2 ViT-S/14, val mAP 0.783) but is switched off for all 6 classes: on the `botsort_reid_timm.yaml` baseline no class passed the tracking acceptance rule, and the appearance-separability improvement did not turn into fewer ID switches. The only positive Re-ID signal, a preliminary one for scooters on a different tracker baseline, is documented in [Results](#results) and not used. The conflict indicators (TTC, PET, DRAC and the others) are technical signals, not safety conclusions: only cameras with a passed scale check are converted to meters, and the metrics were not calibrated against field measurements. CI runs the smoke tests on every push; the golden regression comparison (about 16 minutes, needs the full data and weights) is a manual step and is not in CI. A detection-dataset refinement effort (pseudo-labels reviewed in a self-hosted CVAT) is in progress: person, small_truck, bus and truck are fully reviewed, car and scooter went through ranked review plus acceptance sampling with measured residual error rates (see [Known gaps](#known-gaps-to-reinforce)), the phase-2 measurement found many missed (unlabeled) objects, and no dataset split or retraining has been done yet.** Domain terms are defined in [`CONTEXT.md`](CONTEXT.md), development rules and the full command table are in [`CLAUDE.md`](CLAUDE.md), the command index is [`document/HOW-to-USE.md`](document/HOW-to-USE.md), and per-topic guides start at [`document/HOW-to-USE.md`](document/HOW-to-USE.md) (these guides are written in Traditional Chinese).
 
 ## What this project demonstrates
 
@@ -58,7 +58,7 @@ flowchart LR
     OWNER(["Project maintainer"]) -. "not on HF" .-> MAINT
 ```
 
-The YOLO detection weights and the raw videos of the source cameras are not on Hugging Face; ask the project maintainer. Restore steps are in [`document/project/hf-restore.md`](document/project/hf-restore.md), the upload workflow and its limits in [`document/project/workflow/HF_UPLOAD_WORKFLOW.md`](document/project/workflow/HF_UPLOAD_WORKFLOW.md).
+The YOLO detection weights and the raw videos of the source cameras are not on Hugging Face; ask the project maintainer. Restore steps are in [`document/project/hf-restore.md`](document/project/hf-restore.md), the upload workflow and its limits in [`document/project/workflow.md`](document/project/workflow.md#hugging-face-資料上傳流程hf-private-repo-upload-workflow).
 
 ## Components
 
@@ -84,7 +84,7 @@ flowchart LR
     MANUAL["manual: tests/golden/run_all.sh<br/>about 16 minutes, needs data and weights"] --> CMP["compare.py against the baseline<br/>tolerance 0"]
 ```
 
-CI runs only `tests/test_smoke.py` (`.github/workflows/smoke-test.yml`): module imports, config loading, the class-ID contract, the AST freeze of the tracker override methods, the `sys.path` scan and `--help` of every script. The full `pytest` run and the golden comparison need the local environment. Layers and the unit-test map are in [`document/project/testing.md`](document/project/testing.md).
+CI runs only `tests/test_smoke.py` (`.github/workflows/smoke-test.yml`): module imports, config loading, the class-ID contract, the AST freeze of the tracker override methods, the `sys.path` scan and `--help` of every script. The full `pytest` run and the golden comparison need the local environment. Layers and the unit-test map are in [`document/project/guide.md`](document/project/guide.md#測試與回歸驗證).
 
 ## Web services
 
@@ -92,16 +92,16 @@ Four small web services exist for human-in-the-loop work. All of them require an
 
 | Service | Script | Default port | Purpose |
 |---|---|---|---|
-| Picker | `document/tools/scripts/picker/serve_picker.py` | 8765 | Serves the web pickers for camera configuration ([`picker-guide.md`](document/tools/picker-guide.md)) |
+| Picker | `document/tools/scripts/picker/serve_picker.py` | 8765 | Serves the web pickers for camera configuration ([`document/tools/guide.md`](document/tools/guide.md#網頁選點器make_pickerpy)) |
 | Review | `cvat/review/serve_review.py` | 8766 | Per-track review of the CVAT pseudo-labels, one class at a time |
 | Audit | `cvat/review/serve_audit.py` | 8767 | Audit of Claude's own review judgments; `/summary` reports the disagreement rate per sample group against a 5% threshold |
 | Masks | `cvat/review/serve_masks.py` | 8768 | Confirm and edit the suggested "unreliable annotation" mask polygons per camera (drag vertices, add or delete polygons); saves to `runs/detection/label_review/phase2/masks_confirmed/` and never touches CVAT |
 
-CVAT itself runs locally on port 8080; start, stop and check commands are in [`document/detection/cvat-operations.md`](document/detection/cvat-operations.md).
+CVAT itself runs locally on port 8080; start, stop and check commands are in [`document/detection/guide.md`](document/detection/guide.md#cvat-操作手冊偵測資料集覆核用).
 
 ## Detection data & labeling
 
-This branch of the project refines the detector's training data. The current weights (`models/detection/yolo11x_dennis.pt`) generate pseudo-labels on a pilot set of 10 videos, a self-hosted CVAT holds them, and scripts shrink the human review effort. Labeling rules are in [`document/detection/labeling-guide.md`](document/detection/labeling-guide.md), the background and decisions in [`document/project/reports/training_eval_audit.md`](document/project/reports/training_eval_audit.md).
+This branch of the project refines the detector's training data. The current weights (`models/detection/yolo11x_dennis.pt`) generate pseudo-labels on a pilot set of 10 videos, a self-hosted CVAT holds them, and scripts shrink the human review effort. Labeling rules are in [`document/detection/guide.md`](document/detection/guide.md#偵測標註規則類別邊界), the background and decisions in [`document/project/reports/training_eval_audit.md`](document/project/reports/training_eval_audit.md).
 
 ```mermaid
 flowchart LR
@@ -145,7 +145,7 @@ python document/tracking/scripts/pipeline/run_evaluation.py --config config/trac
 python document/tracking/scripts/grid_search/grid_search_bytetrack.py --target-class scooter --dry-run # count the combinations before a real run
 ```
 
-Output goes to `runs/tracking/track_eval/`. The full list (grid search, homography, pickers, Re-ID data and training, detection labeling, tests) is the [command index](document/command-index.md). Full scans and stage1 reruns are slow and can overwrite existing outputs, so confirm the scope first.
+Output goes to `runs/tracking/track_eval/`. The full list (grid search, homography, pickers, Re-ID data and training, detection labeling, tests) is the [command index](document/HOW-to-USE.md). Full scans and stage1 reruns are slow and can overwrite existing outputs, so confirm the scope first.
 
 ## Repository layout
 

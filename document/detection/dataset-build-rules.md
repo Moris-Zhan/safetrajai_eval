@@ -4,7 +4,7 @@
 
 狀態：v3 為止的規則已定案（使用者 2026-11-23、2026-11-24 逐項回覆「都先照建議」或指定修改）。v4 為計畫，尚未執行。2026-11-25 起，之後的資料製作與調教方向以 [`finetune-plan.md`](reports/finetune-plan.md) 為準（目標：在 cctv_all8 與公平鏡頭上贏過基準模型；第 9 節 ft_v4 的方向由它取代）。
 
-用途：說明從原始影片到 YOLO 微調資料集（`dataset/detection/<version>/`）的每個步驟與裁決規則，以及評估要怎麼做才公平。類別邊界（什麼算 car、scooter、small_truck…）另見 [`labeling-guide.md`](labeling-guide.md)，CVAT 操作見 [`cvat-operations.md`](cvat-operations.md)。
+用途：說明從原始影片到 YOLO 微調資料集（`dataset/detection/<version>/`）的每個步驟與裁決規則，以及評估要怎麼做才公平。類別邊界（什麼算 car、scooter、small_truck…）另見 [`guide.md`](guide.md#偵測標註規則類別邊界)，CVAT 操作見 [`guide.md`](guide.md#cvat-操作手冊偵測資料集覆核用)。
 
 ## 0. 資料夾結構（2026-12-23 起：以版本為單位）
 
@@ -46,7 +46,7 @@
 
 - 標籤以 CVAT 匯出的快照為準，不用原始偽標籤 txt；匯出時會把快照複製到版本資料夾，確保能重現。
 - 被刪除的整組框（群組刪除）記錄在 `runs/detection/label_review/box_issues.csv`，原座標留在最早期備份快照（`runs/detection/label_review/backups/task3_pre_corrections_*.json`）。
-- 類別邊界依 [`labeling-guide.md`](labeling-guide.md)；人工 GT 內容不可修改。
+- 類別邊界依 [`guide.md`](guide.md#偵測標註規則類別邊界)；人工 GT 內容不可修改。
 
 ## 4. 遮罩與忽略區
 
@@ -133,7 +133,7 @@
   - 誤報數本身也受 seed 影響很大：v3 只換 seed，C000012 的誤報就從 3 變成 50。
 - **基準模型在 C000056 的 212 個 person 誤報抽查**（2026-11-25，`runs/detection/label_review/fp_review_{sample.json,responses.jsonl}`）：
   - 依信心分三層（< 0.25 有 79 個、0.25～0.5 有 95 個、≥ 0.5 有 38 個），每層隨機抽 17 個（seed 0）。使用者答了 48 題，結果依層大小加權。
-  - **騎士一律算 scooter**（使用者裁決，2026-11-25；與 [`labeling-guide.md`](labeling-guide.md)「騎士不另外標 person」一致）。使用者原本把 11 個機車騎士判成「GT 漏標」，這些騎士的 GT 都有 scooter 框（IoU 0.81～0.99），所以改計為「其他類別」。照原作答，漏標比例會是 33%。
+  - **騎士一律算 scooter**（使用者裁決，2026-11-25；與 [`guide.md`](guide.md#偵測標註規則類別邊界)「騎士不另外標 person」一致）。使用者原本把 11 個機車騎士判成「GT 漏標」，這些騎士的 GT 都有 scooter 框（IoU 0.81～0.99），所以改計為「其他類別」。照原作答，漏標比例會是 33%。
 
   | 判定 | 加權比例 |
   | --- | --- |

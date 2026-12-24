@@ -4,7 +4,7 @@ so it imports neither cv2 nor cvat_sdk.
 
 A shape is {"id", "label", "xyxy", "low_conf", "conf"} as fetched from CVAT; a final box is {"label", "xyxy",
 "source" (CVAT shape id, None for a box drawn on the page), "conf"}. Labels are the 6 classes plus "ignore"
-(painted gray at export, labeling-guide.md section 2); "delete" is a verdict only.
+(painted gray at export, labeling rules section 2 in document/detection/guide.md); "delete" is a verdict only.
 """
 from __future__ import annotations
 

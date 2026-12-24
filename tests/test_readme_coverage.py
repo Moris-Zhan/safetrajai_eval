@@ -1,6 +1,6 @@
 """README and the command index must mention every script and scenario config (spec readme-command-coverage).
 
-Only reads README.md, document/command-index.md and the file names under document/, cvat/review/, cvat/nuclio/ and config/;
+Only reads README.md, every HOW-to-USE.md under document/ and cvat/, and the file names under document/, cvat/review/, cvat/nuclio/ and config/;
 never touches dataset/, models/, runs/.
 """
 
@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DOCUMENTED_FILES = ("README.md", "document/command-index.md")
-README_TEXT = "\n".join((REPO_ROOT / name).read_text(encoding="utf-8") for name in DOCUMENTED_FILES)
+DOCUMENTED_FILES = (REPO_ROOT / "README.md", *sorted((REPO_ROOT / "document").rglob("HOW-to-USE.md")), REPO_ROOT / "cvat" / "HOW-to-USE.md")
+README_TEXT = "\n".join(path.read_text(encoding="utf-8") for path in DOCUMENTED_FILES if path.is_file())
 
 # file name -> reason it is intentionally not documented in README or the command index.
 EXEMPT: Mapping[str, str] = {
