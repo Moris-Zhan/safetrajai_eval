@@ -156,6 +156,100 @@ def render_seed1(data: Mapping) -> list[str]:
     return lines
 
 
+def _latest_trial_records(path: Path) -> dict[str, dict]:
+    if not path.exists():
+        return {}
+    records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return {record["trial"]: record for record in records}
+
+
+def load_round_trials(root: Path, round_number: int) -> list[dict]:
+    """Every strategy trial of one refinement round (the last record per trial, seed 1 reruns left out) with its
+    refine_val mAP50 and person mAP50; empty when the round was never run."""
+    rows = []
+    for name, record in _latest_trial_records(root / "refine" / f"r{round_number}" / "trials.jsonl").items():
+        if name.endswith("_s1"):
+            continue
+        payload = _read_json(root / "refine" / name / "eval.json")
+        decided_size = str(record.get("decided_at_imgsz", IMAGE_SIZE))
+        refine_val = next(iter(payload.values()))["sizes"][decided_size]["refine_val"]["all"] if payload else None
+        rows.append({"trial": name, "config": record["config"], "checks": record["checks"], "failed": record["failed"],
+                     "accepted": record["accepted"],
+                     "refine_val_map50": refine_val["map50"] if refine_val else None,
+                     "person_map50": refine_val["per_class_ap50"]["person"] if refine_val else None})
+    return rows
+
+
+def render_round_trials(round_number: int, trials: Sequence[Mapping]) -> list[str]:
+    if not trials:
+        return []
+    rows = []
+    for trial in trials:
+        config, checks = trial["config"], trial["checks"]
+        previous = checks.get("previous_round")
+        verdict = "接受" if trial["accepted"] else f"未通過（{', '.join(trial['failed'])}）"
+        rows.append([trial["trial"], f"{config['lr0']:g}", str(config["epochs"]), str(config["imgsz"]), str(config["human_repeat"]),
+                     f"{config['auto_ratio']:g}",
+                     UNAVAILABLE if trial["refine_val_map50"] is None else f"{trial['refine_val_map50']:.4f}",
+                     UNAVAILABLE if trial["person_map50"] is None else f"{trial['person_map50']:.4f}",
+                     f"{previous['value']:+.4f}" if previous else UNAVAILABLE, verdict])
+    return ["", f"## 8. 第 {round_number} 輪策略嘗試", "", "驗證程式 8.3.x；refine_val 以 mAP50 判定，分數取自該嘗試判定時的輸入解析度（imgsz 欄）。", ""] + _table(
+        ["嘗試", "lr0", "epochs", "imgsz", "人工幀重複", "自動標籤比例", "refine_val mAP50", "person mAP50", "對上一輪被接受模型的差距", "結果"], rows)
+
+
+HOLDOUT_LIMIT = 3
+
+
+def load_acceptance(root: Path) -> Optional[dict]:
+    """The last formal acceptance on the holdout sequences, with the seed 1 verdict and the three-set scores of both
+    seeds of the accepted model; None when no holdout record exists."""
+    path = root / "refine" / "holdout.jsonl"
+    if not path.exists():
+        return None
+    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if not lines:
+        return None
+    record = json.loads(lines[-1])
+    model = record["model"]
+    seed1_verdict = next((trial[f"{model}_s1"] for trial in
+                          (_latest_trial_records(p) for p in sorted((root / "refine").glob("r*/trials.jsonl")))
+                          if f"{model}_s1" in trial), None)
+    seed0_scores = load_eval_scores(root / "refine" / model / "eval.json")
+    seed1_scores = load_eval_scores(root / "refine" / f"{model}_s1" / "eval.json")
+    return {"record": record, "seed1_verdict": seed1_verdict, "scores": {"seed 0": seed0_scores, "seed 1": seed1_scores},
+            "seed1_identical": seed0_scores is not None and seed0_scores == seed1_scores}
+
+
+def render_acceptance(data: Mapping) -> list[str]:
+    record, model = data["record"], data["record"]["model"]
+    lines = ["", f"## 9. 正式驗收（{model}）", "",
+             f"{model} 是第 1 輪被接受的模型。以下為 seed 1 補跑與 C000025 保留序列（holdout）上的追蹤結果。", ""]
+    lines += _table(["模型"] + [f"{data_set} {metric}" for data_set in SETS for metric in ("mAP50-95", "mAP50")],
+                    [[f"{model} {seed}"] + _score_cells(data["scores"][seed]) for seed in ("seed 0", "seed 1")])
+    verdict = data["seed1_verdict"]
+    if verdict:
+        lines += ["", f"seed 1 判定：{'通過' if verdict['accepted'] else '未通過'}"]
+    if data["seed1_identical"]:
+        lines += ["", "兩個 seed 的三個評估集分數完全相同。"]
+    rows = []
+    for scenario, label in SCENARIOS:
+        entry = record["scenarios"].get(scenario) or {}
+        candidate, reference = entry.get(model), entry.get("reference")
+        candidate_hota = _unit_scale(candidate)["HOTA"] if candidate else None
+        reference_hota = _unit_scale(reference)["HOTA"] if reference else None
+        gap = candidate_hota - reference_hota if candidate_hota is not None and reference_hota is not None else None
+        rows.append([label, UNAVAILABLE if candidate_hota is None else f"{candidate_hota:.4f}",
+                     UNAVAILABLE if reference_hota is None else f"{reference_hota:.4f}",
+                     UNAVAILABLE if gap is None else f"{gap:+.4f}"])
+    lines += ["", "holdout 追蹤整體 HOTA（只有 ByteTrack 用於判定）：", ""]
+    lines += _table(["情境", f"{model} HOTA", "參考模型 HOTA", "差距"], rows)
+    lines += ["", f"ByteTrack 整體 HOTA 差距 {record['gap']:+.4f}（門檻 {record['threshold']:+.4f}）："
+                  f"{'通過' if record['passed'] else '未通過'}；holdout 用量 {record['attempt']}／{HOLDOUT_LIMIT}。"]
+    if record.get("note"):
+        lines += ["", f"此筆紀錄於重開機中斷 `accept` 後手動寫入；{UNAVAILABLE} 表示該情境沒有跑完。"]
+    return lines
+
+
 def collect_report_data(root: Path) -> dict:
     facts = {"r2_t2": _refined_facts(root)}
     facts.update({name: _bench_facts(root, name) for name in BENCH_MODELS})
@@ -165,6 +259,8 @@ def collect_report_data(root: Path) -> dict:
         "tracking": {label: load_track_overall(root / relative) for label, relative in TRACK_FILES},
         "facts": facts,
         "seed1": load_seed1(root),
+        "round3": load_round_trials(root, 3),
+        "acceptance": load_acceptance(root),
     }
 
 
@@ -230,7 +326,8 @@ def render_markdown(data: Mapping, generated_on: Optional[str] = None) -> str:
                      for row in tracking_rows])
     lines += ["", "## 3. 多架構比較", "", "### 3.1 驗證程式 8.3.x", ""]
     lines += _score_table(scores_83, ("r2_t2",) + BENCH_MODELS)
-    lines += ["", f"「{UNAVAILABLE}」表示該驗證程式無法載入此架構。", "", "### 3.2 驗證程式 8.4.253", ""]
+    lines += ["", f"「{UNAVAILABLE}」表示該驗證程式沒有可採用的分數（YOLOv13x 無法在 8.4.253 載入；YOLO26x 在 8.3.141 可載入但輸出解碼不同，分數不採用）。",
+              "", "### 3.2 驗證程式 8.4.253", ""]
     lines += _score_table(scores_84, ("r2_t2",) + BENCH_MODELS)
     lines += ["", "同一份權重在兩種驗證程式版本下分數不同，兩個表之間不可直接比較；排名以同一個表內為準。",
               "", "## 4. 追蹤比較（調參序列 C000025）", ""]
@@ -243,9 +340,13 @@ def render_markdown(data: Mapping, generated_on: Optional[str] = None) -> str:
               "訓練後權重只記 sha256，不複製到 `models/`（`r2_t2` 例外，已放在 `models/detection/yolo11x_refined_r2_t2.pt`）。",
               "", "## 6. 未執行的項目", "",
               "- YOLO26x、YOLOv13x：凍結的追蹤程式在 `track_eval`（Ultralytics 8.3.141）無法載入這兩種架構，沒有跑追蹤。",
-              "- YOLO26x：8.3.x 驗證程式無法載入，只有 8.4.253 的分數。YOLOv13x：8.4.253 無法載入，只有 8.3.x 的分數。"]
+              "- YOLO26x：8.3.141 可載入並推論，但輸出解碼與 8.4.253 不同（同一張 fair_val 影像為 9 個框對 18 個框），8.3.x 分數不採用，只有 8.4.253 的分數。"
+              "YOLOv13x：8.4.253 無法載入，只有 8.3.x 的分數。"]
     if data.get("seed1"):
         lines += render_seed1(data["seed1"])
+    lines += render_round_trials(3, data.get("round3") or [])
+    if data.get("acceptance"):
+        lines += render_acceptance(data["acceptance"])
     return "\n".join(lines) + "\n"
 
 
