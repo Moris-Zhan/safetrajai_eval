@@ -305,6 +305,23 @@ The acceptance rule is: on the tuning sequences, not worse than the baseline, an
 
 Stage3 reads only the stage1 tracks and finds TTC / PET conflict events. Homography is configured per camera (`config/homography/CAMERA.yaml`); conflict metrics in meters are computed only for the 4 cameras with a meters-per-pixel conversion. Counting lines, the bird's-eye video and the blind-area analysis are optional outputs. Commands: [`document/conflict/HOW-to-USE.md`](document/conflict/HOW-to-USE.md); background: [`document/conflict/guide.md`](document/conflict/guide.md).
 
+**Example output (existing runs, to be regenerated).** Both runs below used `yolo11x_dennis.pt` with BoTSORT and Re-ID off, and the same stage3 parameters (event threshold 2.5 s, TTC distance 2.0 m). They will be rerun once the detector × Re-ID tracking comparison has picked its best combination.
+
+![C000043 conflict heatmap](document/conflict/figures/C000043_conflict_heatmap.png)
+
+C000043 (non-evaluation camera, full clip `20250514071352`): 136 tracks, 23 TTC conflict events, 114 PET pairs. Colors show the relative density of conflict points (min-max normalized), not a count. Stage1 tracks are not ROI-filtered, so hot spots can lie outside the green polygon. The colorbar of the original output was cropped off because its scale is not tied to the heat values (known issue in `utils/modules/safetrajai/collision/output.py`). Source: `runs/conflict/review/bev_check/full_stage1/`, 2026-11-04.
+
+| C000025 sequence | Tracks | TTC conflict events |
+|---|---|---|
+| `145630_15s_1` | 34 | 1 |
+| `145630_15s_2` | 31 | 1 |
+| `150634_15s_1` | 37 | 5 |
+| `150634_15s_2` | 34 | 2 |
+| `152639_15s_1` | 45 | 1 |
+| `152639_15s_2` | 28 | 1 |
+
+C000025 is the evaluation camera, so only counts are shown. Source: `runs/conflict/metrics/verify1/collision_output/`, 2026-10-14 (a repeat run, `collision_output_on2`, gave the same counts). The counts are technical signals, not safety conclusions.
+
 <details>
 <summary>Usage</summary>
 
