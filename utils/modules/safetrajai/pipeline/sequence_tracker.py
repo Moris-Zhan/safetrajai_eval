@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 from ultralytics.utils.plotting import Annotator, colors
 
-from safetrajai.detection.detector import Detector
+from safetrajai.detection.factory import create_detector
 from safetrajai.tracking import create_tracker, CLASS_NAMES
 from safetrajai.visualization.drawing import draw_polygon_and_save, draw_track_box
 from safetrajai.evaluation import dataset_layout
@@ -44,8 +44,9 @@ class VideoSequenceTracker:
         show_removed: bool = False,
         save_reid_crops: bool = False,
         reid_crop_dir: str = "./dataset/reid/crops",
+        det_source: dict | None = None,
     ):
-        self.detector = Detector(model_path)
+        self.detector = create_detector(model_path, det_source)
         print(f"Loaded model : {model_path}")
 
         self.tracker = create_tracker(
@@ -300,6 +301,7 @@ class VideoSequenceTracker:
         output_path, images_path, labels_path = self._prepare_output_dirs(output_dir, video_path)
 
         seq_name = dataset_layout.seq_name_from_video_path(video_path)
+        self.detector.begin_sequence(seq_name, total_frames)
         self.roi = resolve_roi(seq_name, (width, height))
         self._reid_collector = None
         if self.save_reid_crops and self.reid_crop_dir is not None:

@@ -163,6 +163,7 @@ def run_grid_search(
         result_csv   = result_csv,
         resume       = args.resume,
         verbose      = args.verbose,
+        det_source   = cfg.det_source,
     )
 
     outcome = runner.run()

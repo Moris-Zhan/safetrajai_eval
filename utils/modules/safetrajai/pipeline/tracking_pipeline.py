@@ -126,6 +126,7 @@ class TrackingEvalPipeline:
             show_removed   = cfg.show_removed,
             save_reid_crops = cfg.save_reid_crops,
             reid_crop_dir   = cfg.reid_crop_dir,
+            det_source      = getattr(cfg, "det_source", None),
         )
         output_path, images_path, labels_path = seq_tracker.run(video_path, det_output_dir)
 

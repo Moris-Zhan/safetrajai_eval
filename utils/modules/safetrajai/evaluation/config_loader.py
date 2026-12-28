@@ -46,6 +46,7 @@ _DEFAULTS: dict = {
     # models
     "det_model_path":        "./Yolo/yolo11x-reid-ultra.pt",
     "reid_model_path":       "./Yolo/yolo11x-reid.pt",
+    "det_source":            None,
     # trackeval
     "benchmark_name":        "CCTV",
     "split_name":            "val",
@@ -164,6 +165,7 @@ class AppConfig:
         models = raw.get("models", {}) or {}
         d["det_model_path"]  = models.get("det_model_path",  d["det_model_path"])
         d["reid_model_path"] = models.get("reid_model_path", d["reid_model_path"])
+        d["det_source"]      = models.get("det_source",      d["det_source"])
 
         # trackeval 區塊
         te = raw.get("trackeval", {}) or {}

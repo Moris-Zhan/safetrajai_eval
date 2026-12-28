@@ -18,6 +18,9 @@ class Detector:
         self.model_path = model_path
         self.model = YOLO(model_path)
 
+    def begin_sequence(self, seq_name: str, total_frames: int) -> None:
+        """Live inference has no per-sequence state; kept so Detector and CachedDetector share one interface."""
+
     def detect(self, frame: np.ndarray, iou: float, imgsz: int):
         """
         對單一 frame 執行推論並回傳逐類別信心過濾後的 boxes。

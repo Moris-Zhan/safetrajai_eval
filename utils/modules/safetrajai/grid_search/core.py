@@ -34,6 +34,7 @@ import cv2
 import numpy as np
 
 from safetrajai.detection.detector import Detector
+from safetrajai.detection.factory import create_detector
 from safetrajai.tracking import create_tracker
 from safetrajai.tracking import config as tracker_config_module
 from safetrajai.evaluation import dataset_layout
@@ -329,6 +330,7 @@ def _run_tracking_for_video(
     width  = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     total  = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    detector.begin_sequence(dataset_layout.seq_name_from_video_path(video_path), total)
     frame_id = 0
 
     while True:
@@ -377,6 +379,7 @@ def score_params(
     gmc_method: str = "ecc",
     output_root: Path = Path("./runs/gs_tmp"),
     verbose: bool = False,
+    det_source: dict | None = None,
 ) -> float:
     """
     Scoring function（sklearn 慣例：分數越高越好）。
@@ -400,6 +403,7 @@ def score_params(
         呼叫端（GridSearchRunner.run()）依各腳本現行行為決定實際值。
     output_root   : 暫存 tracking 輸出的根目錄
     verbose       : 是否印出逐幀進度
+    det_source    : models.det_source（None 或 {type: live}＝即時推論；{type: cache, path}＝讀偵測快取）
 
     Returns
     -------
@@ -419,7 +423,7 @@ def score_params(
     scores: list[float] = []
 
     try:
-        detector = Detector(model_path)
+        detector = create_detector(model_path, det_source, live_factory=Detector)
 
         for video_path in video_paths:
             seq_stem  = dataset_layout.seq_name_from_video_path(video_path)
@@ -569,7 +573,9 @@ class GridSearchRunner:
         result_csv:   Path | None = None,
         resume:       bool = False,
         verbose:      bool = False,
+        det_source:   dict | None = None,
     ):
+        self.det_source   = det_source
         self.grid         = ParameterGrid(param_grid)
         self.target_class = target_class
         self.video_paths  = video_paths
@@ -692,6 +698,7 @@ class GridSearchRunner:
                 gmc_method   = self.gmc_method,
                 output_root  = trial_output,
                 verbose      = self.verbose,
+                det_source   = self.det_source,
             )
 
             elapsed = time.time() - t0
