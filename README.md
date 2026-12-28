@@ -95,7 +95,9 @@ Detectors evaluated on the 6 project classes (2026-12-24). `fair_val` is indepen
 | YOLOv13x | COCO, 100 epochs | 640 | 0.4249 | 0.5487 | 0.6682 | 0.6492 | 63.9 | 10.03 |
 | YOLO12x | COCO, 100 epochs | 640 | 0.4059 | 0.5133 | 0.6538 | 0.6065 | 59.1 | 8.21 |
 | RT-DETR-x | COCO, 100 epochs | 640 | 0.3215 | 0.4320 | 0.5645 | 0.5076 | 67.3 | 12.05 |
-| YOLO26x | COCO, 100 epochs | 640 | — | — | — | — | 58.8 | 6.48 |
+| YOLO26x† | COCO, 100 epochs | 640 | 0.3976 | 0.5213 | 0.6698 | 0.5481 | 58.8 | 6.48 |
+
+† Scored with Ultralytics 8.4.253 (the `det_bench` runtime); see the table notes.
 
 <details>
 <summary>Table notes</summary>
@@ -104,10 +106,11 @@ Detectors evaluated on the 6 project classes (2026-12-24). `fair_val` is indepen
 - Evaluation sets: `fair_val` 100 frames (C000012 and C000056, independently labeled), `refine_val` 397 frames, `tune` C000025; none of the three is in any training data.
 - `r2_t2` passed the refinement trial gate but **not yet the holdout acceptance**, so the pipeline still runs `yolo11x_dennis.pt`. Its architecture is the project's custom YOLO11x (depth 1.33, width 1.25), 2.56 times the parameters of the official YOLO11x. Training: AdamW, lr0 1e-5, first 10 layers and BatchNorm frozen, export `ft_r2` (2,824 frames), seed 0; a seed-1 rerun gave the same scores within 0.002 but failed the per-class rule (refine_val person −0.0025), so the formal holdout acceptance was not run.
 - The COCO-start models were trained without freezing, imgsz 640, seed 0, batch 16 (YOLOv13x: 8). Their trained weights are not kept; only their sha256 is recorded.
-- "—": YOLO26x cannot be loaded by the 8.3.x validator (it has 8.4.253 scores only); `yolo11x_base` params and latency were not measured separately. FLOPs were not recorded.
+- "—": `yolo11x_base` params and latency were not measured separately. FLOPs were not recorded.
+- †: YOLO26x is scored with the 8.4.253 validator, the only one that decodes it correctly (on one `fair_val` frame the 8.3.141 validator returned 9 boxes with top confidence 0.735, against 18 boxes and 0.86 under 8.4.253). The trained YOLO26x weights were not kept, so no 8.3.x score exists without retraining.
 - Latency includes pre- and post-processing, measured in the `det_bench` env (YOLOv13x in `det_bench_v13`); the hardware is not recorded in the report.
 - Tracking on the tune sequences (overall HOTA, BoTSORT without Re-ID): `yolo11x_base` 0.8449, `r2_t2` 0.8279, YOLO11x (COCO) 0.7170. The fine-tuned detector scores higher on `fair_val` but tracks slightly worse on C000025.
-- Validator 8.4.253 gives different scores for the same weights (for example `r2_t2` fair_val mAP50-95 0.5320); compare rows only within one validator version.
+- Validator 8.4.253 gives different scores for the same weights: `r2_t2` fair_val mAP50-95 is 0.5320 (8.3.x: 0.5390), YOLO11x 0.3696 (8.3.x: 0.4320), YOLO12x 0.3675 (8.3.x: 0.4059), RT-DETR-x 0.3379 (8.3.x: 0.3215). The YOLO26x† row mixes validators, so read its gap to the other rows as approximate.
 
 </details>
 
