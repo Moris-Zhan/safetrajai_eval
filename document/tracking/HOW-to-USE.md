@@ -19,9 +19,10 @@
 9. [步驟 7：產生矩陣設定檔（28 組）](#步驟-7產生矩陣設定檔28-組)
 10. [步驟 8：逐組執行矩陣](#步驟-8逐組執行矩陣)
 11. [步驟 9：產生矩陣報告](#步驟-9產生矩陣報告)
-12. [遷移工具（已執行，僅供重現）](#遷移工具已執行僅供重現)
-13. [設定參考（Configuration）](#設定參考configuration)
-14. [疑難排解（Troubleshooting）](#疑難排解troubleshooting)
+12. [步驟 10：策略組 S2（逐類重調參數）](#步驟-10策略組-s2逐類重調參數)
+13. [遷移工具（已執行，僅供重現）](#遷移工具已執行僅供重現)
+14. [設定參考（Configuration）](#設定參考configuration)
+15. [疑難排解（Troubleshooting）](#疑難排解troubleshooting)
 
 ---
 
@@ -51,6 +52,7 @@ python track_eval.py --config config/tracking/botsort_noreid.yaml          # 換
 | 7 | `generate_matrix_configs.py` | `config/tracking/matrix/detector_reid_matrix.yaml`、兩個基底 config | `runs/tracking/model_matrix/<run_id>/configs/<組合 id>.yaml`（28 份） | 8 |
 | 8 | `run_matrix.py` | 步驟 7 的 `<run_id>/configs/`、通過的 `runs/tracking/model_matrix/parity.json`、各偵測器的快取 | `<run_id>/results.jsonl`（每組一行：done 加分數，或 failed 加錯誤摘要）、`<run_id>/logs/<組合 id>.log`、各組的 `track_eval/<組合 id>/` | 步驟 9 |
 | 9 | `build_matrix_report.py` | 步驟 8 的 `<run_id>/results.jsonl`、`parity.json`、偵測快取 manifest、偵測 fair_val mAP50-95 | `document/tracking/reports/<日期>-detector-reid-tracking-matrix.md` 與熱力圖、散布圖兩張 SVG | — |
+| 10 | `run_s2_attempt.py` | 步驟 8 的 `<run_id>/configs/` 與 `results.jsonl` | `<run_id>/s2_trials.jsonl`（每次嘗試一行）、`s2_state.json`、`s2/<組合 id>/`；被接受時 `config/tracking/matrix/accepted/<組合 id>.yaml` | 步驟 9（報告列出 S2 結果） |
 | — | `migrate_track_dataset.py`（已執行） | 舊版 `dataset/track/cctv_all8*` | `dataset/track/cctv_all8_v1/`（hardlink） | 1 |
 
 ---
@@ -183,6 +185,20 @@ python document/tracking/scripts/matrix/build_matrix_report.py --run-id matrix_2
 
 ---
 
+## 步驟 10：策略組 S2（逐類重調參數）
+
+對前 2 名組合逐類重調 tracker 參數。一次嘗試只調一個類別：以 Re-ID BoTSORT 的 grid search 搜尋 `--params-subset` 指定的參數（Re-ID 權重與其餘參數不變），把最佳參數寫成候選設定，完整評估 6 段序列，再與該組合的原始結果比較：合併 HOTA 至少 +0.5、每類 HOTA 下降不超過 0.5、IDSW 不增加才算接受。接受的參數成為下一次嘗試的起點，判定一律對照原始結果。每個組合最多 8 次。
+
+```bash
+python document/tracking/scripts/matrix/run_s2_attempt.py --run-id matrix_20261229 --combo yolo11x_base__botsort_dinov2 --dry-run   # 只印這次會調哪個類別與設定，不執行
+python document/tracking/scripts/matrix/run_s2_attempt.py --run-id matrix_20261229 --combo yolo11x_base__botsort_dinov2 --approved  # 跑一次嘗試（預設調 HOTA 最低且還沒試過的類別）
+python document/tracking/scripts/matrix/run_s2_attempt.py --run-id matrix_20261229 --combo yolo11x_base__botsort_dinov2 --finalize  # 把被接受的設定另存為 accepted/<組合>.yaml（不覆寫）
+```
+
+> **注意**：沒有 `--approved` 不會執行，因為 grid search 與評估會使用 GPU；目前只支援 Re-ID 的 BoTSORT 組合（`botsort_native`、`botsort_dinov2`）。grid search 的 imgsz、iou、frame_rate 一律取自組合設定（`frame_rate: auto` 讀影片實際幀率並四捨五入），否則會與偵測快取的 imgsz 不符而失敗。
+
+---
+
 ## 遷移工具（已執行，僅供重現）
 
 `migrate_track_dataset.py` 把舊版 `dataset/track/cctv_all8*` 整理成單一版本 `dataset/track/cctv_all8_v1/`，只建 hardlink，不複製也不刪除。預設是 dry run；從 HF 下載舊版面並依 `document/project/hf-restore.md` 2.3 重建子集 symlink 後，才需要再執行 `--apply`。
@@ -219,7 +235,9 @@ python document/tracking/scripts/migrate/migrate_track_dataset.py --validate --r
 | `--matrix`／`--output-root`／`--dry-run`（`generate_matrix_configs.py`） | 定義檔／`runs/tracking/model_matrix`／關閉 | 矩陣定義檔、執行目錄的上層、只列出組合 |
 | `--detector`／`--cache-root`／`--approved`／`--dry-run`（`run_parity_gate.py`） | `yolo11x_base`／定義檔的 `cache.root`／關閉／關閉 | 檢查哪個偵測器的快取、快取根目錄、使用者已同意執行（沒有就不執行）、只印計畫 |
 | `--min-free-gb`（`run_matrix.py`、`run_parity_gate.py`） | `20` | 每次追蹤前檢查磁碟剩餘空間，低於這個值就停止（影片輸出會佔用空間） |
-| `--run-id`（`run_matrix.py`、`build_matrix_report.py`） | 必填 | 步驟 7 產生的執行目錄名稱 |
+| `--combo`／`--target-class`／`--params-subset`／`--accepted-dir`／`--finalize`（`run_s2_attempt.py`） | 必填／HOTA 最低且未試過的類別／`match_thresh,second_match_thresh,unconfirmed_match_thresh`／`config/tracking/matrix/accepted`／關閉 | 要重調的組合、指定類別、grid search 可改的參數、被接受設定的輸出資料夾、改為寫出被接受的設定 |
+| `--imgsz`／`--iou`／`--frame_rate`（`grid_search_botsort_reid.py`） | `1280`／`0.50`／`30` | 與腳本原本寫死的值相同；用偵測快取時 imgsz 必須與快取相同（640） |
+| `--run-id`（`run_matrix.py`、`build_matrix_report.py`、`run_s2_attempt.py`） | 必填 | 步驟 7 產生的執行目錄名稱 |
 | `--date`／`--reports-dir`／`--cache-root`／`--finetune-root`（`build_matrix_report.py`） | 今天／`document/tracking/reports`／定義檔的 `cache.root`／`runs/detection/finetune` | 報告檔名日期、輸出資料夾、快取 manifest 位置、偵測評估 JSON 位置 |
 | `--only`／`--approved`／`--dry-run`（`run_matrix.py`） | 全部組／關閉／關閉 | 只跑指定的組合 id、使用者已同意執行（沒有就不執行）、只印計畫 |
 | `--matrix`／`--output-root`／`--python`（`run_matrix.py`） | 定義檔／`runs/tracking/model_matrix`／目前的 python | 矩陣定義檔、執行目錄的上層（也放 `parity.json`）、執行 `track_eval.py` 的 python |

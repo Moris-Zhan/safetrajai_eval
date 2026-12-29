@@ -173,19 +173,27 @@ PARAM_GRIDS: dict[str, dict[str, list]] = {
 # =============================================================================
 
 
+def _add_tracker_options(parser: argparse.ArgumentParser) -> None:
+    # Defaults are the values this script used to hard-code, so running it without these flags behaves as before.
+    # The matrix S2 passes the values of the combo config (imgsz 640 to match the detection cache, frame_rate 5).
+    parser.add_argument("--iou", type=float, default=0.50, help="IoU 門檻")
+    parser.add_argument("--imgsz", type=int, default=1280, help="推論解析度（用偵測快取時必須與快取相同）")
+    parser.add_argument("--frame_rate", type=int, default=30, help="推論影片速率")
+
+
 def _runner_options(args: argparse.Namespace) -> dict:
-    # 現行寫死值（這支腳本現況沒有 --conf/--iou/--imgsz/--frame_rate/--gmc_method CLI flag，
-    # 統一簽章後也不新增；gmc_method="sparseOptFlow" 是因為現行 _run_tracking_for_video()
+    # conf 與 gmc_method 仍是寫死值；gmc_method="sparseOptFlow" 是因為現行 _run_tracking_for_video()
     # 完全沒有把 gmc_method 傳給 create_tracker()，實際落到
     # safetrajai/tracking/__init__.py::DEFAULT_TRACKER_CONFIG['gmc_method'] 的值，
-    # 不是 "ecc"、也不是 grid_search_botsort.py 的 "sift"）：
-    return dict(conf=get_min_conf_thresh(), iou=0.5, imgsz=1280, frame_rate=30, gmc_method="sparseOptFlow")
+    # 不是 "ecc"、也不是 grid_search_botsort.py 的 "sift"。
+    return dict(conf=get_min_conf_thresh(), iou=args.iou, imgsz=args.imgsz, frame_rate=args.frame_rate, gmc_method="sparseOptFlow")
 
 
 def main() -> None:
     parser = build_parser(
         default_config="config/tracking/botsort_reid.yaml",
         default_tracker="botsort",
+        add_tracker_options=_add_tracker_options,
     )
     run_grid_search(parser.parse_args(), PARAM_GRIDS, _runner_options)
 

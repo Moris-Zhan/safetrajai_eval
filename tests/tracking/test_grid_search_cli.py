@@ -1,6 +1,7 @@
 """Command-line surface of the three grid search scripts (snapshot of --help, --dry-run and error exits)."""
 
 import difflib
+import importlib.util
 import json
 import subprocess
 import sys
@@ -9,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from safetrajai.grid_search.cli import build_parser
 from safetrajai.paths import PROJECT_ROOT
 
 REPO_ROOT = PROJECT_ROOT
@@ -41,6 +43,32 @@ def outputs() -> dict[tuple[str, str], dict]:
     with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
         results = list(pool.map(lambda job: run_case(job[0], CASES[job[1]]), jobs))
     return dict(zip(jobs, results))
+
+
+def load_reid_script():
+    spec = importlib.util.spec_from_file_location(
+        "grid_search_botsort_reid_cli", REPO_ROOT / "document" / "tracking" / "scripts" / "grid_search" / "grid_search_botsort_reid.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def reid_options(*argv: str) -> dict:
+    module = load_reid_script()
+    parser = build_parser(default_config="x.yaml", default_tracker="botsort", add_tracker_options=module._add_tracker_options)
+    return module._runner_options(parser.parse_args(list(argv)))
+
+
+def test_reid_grid_search_keeps_its_old_fixed_options_when_no_flag_is_given() -> None:
+    options = reid_options()
+
+    assert (options["iou"], options["imgsz"], options["frame_rate"], options["gmc_method"]) == (0.5, 1280, 30, "sparseOptFlow")
+
+
+def test_reid_grid_search_flags_override_the_fixed_options() -> None:
+    options = reid_options("--imgsz", "640", "--iou", "0.6", "--frame_rate", "5")
+
+    assert (options["iou"], options["imgsz"], options["frame_rate"]) == (0.6, 640, 5)
 
 
 @pytest.mark.parametrize("script", SCRIPTS)
