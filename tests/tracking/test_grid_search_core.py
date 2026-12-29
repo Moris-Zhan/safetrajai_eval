@@ -268,6 +268,32 @@ def test_parameters_are_restored_and_minus_infinity_returned_after_an_exception(
     assert dict(config.CLASS_TRACKING_PARAMS) == before
 
 
+def test_a_cache_source_builds_one_cached_detector_that_serves_every_sequence(
+    trial_env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    built: list[tuple[str, Any]] = []
+    used: list[object] = []
+    sentinel = object()
+
+    def fake_factory(path: str, source: Any, live_factory: Any = None) -> object:
+        built.append((path, source))
+        return sentinel
+
+    monkeypatch.setattr(core, "create_detector", fake_factory)
+    monkeypatch.setattr(core, "_run_tracking_for_video", lambda **kwargs: used.append(kwargs["detector"]))
+    source = {"type": "cache", "path": "runs/tracking/det_cache/fake"}
+    cfg = SimpleNamespace(tracker_name="YOLO11x", benchmark_name="MOT", split_name="val")
+    trial_env.scores.extend([0.5, 0.5, 0.5])
+
+    core.score_params(
+        params={}, target_class="scooter", video_paths=[str(tmp_path / name) for name in ("a.mp4", "b.mp4", "c.mp4")],
+        model_path="unused.pt", cfg=cfg, output_root=tmp_path / "trial", det_source=source,
+    )
+
+    assert built == [("unused.pt", source)]
+    assert used == [sentinel, sentinel, sentinel]
+
+
 def test_parameters_are_restored_when_every_sequence_is_skipped_for_missing_gt(trial_env: SimpleNamespace, tmp_path: Path) -> None:
     before = copy.deepcopy(dict(config.CLASS_TRACKING_PARAMS))
     trial_env.missing_gt = {"a", "b"}

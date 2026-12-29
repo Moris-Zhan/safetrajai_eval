@@ -18,9 +18,10 @@
 8. [步驟 6：匯出偵測快取（偵測器 × Re-ID 比較矩陣）](#步驟-6匯出偵測快取偵測器--re-id-比較矩陣)
 9. [步驟 7：產生矩陣設定檔（28 組）](#步驟-7產生矩陣設定檔28-組)
 10. [步驟 8：逐組執行矩陣](#步驟-8逐組執行矩陣)
-11. [遷移工具（已執行，僅供重現）](#遷移工具已執行僅供重現)
-12. [設定參考（Configuration）](#設定參考configuration)
-13. [疑難排解（Troubleshooting）](#疑難排解troubleshooting)
+11. [步驟 9：產生矩陣報告](#步驟-9產生矩陣報告)
+12. [遷移工具（已執行，僅供重現）](#遷移工具已執行僅供重現)
+13. [設定參考（Configuration）](#設定參考configuration)
+14. [疑難排解（Troubleshooting）](#疑難排解troubleshooting)
 
 ---
 
@@ -48,7 +49,8 @@ python track_eval.py --config config/tracking/botsort_noreid.yaml          # 換
 | 6 | `export_det_cache.py` | `config/tracking/matrix/detector_reid_matrix.yaml`、偵測權重、`cctv_all8_v1` 影片 | `runs/tracking/det_cache/<偵測器 id>/`（每序列一個 `.npz` 加 `manifest.json`） | 情境設定 `models.det_source` 指向該目錄後回到 2 |
 | 6b | `run_parity_gate.py` | 步驟 6 建好的 `yolo11x_base` 快取、`botsort_reid_timm.yaml` | `runs/tracking/model_matrix/parity.json`、`parity_history.jsonl`、`parity/<嘗試>/`（兩份設定、日誌與追蹤輸出） | 通過後才能做步驟 8 |
 | 7 | `generate_matrix_configs.py` | `config/tracking/matrix/detector_reid_matrix.yaml`、兩個基底 config | `runs/tracking/model_matrix/<run_id>/configs/<組合 id>.yaml`（28 份） | 8 |
-| 8 | `run_matrix.py` | 步驟 7 的 `<run_id>/configs/`、通過的 `runs/tracking/model_matrix/parity.json`、各偵測器的快取 | `<run_id>/results.jsonl`（每組一行：done 加分數，或 failed 加錯誤摘要）、`<run_id>/logs/<組合 id>.log`、各組的 `track_eval/<組合 id>/` | 彙總成報告（後續任務） |
+| 8 | `run_matrix.py` | 步驟 7 的 `<run_id>/configs/`、通過的 `runs/tracking/model_matrix/parity.json`、各偵測器的快取 | `<run_id>/results.jsonl`（每組一行：done 加分數，或 failed 加錯誤摘要）、`<run_id>/logs/<組合 id>.log`、各組的 `track_eval/<組合 id>/` | 步驟 9 |
+| 9 | `build_matrix_report.py` | 步驟 8 的 `<run_id>/results.jsonl`、`parity.json`、偵測快取 manifest、偵測 fair_val mAP50-95 | `document/tracking/reports/<日期>-detector-reid-tracking-matrix.md` 與熱力圖、散布圖兩張 SVG | — |
 | — | `migrate_track_dataset.py`（已執行） | 舊版 `dataset/track/cctv_all8*` | `dataset/track/cctv_all8_v1/`（hardlink） | 1 |
 
 ---
@@ -102,6 +104,8 @@ python document/tracking/scripts/grid_search/grid_search_botsort_reid.py --targe
   --resume --result-csv <既有結果.csv>             # 從既有 CSV 接續，跳過已完成的組合
 ```
 
+> **注意**：矩陣的 S2 重調用步驟 7 產生的組合設定當 `--config`（例如 `runs/tracking/model_matrix/<run_id>/configs/<組合>.yaml`）：偵測來源由設定檔的 `models.det_source` 決定，設為 cache 時 grid search 不載入偵測權重、改讀偵測快取；評估的序列是該組合輸出目錄下的全部影片，`--max-videos` 預設 6 就是 C000025 的 6 段。沒有新增旗標。
+>
 > **注意**：`--model` 目前沒有作用，模型一律讀 `--config` 的 `models.det_model_path`；`--conf`、`--iou`、`--imgsz`、`--frame_rate`、`--gmc_method` 只有 `grid_search_botsort.py` 有。過去的 grid search 紀錄與可重跑的驗收設定在 `reports/grid_search/`。
 
 ## 步驟 5：驗證結果沒有改壞（golden 比對）
@@ -166,6 +170,19 @@ python document/tracking/scripts/matrix/run_matrix.py --run-id matrix_20261229 -
 
 ---
 
+## 步驟 9：產生矩陣報告
+
+只讀已記錄的結果，產生報告（markdown）、合併 HOTA 熱力圖與偵測 mAP 對追蹤 HOTA 的散布圖（SVG）。失敗與未執行的組合在表中以文字標示，不填 0；報告列出一致性關卡結果、各偵測器的 ultralytics 版本與環境、單一鏡頭與 S2 同資料調參等限制。已存在的報告不會被覆寫。
+
+```bash
+python document/tracking/scripts/matrix/build_matrix_report.py --run-id matrix_20261229   # 讀 results.jsonl，寫入 document/tracking/reports/<今天日期>-detector-reid-tracking-matrix.*
+python document/tracking/scripts/matrix/build_matrix_report.py --run-id matrix_20261229 --date 2026-12-29   # 指定報告日期（檔名用）
+```
+
+> **注意**：偵測 mAP50-95 讀 `runs/detection/finetune/` 下的評估 JSON（與 README 偵測表同一來源）；缺檔的偵測器不會畫在散布圖上，CLI 會列出被略過的名稱。
+
+---
+
 ## 遷移工具（已執行，僅供重現）
 
 `migrate_track_dataset.py` 把舊版 `dataset/track/cctv_all8*` 整理成單一版本 `dataset/track/cctv_all8_v1/`，只建 hardlink，不複製也不刪除。預設是 dry run；從 HF 下載舊版面並依 `document/project/hf-restore.md` 2.3 重建子集 symlink 後，才需要再執行 `--apply`。
@@ -202,7 +219,8 @@ python document/tracking/scripts/migrate/migrate_track_dataset.py --validate --r
 | `--matrix`／`--output-root`／`--dry-run`（`generate_matrix_configs.py`） | 定義檔／`runs/tracking/model_matrix`／關閉 | 矩陣定義檔、執行目錄的上層、只列出組合 |
 | `--detector`／`--cache-root`／`--approved`／`--dry-run`（`run_parity_gate.py`） | `yolo11x_base`／定義檔的 `cache.root`／關閉／關閉 | 檢查哪個偵測器的快取、快取根目錄、使用者已同意執行（沒有就不執行）、只印計畫 |
 | `--min-free-gb`（`run_matrix.py`、`run_parity_gate.py`） | `20` | 每次追蹤前檢查磁碟剩餘空間，低於這個值就停止（影片輸出會佔用空間） |
-| `--run-id`（`run_matrix.py`） | 必填 | 步驟 7 產生的執行目錄名稱 |
+| `--run-id`（`run_matrix.py`、`build_matrix_report.py`） | 必填 | 步驟 7 產生的執行目錄名稱 |
+| `--date`／`--reports-dir`／`--cache-root`／`--finetune-root`（`build_matrix_report.py`） | 今天／`document/tracking/reports`／定義檔的 `cache.root`／`runs/detection/finetune` | 報告檔名日期、輸出資料夾、快取 manifest 位置、偵測評估 JSON 位置 |
 | `--only`／`--approved`／`--dry-run`（`run_matrix.py`） | 全部組／關閉／關閉 | 只跑指定的組合 id、使用者已同意執行（沒有就不執行）、只印計畫 |
 | `--matrix`／`--output-root`／`--python`（`run_matrix.py`） | 定義檔／`runs/tracking/model_matrix`／目前的 python | 矩陣定義檔、執行目錄的上層（也放 `parity.json`）、執行 `track_eval.py` 的 python |
 | `cache.conf_floor`／`imgsz`／`iou`（定義檔） | `0.01`／`640`／`0.50` | 快取的推論參數；`imgsz`、`iou` 必須與基底 config 相同 |
