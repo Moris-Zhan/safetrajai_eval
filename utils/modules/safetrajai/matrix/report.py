@@ -147,10 +147,24 @@ def render_markdown(
     if not s2_trials:
         out.append("S2 尚未執行（NOT RUN）。")
     else:
-        out += ["| 組合 | 嘗試 | 類別 | 結果 | 未通過的條件 |", "|---|---|---|---|---|"]
+        tuned = sorted({str(trial["combo_id"]) for trial in s2_trials})
+        out += [
+            f"S2 只對上表出現的組合執行（{', '.join(tuned)}），其餘組合未執行。每次嘗試調一個類別，只搜尋門檻類參數；"
+            "接受條件是合併 HOTA 至少 +0.5、每類 HOTA 下降不超過 0.5、IDSW 不增加，三項都以該組合調參前的結果為基準。",
+            "",
+            "| 組合 | 嘗試 | 類別 | 網格最佳參數 | 合併 HOTA 增益 | IDSW 變動 | 結果 | 未通過的條件 |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
         for trial in s2_trials:
             verdict = "接受" if trial.get("accepted") else "未接受"
-            out.append(f"| {trial['combo_id']} | {trial.get('attempt')} | {trial.get('target_class')} | {verdict} | {', '.join(trial.get('failed_conditions', [])) or '—'} |")
+            params = trial.get("params")
+            params_text = ", ".join(f"{name}={value}" for name, value in params.items()) if params else "—"
+            gain = trial.get("combined_gain")
+            idsw_delta = trial.get("idsw_delta")
+            out.append(
+                f"| {trial['combo_id']} | {trial.get('attempt')} | {trial.get('target_class')} | {params_text} "
+                f"| {'—' if gain is None else f'{gain:+.4f}'} | {'—' if idsw_delta is None else f'{idsw_delta:+d}'} "
+                f"| {verdict} | {', '.join(trial.get('failed_conditions', [])) or '—'} |")
     out += [
         "", "## 圖", "",
         f"![HOTA 熱力圖]({report_date}-detector-reid-tracking-matrix-heatmap.svg)",

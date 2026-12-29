@@ -141,6 +141,27 @@ def test_s2_is_reported_as_not_run_without_trials_and_listed_with_trials() -> No
     assert "idsw" in with_trials and "car" in with_trials
 
 
+def test_every_s2_attempt_shows_its_parameters_gain_idsw_change_and_the_untried_combos(tmp_path: Path) -> None:
+    rows = result_rows(ALL_IDS, {"alpha__botsort_dinov2": record("alpha__botsort_dinov2", 80.0), "beta__bytetrack": record("beta__bytetrack", 70.0)})
+    trial = {"combo_id": "alpha__botsort_dinov2", "attempt": 1, "target_class": "car", "accepted": False, "failed_conditions": ["combined_gain"],
+             "params": {"match_thresh": 0.7}, "combined_gain": -0.1234, "idsw_delta": 2, "scores": record("x", 79.8764)["scores"]}
+
+    text = markdown(rows, s2_trials=[trial])
+
+    assert "match_thresh" in text and "0.7" in text
+    assert "-0.1234" in text and "+2" in text
+    assert "S2 只對上表出現的組合執行" in text
+
+
+def test_an_s2_attempt_without_grid_parameters_is_shown_with_a_dash() -> None:
+    rows = result_rows(ALL_IDS, {"alpha__botsort_dinov2": record("alpha__botsort_dinov2", 80.0)})
+    trial = {"combo_id": "alpha__botsort_dinov2", "attempt": 1, "target_class": "car", "accepted": False, "failed_conditions": ["grid_search_failed"], "params": None}
+
+    text = markdown(rows, s2_trials=[trial])
+
+    assert "grid_search_failed" in text and "| — |" in text
+
+
 def test_the_heatmap_shows_every_detector_the_values_and_the_unrun_cells(tmp_path: Path) -> None:
     rows = result_rows(ALL_IDS, {"alpha__bytetrack": record("alpha__bytetrack", 83.8752)})
     path = tmp_path / "heatmap.svg"
