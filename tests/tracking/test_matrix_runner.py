@@ -11,6 +11,7 @@ import yaml
 
 from safetrajai.matrix.runner import (
     MatrixRunError,
+    check_free_space,
     check_parity,
     latest_statuses,
     pending_combos,
@@ -226,3 +227,43 @@ def test_scores_for_config_reads_the_stage2_folder_named_by_the_config(tmp_path:
     assert scores["sequences"] == ["s1", "s2"]
     assert set(scores["per_class"]) == {"car", "person"}
     assert scores["overall"]["GT_Dets"] == 300
+
+
+def test_free_space_below_the_minimum_is_refused_and_names_the_numbers(tmp_path: Path) -> None:
+    with pytest.raises(MatrixRunError, match="disk") as error:
+        check_free_space(tmp_path, min_free_gb=10**9)
+
+    assert "GB" in str(error.value)
+
+
+def test_enough_free_space_is_accepted(tmp_path: Path) -> None:
+    check_free_space(tmp_path, min_free_gb=0.001)
+
+
+def test_the_guard_runs_before_every_combo(tmp_path: Path) -> None:
+    calls: list[str] = []
+
+    run_matrix(
+        pairs(tmp_path),
+        tmp_path / "results.jsonl",
+        lambda path: calls.append(f"run:{path.stem}"),
+        lambda path: SCORES,
+        before_each=lambda: calls.append("guard"),
+    )
+
+    assert calls == ["guard", "run:a__bytetrack", "guard", "run:b__bytetrack", "guard", "run:c__bytetrack"]
+
+
+def test_a_guard_error_stops_the_run_and_leaves_no_record_for_that_combo(tmp_path: Path) -> None:
+    results = tmp_path / "results.jsonl"
+    guard_calls = []
+
+    def guard() -> None:
+        guard_calls.append(1)
+        if len(guard_calls) == 2:
+            raise MatrixRunError("disk space too low")
+
+    with pytest.raises(MatrixRunError, match="disk"):
+        run_matrix(pairs(tmp_path), results, lambda path: None, lambda path: SCORES, before_each=guard)
+
+    assert [record["combo_id"] for record in read_records(results)] == ["a__bytetrack"]

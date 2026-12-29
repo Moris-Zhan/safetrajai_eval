@@ -7,6 +7,7 @@ failed combo is recorded and the others keep running, and running the command ag
 """
 
 import argparse
+import shutil
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -15,6 +16,7 @@ from safetrajai.matrix.configs import MODEL_MATRIX_ROOT, list_combos
 from safetrajai.matrix.definition import MatrixDefinitionError, load_matrix_definition
 from safetrajai.matrix.runner import (
     MatrixRunError,
+    check_free_space,
     check_parity,
     latest_statuses,
     pending_combos,
@@ -25,6 +27,7 @@ from safetrajai.matrix.runner import (
 from safetrajai.paths import PROJECT_ROOT
 
 DEFAULT_MATRIX = PROJECT_ROOT / "config" / "tracking" / "matrix" / "detector_reid_matrix.yaml"
+DEFAULT_MIN_FREE_GB = 20.0
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -36,6 +39,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--approved", action="store_true", help="the user has approved this run (required unless --dry-run)")
     parser.add_argument("--dry-run", action="store_true", help="print the plan and the parity status without running anything")
     parser.add_argument("--python", default=sys.executable, help="python used to run track_eval.py (default: the current one)")
+    parser.add_argument("--min-free-gb", type=float, default=DEFAULT_MIN_FREE_GB, help="stop before a combo if the disk has less free space than this")
     return parser.parse_args(argv)
 
 
@@ -85,6 +89,7 @@ def main(
     print(f"run id        : {args.run_id}")
     print(f"combos        : {len(combos)} selected, {len(combos) - len(pending)} already done, {len(pending)} to run")
     print(f"parity gate   : {parity_status(parity_path)}")
+    print(f"disk          : {shutil.disk_usage(args.output_root).free / 1e9:.1f} GB free (stops below {args.min_free_gb:g} GB)")
     if args.dry_run:
         for combo_id, _ in pending:
             print(f"  {combo_id}")
@@ -109,7 +114,13 @@ def main(
         else:
             run_track_eval(config_path, log_path, python=args.python)
 
-    records = run_matrix(combos, results_path, run_one, read_scores)
+    try:
+        records = run_matrix(
+            combos, results_path, run_one, read_scores,
+            before_each=lambda: check_free_space(args.output_root, args.min_free_gb),
+        )
+    except MatrixRunError as error:
+        raise SystemExit(str(error))
     failed = [record["combo_id"] for record in records if record["status"] == "failed"]
     total = sum(record["elapsed_s"] for record in records)
     print(f"finished: {len(records) - len(failed)} done, {len(failed)} failed, {total:.0f}s total; results in {results_path}")

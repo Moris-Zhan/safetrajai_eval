@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -65,6 +66,12 @@ def _error_summary(error: Exception) -> str:
     return f"{type(error).__name__}: {error}"[-ERROR_SUMMARY_CHARS:]
 
 
+def check_free_space(path: Path, min_free_gb: float) -> None:
+    free_gb = shutil.disk_usage(path).free / 1e9
+    if free_gb < min_free_gb:
+        raise MatrixRunError(f"disk space too low on {path}: {free_gb:.1f} GB free, at least {min_free_gb:g} GB required")
+
+
 def run_matrix(
     combos: Sequence[ComboPair],
     results_path: Path,
@@ -72,9 +79,12 @@ def run_matrix(
     read_scores: Callable[[Path], dict],
     *,
     clock: Callable[[], float] = time.monotonic,
+    before_each: Callable[[], None] | None = None,
 ) -> list[dict]:
     written: list[dict] = []
     for combo_id, config_path in pending_combos(combos, latest_statuses(results_path)):
+        if before_each is not None:
+            before_each()
         started = clock()
         try:
             run_combo(config_path)

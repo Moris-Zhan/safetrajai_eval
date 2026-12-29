@@ -160,6 +160,27 @@ def test_a_second_invocation_resumes_and_skips_done_combos(root: Path, capsys: p
     assert len(read_records(root)) == 2
 
 
+def test_too_little_free_disk_space_stops_before_any_combo_runs(root: Path) -> None:
+    passing_parity(root)
+    ran: list[Path] = []
+
+    with pytest.raises(SystemExit, match="disk"):
+        load_script().main(
+            base_args(root, "--approved", "--min-free-gb", "1000000000"),
+            run_combo=lambda path, log: ran.append(path),
+            read_scores=lambda path: SCORES,
+        )
+
+    assert ran == []
+    assert not (root / RUN_ID / "results.jsonl").exists()
+
+
+def test_dry_run_reports_the_free_disk_space(root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    load_script().main(base_args(root, "--dry-run"))
+
+    assert "GB free" in capsys.readouterr().out
+
+
 def test_every_combo_has_a_config_in_the_generated_run(root: Path) -> None:
     combos = list_combos(load_matrix_definition(DEFINITION_PATH))
 

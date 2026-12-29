@@ -46,6 +46,7 @@ python track_eval.py --config config/tracking/botsort_noreid.yaml          # 換
 | 4 | `grid_search_bytetrack.py`／`grid_search_botsort.py`／`grid_search_botsort_reid.py` | 基準 config、目標類別 | 結果 CSV（分數 `HOTA.AssA_mean`） | 把最佳參數寫入新情境 config，回到 2 |
 | 5 | `tests/golden/run_all.sh` + `tests/golden/compare.py` | 改動後的程式 | `runs/regression/golden/<run>/`、比對報告 | 完成 |
 | 6 | `export_det_cache.py` | `config/tracking/matrix/detector_reid_matrix.yaml`、偵測權重、`cctv_all8_v1` 影片 | `runs/tracking/det_cache/<偵測器 id>/`（每序列一個 `.npz` 加 `manifest.json`） | 情境設定 `models.det_source` 指向該目錄後回到 2 |
+| 6b | `run_parity_gate.py` | 步驟 6 建好的 `yolo11x_base` 快取、`botsort_reid_timm.yaml` | `runs/tracking/model_matrix/parity.json`、`parity_history.jsonl`、`parity/<嘗試>/`（兩份設定、日誌與追蹤輸出） | 通過後才能做步驟 8 |
 | 7 | `generate_matrix_configs.py` | `config/tracking/matrix/detector_reid_matrix.yaml`、兩個基底 config | `runs/tracking/model_matrix/<run_id>/configs/<組合 id>.yaml`（28 份） | 8 |
 | 8 | `run_matrix.py` | 步驟 7 的 `<run_id>/configs/`、通過的 `runs/tracking/model_matrix/parity.json`、各偵測器的快取 | `<run_id>/results.jsonl`（每組一行：done 加分數，或 failed 加錯誤摘要）、`<run_id>/logs/<組合 id>.log`、各組的 `track_eval/<組合 id>/` | 彙總成報告（後續任務） |
 | — | `migrate_track_dataset.py`（已執行） | 舊版 `dataset/track/cctv_all8*` | `dataset/track/cctv_all8_v1/`（hardlink） | 1 |
@@ -127,6 +128,13 @@ python document/tracking/scripts/matrix/export_det_cache.py --detector yolo11x_b
 
 > **注意**：目標目錄或殘留的 `<id>.partial/` 已存在時一律拒絕寫入，不會覆寫；執行環境與定義檔的 `python` 不符也會拒絕。
 
+建好 `yolo11x_base` 的快取後，要先通過一致性關卡才能跑矩陣：用 `botsort_reid_timm` 基底（Re-ID 關閉）分別以即時推論與快取各跑一次追蹤評估，合併 HOTA 與逐類 HOTA 的差距都要 ≤ 0.01（0–100 尺度）。結果寫入 `runs/tracking/model_matrix/parity.json`，每次嘗試另外追加到 `parity_history.jsonl`；未通過或執行中斷也會留下紀錄，`run_matrix.py` 看到沒通過就拒絕執行。
+
+```bash
+python document/tracking/scripts/matrix/run_parity_gate.py --dry-run     # 只印計畫（偵測器、快取、輸出資料夾），不執行
+python document/tracking/scripts/matrix/run_parity_gate.py --approved    # 兩次追蹤會使用 GPU，必須先取得使用者同意
+```
+
 ---
 
 ## 步驟 7：產生矩陣設定檔（28 組）
@@ -192,6 +200,8 @@ python document/tracking/scripts/migrate/migrate_track_dataset.py --validate --r
 | `--base-config`／`--sequences`／`--output-root`／`--dry-run` | `bytetrack`／全部序列／定義檔的 `cache.root`／關閉 | 取序列清單的基底 config、只匯出指定序列、快取根目錄、只印計畫 |
 | `--run-id`（`generate_matrix_configs.py`） | `matrix_<日期>_<時間>` | 執行目錄名稱；已存在的執行一律拒絕 |
 | `--matrix`／`--output-root`／`--dry-run`（`generate_matrix_configs.py`） | 定義檔／`runs/tracking/model_matrix`／關閉 | 矩陣定義檔、執行目錄的上層、只列出組合 |
+| `--detector`／`--cache-root`／`--approved`／`--dry-run`（`run_parity_gate.py`） | `yolo11x_base`／定義檔的 `cache.root`／關閉／關閉 | 檢查哪個偵測器的快取、快取根目錄、使用者已同意執行（沒有就不執行）、只印計畫 |
+| `--min-free-gb`（`run_matrix.py`、`run_parity_gate.py`） | `20` | 每次追蹤前檢查磁碟剩餘空間，低於這個值就停止（影片輸出會佔用空間） |
 | `--run-id`（`run_matrix.py`） | 必填 | 步驟 7 產生的執行目錄名稱 |
 | `--only`／`--approved`／`--dry-run`（`run_matrix.py`） | 全部組／關閉／關閉 | 只跑指定的組合 id、使用者已同意執行（沒有就不執行）、只印計畫 |
 | `--matrix`／`--output-root`／`--python`（`run_matrix.py`） | 定義檔／`runs/tracking/model_matrix`／目前的 python | 矩陣定義檔、執行目錄的上層（也放 `parity.json`）、執行 `track_eval.py` 的 python |
