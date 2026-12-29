@@ -90,7 +90,7 @@ def run_eval_pipeline(cfg):
     seqs = discover_sequences(base_dir, cfg)
     print(f"\n✅ Discovered {len(seqs)} sequences under base_dir={Path(base_dir).resolve()}")
 
-    det_model = YOLO(det_model_path)
+    det_model = YOLO(det_model_path) if run_det_eval else None
 
     for i, item in enumerate(seqs[:6], 1):
         seq_name = item["seq_name"]
