@@ -1,0 +1,52 @@
+# Detector x Re-ID x tracker comparison matrix (openspec change: detector-reid-tracking-matrix).
+# Read by safetrajai.matrix.definition; paths are relative to the repository root.
+
+cache:
+  root: runs/tracking/det_cache   # one directory per detector id
+  conf_floor: 0.01                # cached rows keep every detection above this; per-class thresholds apply at read time
+  imgsz: 640                      # must equal tracking_params.imgsz of every base config
+  iou: 0.50                       # must equal tracking_params.iou of every base config
+
+base_configs:
+  bytetrack: config/tracking/bytetrack.yaml
+  botsort: config/tracking/botsort_reid_timm.yaml
+
+reid_levels:
+  none:
+    use_reid: false
+  native:                         # Ultralytics built-in Re-ID, features from the baseline detector weights
+    use_reid: true
+    model: models/detection/yolo11x_base.pt
+  dinov2:                         # custom timm Re-ID (class_reid_weights path selects Custom_ReID)
+    use_reid: true
+    model: models/reid/class_reid_weights_dinov2s_v3/model.pt
+
+detectors:
+  yolo11x_base:
+    weights: models/detection/yolo11x_base.pt
+    conda_env: track_eval
+    python: /mnt/moris/miniconda3/envs/track_eval/bin/python
+  r2_t2:
+    weights: models/detection/yolo11x_refined_r2_t2.pt
+    conda_env: track_eval
+    python: /mnt/moris/miniconda3/envs/track_eval/bin/python
+  yolo11x_coco:
+    weights: runs/detection/finetune/bench/yolo11x_coco/weights/best.pt
+    conda_env: track_eval
+    python: /mnt/moris/miniconda3/envs/track_eval/bin/python
+  yolo12x:
+    weights: runs/detection/finetune/bench/yolo12x/weights/best.pt
+    conda_env: track_eval
+    python: /mnt/moris/miniconda3/envs/track_eval/bin/python
+  rtdetr_x:
+    weights: runs/detection/finetune/bench/rtdetr_x/weights/best.pt
+    conda_env: track_eval
+    python: /mnt/moris/miniconda3/envs/track_eval/bin/python
+  yolo26x:                        # needs ultralytics 8.4.x
+    weights: runs/detection/finetune/bench/yolo26x/weights/best.pt
+    conda_env: det_bench
+    python: /mnt/moris/miniconda3/envs/det_bench/bin/python
+  yolov13x:                       # needs the YOLOv13 fork (ultralytics 8.3.63)
+    weights: runs/detection/finetune/bench/yolov13x/weights/best.pt
+    conda_env: det_bench_v13
+    python: /mnt/moris/miniconda3/envs/det_bench_v13/bin/python

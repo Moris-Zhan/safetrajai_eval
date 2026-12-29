@@ -15,9 +15,11 @@
 5. [步驟 3：只重跑 TrackEval 評估](#步驟-3只重跑-trackeval-評估)
 6. [步驟 4：逐類別參數 Grid Search](#步驟-4逐類別參數-grid-search)
 7. [步驟 5：驗證結果沒有改壞（golden 比對）](#步驟-5驗證結果沒有改壞golden-比對)
-8. [遷移工具（已執行，僅供重現）](#遷移工具已執行僅供重現)
-9. [設定參考（Configuration）](#設定參考configuration)
-10. [疑難排解（Troubleshooting）](#疑難排解troubleshooting)
+8. [步驟 6：匯出偵測快取（偵測器 × Re-ID 比較矩陣）](#步驟-6匯出偵測快取偵測器--re-id-比較矩陣)
+9. [步驟 7：產生矩陣設定檔（28 組）](#步驟-7產生矩陣設定檔28-組)
+10. [遷移工具（已執行，僅供重現）](#遷移工具已執行僅供重現)
+11. [設定參考（Configuration）](#設定參考configuration)
+12. [疑難排解（Troubleshooting）](#疑難排解troubleshooting)
 
 ---
 
@@ -42,6 +44,8 @@ python track_eval.py --config config/tracking/botsort_noreid.yaml          # 換
 | 3 | `run_evaluation.py` | 既有的 stage1 輸出 | `trackeval_output/<seq>/` Excel 報表 | 4 |
 | 4 | `grid_search_bytetrack.py`／`grid_search_botsort.py`／`grid_search_botsort_reid.py` | 基準 config、目標類別 | 結果 CSV（分數 `HOTA.AssA_mean`） | 把最佳參數寫入新情境 config，回到 2 |
 | 5 | `tests/golden/run_all.sh` + `tests/golden/compare.py` | 改動後的程式 | `runs/regression/golden/<run>/`、比對報告 | 完成 |
+| 6 | `export_det_cache.py` | `config/tracking/matrix/detector_reid_matrix.yaml`、偵測權重、`cctv_all8_v1` 影片 | `runs/tracking/det_cache/<偵測器 id>/`（每序列一個 `.npz` 加 `manifest.json`） | 情境設定 `models.det_source` 指向該目錄後回到 2 |
+| 7 | `generate_matrix_configs.py` | `config/tracking/matrix/detector_reid_matrix.yaml`、兩個基底 config | `runs/tracking/model_matrix/<run_id>/configs/<組合 id>.yaml`（28 份） | 每份設定交給 `track_eval.py` 執行（任務 2.3 的 `run_matrix.py` 會逐組跑） |
 | — | `migrate_track_dataset.py`（已執行） | 舊版 `dataset/track/cctv_all8*` | `dataset/track/cctv_all8_v1/`（hardlink） | 1 |
 
 ---
@@ -106,6 +110,36 @@ tests/golden/run_all.sh <run>                 # 跑全部 golden 情境；加 --
 python tests/golden/compare.py runs/regression/golden_archive/conflict2 <run>   # 與基準比對，容忍度 0
 ```
 
+## 步驟 6：匯出偵測快取（偵測器 × Re-ID 比較矩陣）
+
+比較不同偵測器時，先把每個偵測器對所有序列的逐幀偵測存成快取，追蹤流程再從快取讀取，不必每個組合都重跑推論。快取以 0.01 的信心下限推論，逐類門檻在讀取時才套用，所以 ByteTrack 與 BoTSORT 共用同一份快取。每個偵測器要在自己的 conda 環境執行，環境與權重記錄在 `config/tracking/matrix/detector_reid_matrix.yaml`。
+
+```bash
+python document/tracking/scripts/matrix/export_det_cache.py --detector yolo11x_base --dry-run   # 只印計畫（偵測器、權重、序列、輸出目錄），不載入模型
+python document/tracking/scripts/matrix/export_det_cache.py --detector yolo11x_base             # 在 track_eval 環境匯出
+/mnt/moris/miniconda3/envs/det_bench/bin/python document/tracking/scripts/matrix/export_det_cache.py --detector yolo26x   # yolo26x 用 det_bench 環境
+python document/tracking/scripts/matrix/export_det_cache.py --detector yolo11x_base --sequences C000025_20251209145630_15s_1   # 只匯出指定序列（測試用）
+```
+
+在追蹤情境使用快取時，把 `models.det_source` 設為 `{type: cache, path: runs/tracking/det_cache/<偵測器 id>}`；沒有設定時行為與過去相同（即時推論）。
+
+> **注意**：目標目錄或殘留的 `<id>.partial/` 已存在時一律拒絕寫入，不會覆寫；執行環境與定義檔的 `python` 不符也會拒絕。
+
+---
+
+## 步驟 7：產生矩陣設定檔（28 組）
+
+由矩陣定義檔與兩個基底 config 產生 28 份追蹤設定：7 個偵測器各 3 組 BoTSORT（Re-ID 無、原生、dinov2）加 1 組 ByteTrack（策略組 S1）。每份設定都從基底複製，只改 `models.det_source`（指向該偵測器的快取）、`models.det_model_path`、`paths.OUTPUT_ROOT`，BoTSORT 另外把 6 類的 `use_reid`／`model` 寫成同一個 Re-ID 水準。產生時會對每份設定與基底做結構化 diff，出現其他欄位的差異就失敗，且不寫出任何檔案。
+
+```bash
+python document/tracking/scripts/matrix/generate_matrix_configs.py --dry-run                   # 只列出 28 組的 id，不寫檔
+python document/tracking/scripts/matrix/generate_matrix_configs.py --run-id matrix_20261229    # 寫到 runs/tracking/model_matrix/matrix_20261229/configs/
+```
+
+組合 id 的格式是 `<偵測器>__botsort_<none|native|dinov2>` 與 `<偵測器>__bytetrack`，每組的輸出目錄是 `runs/tracking/model_matrix/<run_id>/track_eval/<組合 id>`，彼此不重疊。
+
+> **注意**：同一個 `--run-id` 已有設定時一律拒絕，不會覆寫；省略 `--run-id` 時以 `matrix_<日期>_<時間>` 命名。產生設定不需要 GPU，也不檢查快取是否已建立（快取在任務 4.1 才建立）。
+
 ---
 
 ## 遷移工具（已執行，僅供重現）
@@ -136,6 +170,13 @@ python document/tracking/scripts/migrate/migrate_track_dataset.py --validate --r
 | `tracking_params.gmc_method` | `ecc` | 只對 BoTSORT 有作用 |
 | `class_tracking.class_tracking_params.<class>` | 依情境 | 逐類別匹配門檻、`track_buffer`、`use_reid` 等 |
 | `--max-videos`（grid search） | `6` | grid search 使用的影片數 |
+| `models.det_source` | 未設定（即時推論） | `{type: live}` 或 `{type: cache, path: <快取目錄>}`；快取的 imgsz、iou、序列與幀數必須相符，否則失敗 |
+| `--detector`（`export_det_cache.py`） | 必填 | 矩陣定義檔 `detectors` 內的偵測器 id |
+| `--matrix`（`export_det_cache.py`） | `config/tracking/matrix/detector_reid_matrix.yaml` | 矩陣定義檔：快取設定、基底 config、Re-ID 水準、7 個偵測器的權重與環境 |
+| `--base-config`／`--sequences`／`--output-root`／`--dry-run` | `bytetrack`／全部序列／定義檔的 `cache.root`／關閉 | 取序列清單的基底 config、只匯出指定序列、快取根目錄、只印計畫 |
+| `--run-id`（`generate_matrix_configs.py`） | `matrix_<日期>_<時間>` | 執行目錄名稱；已存在的執行一律拒絕 |
+| `--matrix`／`--output-root`／`--dry-run`（`generate_matrix_configs.py`） | 定義檔／`runs/tracking/model_matrix`／關閉 | 矩陣定義檔、執行目錄的上層、只列出組合 |
+| `cache.conf_floor`／`imgsz`／`iou`（定義檔） | `0.01`／`640`／`0.50` | 快取的推論參數；`imgsz`、`iou` 必須與基底 config 相同 |
 
 完整欄位說明見 [`guide.md`](guide.md#主流程track_evalpy) 的「情境設定檔結構」。
 
