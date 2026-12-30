@@ -199,6 +199,7 @@ cd ../../.. && bash cvat/scripts/deploy.sh > runs/tools/cvat_nuclio/deploy_<日�
 - 還原：CVAT 首頁 Tasks →「+」→ Create from backup，選最新的 zip。
 - 2026-12-08 重新部署：nuclio 函式沒有重建（試點用底稿，不需要自動標註）；試點任務重建成 task 1（job 1 主動、job 2 隨機）。
 - **2026-12-09 14:26 第三次遺失**：Docker 又是全空；12-10 重新部署後以 SDK `client.tasks.create_from_backup(<zip>)` 從 `task1_20261208T002947Z_20261208T085243Z.zip` 還原，task／job 編號不變（task 1、job 1／2），3,515 個框與重啟前最後一份快照逐幀相同，沒有遺失。第一次有自動備份接住。
+- **2026-12-18～12-21 第四次遺失**：最後一次成功備份是 2026-12-18 03:48Z；從 2026-12-21 08:09Z 起 `backup.log` 每輪都是 `CVAT unreachable`，dind 內沒有任何容器、CVAT 映像與 volume 都不在（推定這段期間 pod 重啟）。2026-12-30 使用者同意後重新部署：`compose up` 拉到 CVAT server 2.87.1（`dev` tag，SDK venv 仍是 2.79.0，只會印版本警告），以 `.env` 帳密建立管理員，再用 SDK `create_from_backup` 依序還原 `task1_20261214T063047Z_20261214T090134Z.zip`（task 1，job 1／2，3,437 框）與 `task2_20261215T001859Z_20261218T034746Z.zip`（task 2，job 3～11，18,520 框）；task／job 編號不變，各類別框數與 zip 逐類別相同。12-18 03:48Z 之後若有在 CVAT 上的修改則無法救回。備份程式在下一輪寫出新備份，nuclio 函式沒有重建。同日 `cvat/` 目錄重整：備份移到 `cvat/data/backups/`，SDK venv 改為 `cvat/.venv`，並新增 `cvat/deploy/docker-compose.override.yml` 停用 `cvat_vector`（見 [`cvat/HOW-to-USE.md`](../../cvat/HOW-to-USE.md) 的目錄搬移對照）。
 
 訓練試點覆核頁（2026-12-08 起，取代在 CVAT 逐框修正；設計見 `finetune-plan.md` 第 4.4 節）：
 
