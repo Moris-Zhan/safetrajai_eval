@@ -10,12 +10,12 @@ Pilot 檔案清單（PILOT_FILES）：9 支鏡頭裡 8 支各只有 1 個原始�
 `C000054` 有 31 個檔案，取其中相隔最遠的 2 個（第一個與最後一個時間戳記），
 盡量涵蓋不同日期／時段的車流樣態，符合共識第 4 點「各取 1～2 個檔案」。
 
-輸出（dataset/detection/sources/pseudo/<version>/，模型偽標籤、未經人工，每個版本自成一個資料夾）：
-    dataset/detection/sources/pseudo/<version>/images/<seq>/<frame_idx:06d>.jpg
-    dataset/detection/sources/pseudo/<version>/labels/<seq>/<frame_idx:06d>.txt   (YOLO 格式：cls xc yc w h，正規化；
+輸出（dataset/detection/sources/pseudo_labeled/<version>/，模型偽標籤、未經人工，每個版本自成一個資料夾）：
+    dataset/detection/sources/pseudo_labeled/<version>/images/<seq>/<frame_idx:06d>.jpg
+    dataset/detection/sources/pseudo_labeled/<version>/labels/<seq>/<frame_idx:06d>.txt   (YOLO 格式：cls xc yc w h，正規化；
                                                            沒有偵測到任何框的幀也會寫 0-byte 空檔，
                                                            明確標示「已取樣、已推論、背景幀」)
-    dataset/detection/sources/pseudo/<version>/manifest.csv
+    dataset/detection/sources/pseudo_labeled/<version>/manifest.csv
 
 用法：
     python document/detection/scripts/data/sample_and_pseudolabel.py
@@ -125,7 +125,7 @@ def write_manifest(rows: list[dict], version: str) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--interval-sec", type=float, default=1.5, help="每隔幾秒取樣一張畫面")
-    parser.add_argument("--version", default="pilot_v1", help="dataset/detection/sources/pseudo/<version>/ 的版本名稱")
+    parser.add_argument("--version", default="pilot_v1", help="dataset/detection/sources/pseudo_labeled/<version>/ 的版本名稱")
     parser.add_argument("--track-config", default=str(TRACK_CONFIG_PATH))
     args = parser.parse_args()
 

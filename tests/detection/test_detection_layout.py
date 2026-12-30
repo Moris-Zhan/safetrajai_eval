@@ -1,4 +1,4 @@
-"""Version-based dataset/detection layout: roots, migration plan (dry-run first), and no stale legacy paths in live code."""
+"""Task-first dataset/detection layout: roots, the v1 migration plan (dry-run first), and no stale legacy paths in live code or on disk."""
 
 import importlib.util
 import re
@@ -21,7 +21,7 @@ def touch(path: Path, text: str = "x") -> None:
 
 
 def make_legacy_tree(root: Path) -> None:
-    for version in ("ft_e2", "ft_r1"):
+    for version in ("v1.0.0", "v1.1.0"):
         touch(root / "exports" / version / "data.yaml")
         touch(root / "exports" / version / "images" / "train" / "a.jpg")
         touch(root / "exports" / version / "labels" / "train" / "a.txt")
@@ -38,27 +38,42 @@ def make_legacy_tree(root: Path) -> None:
 
 
 def test_layout_roots_are_children_of_detection_root() -> None:
-    for path in (layout.EVAL_ROOT, layout.SOURCES_ROOT, layout.TEMP_ROOT):
+    for path in (layout.DATASETS_ROOT, layout.BENCHMARKS_ROOT, layout.SOURCES_ROOT, layout.STAGING_ROOT, layout.TEMP_ROOT):
         assert path.parent == layout.DETECTION_ROOT
-    assert layout.FAIR_VAL_ROOT.parent == layout.EVAL_ROOT
-    assert layout.REFINE_VAL_ROOT.parent == layout.EVAL_ROOT
-    for path in (layout.CVAT_BACKUPS_ROOT, layout.REVIEW_ROOT, layout.PSEUDO_ROOT, layout.HUMAN_LABELS_ROOT):
-        assert path.parent == layout.SOURCES_ROOT
+    assert not hasattr(layout, "EVAL_ROOT")
+    assert layout.FAIR_VAL_ROOT.parent == layout.BENCHMARKS_ROOT
+    assert layout.REFINE_VAL_ROOT.parent == layout.BENCHMARKS_ROOT
+    assert layout.ANNOTATED_ROOT.parent == layout.SOURCES_ROOT
+    assert layout.PSEUDO_ROOT == layout.SOURCES_ROOT / "pseudo_labeled"
+    for path in (layout.CVAT_BACKUPS_ROOT, layout.REVIEW_ROOT, layout.HUMAN_LABELS_ROOT):
+        assert path.parent == layout.ANNOTATED_ROOT
 
 
 def test_version_root_rejects_reserved_names() -> None:
-    assert layout.version_root("ft_r2") == layout.DETECTION_ROOT / "ft_r2"
-    for name in ("eval", "sources", "temp", "", "a/b"):
+    assert layout.version_root("v2.1.0") == layout.DATASETS_ROOT / "v2.1.0"
+    for name in ("datasets", "benchmarks", "sources", "staging", "temp", "", "a/b"):
         with pytest.raises(ValueError):
             layout.version_root(name)
+
+
+def test_list_versions_scans_the_given_folder_for_yaml_directories(tmp_path: Path) -> None:
+    touch(tmp_path / "v2.1.0" / "data.yaml")
+    touch(tmp_path / "no_yaml" / "images" / "a.jpg")
+    touch(tmp_path / "temp" / "data.yaml")
+    assert layout.list_versions(tmp_path) == ["v2.1.0"]
+    assert layout.list_versions(tmp_path / "missing") == []
+
+
+def test_list_versions_defaults_to_the_datasets_folder() -> None:
+    assert layout.list_versions.__defaults__ == (layout.DATASETS_ROOT,)
 
 
 def test_plan_maps_legacy_dirs_to_version_layout(tmp_path: Path) -> None:
     make_legacy_tree(tmp_path)
     plan = {move.source.relative_to(tmp_path).as_posix(): move.target.relative_to(tmp_path).as_posix() for move in migrate.plan_moves(tmp_path)}
     assert plan == {
-        "exports/ft_e2": "ft_e2",
-        "exports/ft_r1": "ft_r1",
+        "exports/v1.0.0": "v1.0.0",
+        "exports/v1.1.0": "v1.1.0",
         "exports/temp/ft_v1": "temp/ft_v1",
         "exports/temp/DO_NOT_USE.md": "temp/DO_NOT_USE_exports_legacy.md",
         "human/fair_val": "eval/fair_val",
@@ -84,7 +99,7 @@ def test_apply_moves_directories_and_keeps_file_counts(tmp_path: Path) -> None:
     files_after = sum(1 for path in tmp_path.rglob("*") if path.is_file())
     assert files_after == files_before + 1  # the moves record file
     assert all(record["files_before"] == record["files_after"] for record in records)
-    assert (tmp_path / "ft_e2" / "images" / "train" / "a.jpg").is_file()
+    assert (tmp_path / "v1.0.0" / "images" / "train" / "a.jpg").is_file()
     assert (tmp_path / "temp" / "ft_v1" / "data.yaml").is_file()
     assert (tmp_path / "temp" / "train_r2_floor5" / "images" / "i.jpg").is_file()
     assert (tmp_path / "eval" / "fair_val" / "images" / "f.jpg").is_file()
@@ -105,12 +120,14 @@ def test_conflicting_target_aborts_before_any_move(tmp_path: Path) -> None:
     touch(tmp_path / "eval" / "fair_val" / "already.txt")
     with pytest.raises(FileExistsError):
         migrate.run(tmp_path, apply=True)
-    assert (tmp_path / "exports" / "ft_e2" / "data.yaml").is_file()
+    assert (tmp_path / "exports" / "v1.0.0" / "data.yaml").is_file()
 
 
-LEGACY_PATTERN = re.compile(r"detection/(exports|human|refine|pseudo)\b|\"exports\"|\"refine_val\"\s*/|\"human\"\s*/")
+LEGACY_PATTERN = re.compile(
+    r"detection/(exports|human|refine|pseudo|eval|ft_\w+)\b|detection/sources/(cvat_backups|human_labels|review|pseudo)\b"
+    r"|\"exports\"|\"refine_val\"\s*/|\"human\"\s*/|export_record\.json")
 LIVE_CODE_ROOTS = ("document", "cvat", "utils/modules/safetrajai", "config")
-EXEMPT_FILES = {"migrate_detection_layout.py"}
+EXEMPT_FILES = {"migrate_detection_layout.py", "migrate_detection_layout_v2.py", "rewrite_run_paths.py"}
 
 
 def test_live_code_has_no_legacy_layout_paths() -> None:
@@ -128,12 +145,20 @@ def test_live_code_has_no_legacy_layout_paths() -> None:
 
 
 @pytest.mark.skipif(not layout.DETECTION_ROOT.is_dir(), reason="dataset/detection not present")
-def test_real_dataset_follows_version_layout() -> None:
-    assert not any((layout.DETECTION_ROOT / name).exists() for name in ("exports", "human", "refine", "pseudo"))
+def test_real_dataset_follows_the_task_first_layout() -> None:
+    assert not any((layout.DETECTION_ROOT / name).exists() for name in ("exports", "human", "refine", "pseudo", "eval"))
+    assert [path.name for path in layout.DETECTION_ROOT.iterdir() if path.is_dir() and (path / "data.yaml").is_file()] == []
     for root in (layout.FAIR_VAL_ROOT, layout.REFINE_VAL_ROOT, layout.CVAT_BACKUPS_ROOT, layout.REVIEW_ROOT, layout.PSEUDO_ROOT, layout.HUMAN_LABELS_ROOT):
         assert root.is_dir(), root
-    for version in layout.list_versions():
-        assert (layout.DETECTION_ROOT / version / "images" / "val").is_dir()
+    for benchmark in (layout.FAIR_VAL_ROOT, layout.REFINE_VAL_ROOT):
+        assert (benchmark / "data.yaml").is_file(), benchmark
+    versions = layout.list_versions()
+    assert versions, "no training version under datasets/"
+    for version in versions:
+        folder = layout.version_root(version)
+        assert (folder / "images" / "val").is_dir()
+        assert (folder / "manifest.json").is_file()
+        assert not (folder / "export_record.json").exists()
 
 
 def _version_defaults_in_scripts() -> list[tuple[str, str, str]]:
@@ -164,7 +189,7 @@ def test_refine_export_rejects_a_reserved_name_before_any_other_check() -> None:
     spec = importlib.util.spec_from_file_location("refine_round_for_layout", PROJECT_ROOT / "document" / "detection" / "scripts" / "refine" / "refine_round.py")
     refine = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(refine)
-    args = argparse.Namespace(name="eval", group_snapshot=Path("/nonexistent/snapshot.json"), base="ft_e2", labels="hl_v1", execute=False)
+    args = argparse.Namespace(name="benchmarks", group_snapshot=Path("/nonexistent/snapshot.json"), base="v1.0.0", labels="hl_v1", execute=False)
     with pytest.raises(SystemExit) as raised:
         refine.run_export(args)
     assert "invalid training-set version name" in str(raised.value)

@@ -46,11 +46,11 @@ def test_unknown_environment_is_refused():
 
 def test_train_command_uses_the_shared_training_script_and_the_models_environment(tmp_path: Path):
     model = bench.BENCH_MODELS["yolo12n_smoke"]
-    command = bench.train_command(model, export="ft_r2", train_list=tmp_path / "list.txt", imgsz=640,
+    command = bench.train_command(model, export="v2.1.0", train_list=tmp_path / "list.txt", imgsz=640,
                                   weights=tmp_path / "yolo12n.pt")
     assert command[0] == str(bench.environment_python("det_bench"))
     assert command[1].endswith("document/detection/scripts/train/train_finetune.py")
-    assert command[command.index("--export") + 1] == "ft_r2"
+    assert command[command.index("--export") + 1] == "v2.1.0"
     assert command[command.index("--name") + 1] == "bench/yolo12n_smoke"
     assert command[command.index("--epochs") + 1] == "1"
     assert command[command.index("--train-list") + 1] == str(tmp_path / "list.txt")
@@ -93,13 +93,13 @@ def test_record_keeps_versions_source_and_measurements_together(tmp_path: Path):
     record = bench.build_record(model, packages={"ultralytics": "8.4.253", "torch": "2.7.1+cu128"},
                                 weights_source="https://example.invalid/yolo12n.pt", weights_sha256="ab",
                                 trained_weights_sha256="cd", parameters=2_600_000,
-                                latency_ms={"total": 9.0}, eval_json=tmp_path / "eval.json", export="ft_r2")
+                                latency_ms={"total": 9.0}, eval_json=tmp_path / "eval.json", export="v2.1.0")
     assert record["model"] == "yolo12n_smoke" and record["environment"] == "det_bench"
     assert record["packages"]["ultralytics"] == "8.4.253"
     assert record["weights"] == {"source": "https://example.invalid/yolo12n.pt", "sha256": "ab",
                                  "trained_sha256": "cd"}
     assert record["parameters"] == 2_600_000 and record["latency_ms"] == {"total": 9.0}
-    assert record["epochs"] == 1 and record["export"] == "ft_r2"
+    assert record["epochs"] == 1 and record["export"] == "v2.1.0"
 
 
 def test_no_model_starts_from_a_project_checkpoint():

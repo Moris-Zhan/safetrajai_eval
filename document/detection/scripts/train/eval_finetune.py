@@ -30,10 +30,10 @@ from typing import Callable, Dict, List, Mapping, Optional, Sequence
 import yaml
 
 from safetrajai.classes import CLASS_NAMES
-from safetrajai.detection_layout import DETECTION_ROOT, FAIR_VAL_ROOT, REFINE_VAL_ROOT
+from safetrajai.detection_layout import DATASETS_ROOT, FAIR_VAL_ROOT, REFINE_VAL_ROOT
 
 from safetrajai.paths import PROJECT_ROOT
-EXPORTS = DETECTION_ROOT
+EXPORTS = DATASETS_ROOT
 TUNE_DATA = PROJECT_ROOT / "runs" / "detection" / "finetune" / "all8_tune_data.yaml"
 TRACK_DATASET = PROJECT_ROOT / "dataset" / "track" / "cctv_all8_v1"
 EVAL_SETS = ("tune", "refine_val", "fair_val")

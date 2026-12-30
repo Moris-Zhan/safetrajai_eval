@@ -27,9 +27,9 @@ from typing import Dict, List, Sequence, Tuple
 
 import yaml
 
-from safetrajai.detection_layout import DETECTION_ROOT
+from safetrajai.detection_layout import DATASETS_ROOT
 from safetrajai.paths import PROJECT_ROOT
-EXPORTS = DETECTION_ROOT
+EXPORTS = DATASETS_ROOT
 
 Box = Tuple[float, float, float, float]  # x1, y1, x2, y2 in pixels
 

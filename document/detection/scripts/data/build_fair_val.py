@@ -13,7 +13,7 @@ Cross-class duplicates (two labels on one object, IoU >= --overlap-iou) are filt
 stays and is flagged `overlap`, the other is recorded per frame under `removed_overlaps` in prefill.json
 (safetrajai.detection.prefill.suppress_cross_class_overlaps). scooter/person pairs keep both boxes, both flagged.
 
-Output: dataset/detection/eval/fair_val/{images/<stem>.jpg, manifest.csv, prefill.json}
+Output: dataset/detection/benchmarks/fair_val/{images/<stem>.jpg, manifest.csv, prefill.json}
 
     python document/detection/scripts/data/build_fair_val.py --per-camera 50
 """

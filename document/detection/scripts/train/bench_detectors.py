@@ -12,7 +12,7 @@ det_bench). track_eval is never used or changed here. This file only orchestrate
 Output: runs/detection/finetune/bench/<model>/{eval.json,bench_record.json} next to the Ultralytics run folder.
 
 Usage (any environment that has PyYAML-free stdlib; the work happens in the model's environment):
-    python document/detection/scripts/train/bench_detectors.py run --model yolo12n_smoke --export ft_r2 \
+    python document/detection/scripts/train/bench_detectors.py run --model yolo12n_smoke --export v2.1.0 \
         --train-list runs/detection/finetune/refine/lists/r2_t2.txt
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 from typing import Mapping, NamedTuple, Optional, Sequence
 
-from safetrajai.detection_layout import DETECTION_ROOT
+from safetrajai.detection_layout import version_root
 from safetrajai.paths import PROJECT_ROOT
 DETECTION_SCRIPTS = PROJECT_ROOT / "document" / "detection" / "scripts"
 BENCH_RUNS = PROJECT_ROOT / "runs" / "detection" / "finetune" / "bench"
@@ -201,7 +201,7 @@ def run_model(args: argparse.Namespace) -> None:
     subprocess.run(eval_command(model, trained, eval_json, args.imgsz), check=True, cwd=PROJECT_ROOT)
     measured = subprocess.run(
         [str(environment_python(model.env)), str(Path(__file__).resolve()), "measure", "--weights", str(trained),
-         "--images-dir", str(DETECTION_ROOT / args.export / "images" / "val"),
+         "--images-dir", str(version_root(args.export) / "images" / "val"),
          "--imgsz", str(args.imgsz)], check=True, capture_output=True, text=True, cwd=PROJECT_ROOT)
     measurement = json.loads(measured.stdout.strip().splitlines()[-1])
     record = build_record(model, measurement["packages"], source, sha256_of(weights), sha256_of(trained),

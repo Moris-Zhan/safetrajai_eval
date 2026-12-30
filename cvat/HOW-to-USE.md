@@ -1,7 +1,7 @@
 # CVAT 覆核工具：How to Use
 
 `cvat/` 放偵測資料覆核用的 CVAT 工具：`review/` 是建任務、抓標註、備份、覆核網頁、覆核資料演算法與寫回腳本，`nuclio/` 是 CVAT 自動標註用的 Nuclio 函式；`deploy/`（CVAT 本體與 SDK venv）與 `bin/`（nuctl）被 gitignore。
-輸入：`dataset/detection/eval/fair_val/`、`dataset/detection/sources/review/<round>/` 的影像與底稿（由 `document/detection/scripts/data/` 產生）。輸出：CVAT 任務、`runs/detection/label_review/` 的快照與覆核答案、`dataset/detection/sources/cvat_backups/` 的備份。
+輸入：`dataset/detection/benchmarks/fair_val/`、`dataset/detection/sources/annotated/review/<round>/` 的影像與底稿（由 `document/detection/scripts/data/` 產生）。輸出：CVAT 任務、`runs/detection/label_review/` 的快照與覆核答案、`dataset/detection/sources/annotated/cvat_backups/` 的備份。
 CVAT 的部署、啟停與已知問題見 [`document/detection/guide.md`](../document/detection/guide.md#cvat-操作手冊偵測資料集覆核用)，偵測資料的完整流程見 [`document/detection/HOW-to-USE.md`](../document/detection/HOW-to-USE.md)。
 
 ---
@@ -40,11 +40,11 @@ cvat/deploy/cvat_client_venv/bin/python cvat/review/backup_cvat_task.py       # 
 
 | 步驟 | 指令 | 輸入 | 輸出 | 下一步 |
 | --- | --- | --- | --- | --- |
-| 建任務 | `create_fair_val_task.py` | `dataset/detection/eval/fair_val/{images/,prefill.json}` | CVAT 任務、`fair_val/cvat_task.json` | CVAT 修正 |
-| 建任務 | `create_train_pilot_task.py` | `dataset/detection/sources/review/<round>/` | CVAT 任務、`<round>/cvat_task.json` | `fetch_train_pilot.py` |
+| 建任務 | `create_fair_val_task.py` | `dataset/detection/benchmarks/fair_val/{images/,prefill.json}` | CVAT 任務、`fair_val/cvat_task.json` | CVAT 修正 |
+| 建任務 | `create_train_pilot_task.py` | `dataset/detection/sources/annotated/review/<round>/` | CVAT 任務、`<round>/cvat_task.json` | `fetch_train_pilot.py` |
 | 抓取 | `fetch_task_annotations.py` | CVAT task（pilot_v1，task 3） | `runs/detection/label_review/pilot_v1_annotations.json` | 覆核資料演算法、`serve_review.py` |
 | 抓取 | `fetch_train_pilot.py` | 訓練試點 task | `snapshot_<UTC>.json` | `sync_train_pilot_review.py build-data` |
-| 備份 | `backup_cvat_task.py`、`ensure_backup_watch.sh` | 所有 CVAT task | `dataset/detection/sources/cvat_backups/*.zip` | 還原時 Create from backup |
+| 備份 | `backup_cvat_task.py`、`ensure_backup_watch.sh` | 所有 CVAT task | `dataset/detection/sources/annotated/cvat_backups/*.zip` | 還原時 Create from backup |
 | 匯出 | `export_fair_val.py` | fair_val task | `fair_val/labels/*.txt`、`data.yaml` | `eval_finetune.py --sets fair_val` |
 | 演算法 | `dedup_clusters.py` → `appearance_sample.py` → `reid_outlier_scan.py` | pilot_v1 標註 JSON | 群集與代表 CSV | `build_review_montage.py` |
 | 演算法 | `static_clusters.py`、`rank_suspicion.py` | pilot_v1 標註 JSON | 排序 CSV | `build_review_montage.py --rank-csv` |
@@ -142,7 +142,7 @@ bash cvat/nuclio/deploy.sh > runs/tools/cvat_nuclio/deploy_<日期>.log 2>&1   #
 | --- | --- | --- |
 | `cvat/deploy/cvat_client_venv/` | python3.10＋`cvat-sdk==2.79.0` | CVAT SDK 腳本的獨立 venv（沒有 cv2）；不能搬移，換位置要重建 |
 | `CVAT_URL`、`CVAT_USERNAME`、`CVAT_PASSWORD` | 環境變數或 repo 根目錄 `.env` | CVAT 連線；腳本不印出密碼 |
-| `REVIEW_ROUND` | `train_pilot` | 選擇 `dataset/detection/sources/review/<round>` 與 `runs/detection/label_review/<round>` |
+| `REVIEW_ROUND` | `train_pilot` | 選擇 `dataset/detection/sources/annotated/review/<round>` 與 `runs/detection/label_review/<round>` |
 | `backup_cvat_task.py --interval` / `--keep` | `600` / `10` | 監看間隔（秒）與每個任務保留的最近備份數（另保留每天最後一份） |
 | `runs/detection/label_review/server_token` | — | 各覆核網頁共用的存取權杖 |
 | 覆核網頁預設埠 | 8766 / 8767 / 8768 / 8770 / 8771 / 8772 | `serve_review.py` / `serve_audit.py` / `serve_masks.py` / `serve_person_review.py` / `serve_fp_review.py` / `review_server.py` |
@@ -151,7 +151,7 @@ bash cvat/nuclio/deploy.sh > runs/tools/cvat_nuclio/deploy_<日期>.log 2>&1   #
 
 ## 疑難排解（Troubleshooting）
 
-- **環境重啟後 CVAT 任務全部消失** — Docker 資料不在掛載磁碟上。重新部署後用 CVAT 的 Create from backup（或 SDK `client.tasks.create_from_backup(<zip>)`）從 `dataset/detection/sources/cvat_backups/` 最新的 zip 還原；Nuclio 函式映像也要重跑 `deploy.sh`。
+- **環境重啟後 CVAT 任務全部消失** — Docker 資料不在掛載磁碟上。重新部署後用 CVAT 的 Create from backup（或 SDK `client.tasks.create_from_backup(<zip>)`）從 `dataset/detection/sources/annotated/cvat_backups/` 最新的 zip 還原；Nuclio 函式映像也要重跑 `deploy.sh`。
 - **`ensure_backup_watch.sh` 印出 `WARNING: last CVAT backup failed`** — 上一輪備份失敗（`BACKUP_FAILED`），檢查 `cvat_backups/backup.log`；下次成功時標記會自動刪除。
 - **`cvat_vector` 一直是 Created** — 掛載 `vector.toml` 失敗，不影響標註，可以不理。
 - **瀏覽器打不開 CVAT 網頁** — `cvat_ui` 可能是停止的，用 `docker compose ... start cvat_ui` 啟動（見 guide.md）；用 pod 名稱連線會 404，要經由 `http://localhost:8080`。

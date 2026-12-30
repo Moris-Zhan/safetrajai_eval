@@ -17,10 +17,10 @@ With --random 0 the round is active only (select_active_round): the --take-all c
 every other camera its --per-camera-floor best frames, the rest goes by global score. --exclude-manifest drops frames
 already reviewed in earlier rounds.
 
-Output: <--out>/{images/<stem>.jpg, manifest.csv, prefill.json} (default dataset/detection/sources/review/train_pilot)
+Output: <--out>/{images/<stem>.jpg, manifest.csv, prefill.json} (default dataset/detection/sources/annotated/review/train_pilot)
     python document/detection/scripts/data/build_train_pilot.py --active 75 --random 75
-    python document/detection/scripts/data/build_train_pilot.py --active 850 --random 0 --out dataset/detection/sources/review/train_r2 \
-        --exclude-manifest dataset/detection/sources/review/train_pilot/manifest.csv --take-all C000043 C000085
+    python document/detection/scripts/data/build_train_pilot.py --active 850 --random 0 --out dataset/detection/sources/annotated/review/train_r2 \
+        --exclude-manifest dataset/detection/sources/annotated/review/train_pilot/manifest.csv --take-all C000043 C000085
 """
 from __future__ import annotations
 

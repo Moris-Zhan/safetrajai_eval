@@ -1,11 +1,11 @@
 """Iterative label refinement driver (openspec change iterative-label-refinement).
 
   labels   freeze the reviewed pilot + round-2 frames as a human-label set and split off the refinement validation frames
-           -> dataset/detection/sources/human_labels/<name>/{labels.json,split.json,record.json}
+           -> dataset/detection/sources/annotated/human_labels/<name>/{labels.json,split.json,record.json}
   train / eval / decide   one strategy trial: train (resumes after crashes), evaluate on the three sets, judge it
   reference  record the reference detector's scores in runs/detection/finetune/refine/state.json
   refine-val  build the Ultralytics validation dataset of the refinement validation frames (ignore painted gray)
-           -> dataset/detection/eval/refine_val/
+           -> dataset/detection/benchmarks/refine_val/
 
 Usage (conda env track_eval):
     python document/detection/scripts/refine/refine_round.py labels --name hl_v1
@@ -36,7 +36,7 @@ from safetrajai.classes import CLASS_NAMES
 from safetrajai.paths import PROJECT_ROOT
 DETECTION_SCRIPTS = PROJECT_ROOT / "document" / "detection" / "scripts"
 from safetrajai.evaluation.dataset_layout import load_dataset_registry, stage2_seq_dir
-from safetrajai.detection_layout import DETECTION_ROOT, HUMAN_LABELS_ROOT, REFINE_VAL_ROOT, version_root
+from safetrajai.detection_layout import DATASETS_ROOT, HUMAN_LABELS_ROOT, REFINE_VAL_ROOT, version_root
 from safetrajai.paths import CONFIG_DIR, PROJECT_ROOT
 from safetrajai.reid.acceptance import parse_summary
 from safetrajai.tracking.config import load_track_config
@@ -277,7 +277,7 @@ def build_train_list(export: Path, human_repeat: int, auto_ratio: float, seed: i
         raise ValueError(f"human_repeat must be at least 1, got {human_repeat}")
     if not 0.0 <= auto_ratio <= 1.0:
         raise ValueError(f"auto_ratio must be within 0..1, got {auto_ratio}")
-    human = set(json.loads((export / "export_record.json").read_text(encoding="utf-8"))["replaced_stems"])
+    human = set(json.loads((export / "manifest.json").read_text(encoding="utf-8"))["replaced_stems"])
     images = sorted((export / "images" / "train").glob("*.jpg"))
     automatic = [path for path in images if path.stem not in human]
     keep = set(random.Random(seed).sample(range(len(automatic)), round(auto_ratio * len(automatic))))
@@ -492,7 +492,7 @@ def decide_holdout(candidate_hota: float, reference_hota: float) -> dict:
     return {"passed": gap >= -HOLDOUT_MARGIN - EPS, "gap": gap, "threshold": -HOLDOUT_MARGIN}
 
 
-EXPORTS = DETECTION_ROOT
+EXPORTS = DATASETS_ROOT
 
 
 def trial_name(state: Mapping) -> str:
@@ -967,7 +967,7 @@ def main() -> None:
     reference.add_argument("--model", default="base", help="entry name of the reference detector in that JSON")
     reference.set_defaults(run=run_reference)
     train = commands.add_parser("train", help="one training trial (counts against the 8 trials of the round)")
-    train.add_argument("--export", required=True, help="export version, e.g. ft_r1")
+    train.add_argument("--export", required=True, help="export version, e.g. v1.1.0")
     train.add_argument("--lr0", type=float, default=1e-5)
     train.add_argument("--freeze", type=int, default=10)
     train.add_argument("--freeze-bn", action="store_true")
@@ -993,8 +993,8 @@ def main() -> None:
     check.set_defaults(run=run_check)
     export = commands.add_parser("export", help="next round's training export: auto labels from the label model, "
                                                "sub-agent treatments and the human frames (preview unless --run)")
-    export.add_argument("--name", required=True, help="new export version, e.g. ft_r2")
-    export.add_argument("--base", default="ft_e2", help="export whose train frames are re-labelled")
+    export.add_argument("--name", required=True, help="new export version, e.g. v2.1.0")
+    export.add_argument("--base", default="v1.0.0", help="export whose train frames are re-labelled")
     export.add_argument("--labels", default="hl_v1", help="human-label set")
     export.add_argument("--val", nargs="+", default=["C000012", "C000056"], help="validation cameras of the export")
     export.add_argument("--group-snapshot", type=Path, default=GROUP_SNAPSHOT,

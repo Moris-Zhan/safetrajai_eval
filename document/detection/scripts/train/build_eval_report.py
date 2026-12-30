@@ -311,7 +311,7 @@ def render_markdown(data: Mapping, generated_on: Optional[str] = None) -> str:
     lines = ["# 評測報告：標籤精煉與多架構比較", "",
              f"產生日期：{today}（由 `document/detection/scripts/train/build_eval_report.py` 讀取各步驟 JSON 產生）", "",
              "## 1. 基本設定", "",
-             "- 訓練資料：匯出版本 `ft_r2`，訓練清單 `refine/lists/r2_t2.txt`（2,824 張）；驗證集為 `ft_r2` 的 `images/val`。",
+             "- 訓練資料：匯出版本 `v2.1.0`，訓練清單 `refine/lists/r2_t2.txt`（2,824 張）；驗證集為 `v2.1.0` 的 `images/val`。",
              "- 評估集：`tune`（C000025）、`refine_val`（397 張）、`fair_val`（100 張，C000012 與 C000056，獨立標註）；三個評估鏡頭都不在訓練資料內。",
              "- 指標：mAP50-95 與 mAP50，輸入解析度 640。`tune` 與 `refine_val` 的標準答案是參考模型自己的預測框，只作輔助；`fair_val` 是獨立標註，作為主要比較依據。",
              "- 微調模型 `r2_t2`：起點為 `yolo11x_base`，50 epochs，AdamW、lr0 1e-5，凍結前 10 層並凍結 BatchNorm，人工幀重複 3 次，自動標籤比例 1.0，seed 0。",

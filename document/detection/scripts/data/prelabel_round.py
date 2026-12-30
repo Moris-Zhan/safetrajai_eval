@@ -7,7 +7,7 @@ Not a fine-tune candidate: the model only replaces the prefill of the round it w
            (ignore boxes painted gray, no label); about a fifth of each sequence's done round frames is held out as val
   compare  base model vs --weights on the held-out frames: prefill with the round's rules (conf, low_conf, cross-class
            overlap filter, default verdicts), edits needed to reach the person's final boxes -> runs/detection/finetune/<name>/
-  prefill  --weights on the round's frames that have no answer yet -> dataset/detection/sources/review/<round>/prefill_<name>.json
+  prefill  --weights on the round's frames that have no answer yet -> dataset/detection/sources/annotated/review/<round>/prefill_<name>.json
 
 Usage (conda env track_eval):
     python document/detection/scripts/data/prelabel_round.py export --name r2_prelabel_v1
@@ -32,7 +32,7 @@ import numpy as np
 
 from safetrajai.classes import CLASS_NAMES
 from safetrajai.detection.prefill import suppress_cross_class_overlaps
-from safetrajai.detection_layout import DETECTION_ROOT, REVIEW_ROOT, version_root
+from safetrajai.detection_layout import DATASETS_ROOT, REVIEW_ROOT, version_root
 from safetrajai.paths import PROJECT_ROOT
 
 
@@ -47,7 +47,7 @@ prop = _load("propagate_labels", PROJECT_ROOT / "cvat" / "review" / "propagate_l
 review = prop.review
 pilot = _load("build_train_pilot", Path(__file__).with_name("build_train_pilot.py"))
 
-EXPORTS = DETECTION_ROOT
+EXPORTS = DATASETS_ROOT
 RUNS = PROJECT_ROOT / "runs" / "detection" / "finetune"
 BASE_WEIGHTS = PROJECT_ROOT / "models" / "detection" / "yolo11x_base.pt"
 GRAY = 114
@@ -133,7 +133,7 @@ def export(args: argparse.Namespace) -> None:
     (out / "data.yaml").write_text(
         f"path: {out}\ntrain: images/train\nval: images/val\nnames:\n"
         + "".join(f"  {cls}: {name}\n" for cls, name in sorted(CLASS_NAMES.items())), encoding="utf-8")
-    (out / "export_record.json").write_text(json.dumps({
+    (out / "manifest.json").write_text(json.dumps({
         "purpose": f"temporary pre-labeling model for {args.round}; not a fine-tune candidate",
         "round": args.round, "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "pilot_frames": len(pilot_done), "round_done_frames": len(round_done), "holdout_share": args.holdout_share,
@@ -166,7 +166,7 @@ def weights_of(args: argparse.Namespace) -> Path:
 def compare(args: argparse.Namespace) -> None:
     from ultralytics import YOLO
 
-    record = json.loads((EXPORTS / args.name / "export_record.json").read_text(encoding="utf-8"))
+    record = json.loads((EXPORTS / args.name / "manifest.json").read_text(encoding="utf-8"))
     held = set(record["holdout"])
     _, round_done = reviewed_frames(record["round"])
     frames = [f for f in round_done if f["key"] in held]
@@ -194,7 +194,7 @@ def compare(args: argparse.Namespace) -> None:
 def prefill(args: argparse.Namespace) -> None:
     from ultralytics import YOLO
 
-    record = json.loads((EXPORTS / args.name / "export_record.json").read_text(encoding="utf-8"))
+    record = json.loads((EXPORTS / args.name / "manifest.json").read_text(encoding="utf-8"))
     round_name = record["round"]
     answered = set(prop.stored_answers(round_name))
     current = json.loads((REVIEW_ROOT / round_name / "prefill.json").read_text(encoding="utf-8"))

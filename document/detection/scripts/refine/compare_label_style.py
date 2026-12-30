@@ -35,13 +35,13 @@ from typing import Dict, Iterator, List, Sequence, Tuple
 import numpy as np
 
 from safetrajai.classes import CLASS_NAMES
-from safetrajai.detection_layout import DETECTION_ROOT
+from safetrajai.detection_layout import DATASETS_ROOT
 from safetrajai.evaluation.dataset_layout import read_split_names
 from safetrajai.paths import PROJECT_ROOT
 
 WEIGHTS = PROJECT_ROOT / "models" / "detection" / "yolo11x_base.pt"
 TRACK_DATASET = PROJECT_ROOT / "dataset" / "track" / "cctv_all8_v1"
-EXPORTS = DETECTION_ROOT
+EXPORTS = DATASETS_ROOT
 LOW_CONF = 0.1
 HIGH_CONF = 0.5
 STYLE_IOU = 0.3

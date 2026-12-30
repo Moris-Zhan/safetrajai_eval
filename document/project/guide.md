@@ -33,9 +33,10 @@ dataset/
 │   ├── metadata/、reports/                            sequence_mapping.csv（含舊名稱）、遷移與驗證報告
 │   └── 舊版面 cctv_all8、cctv_all8_subsets 已隔離到 temp/（見 temp/DO_NOT_USE.md）
 ├── detection/                         偵測微調資料（路徑常數在 safetrajai.detection_layout；說明見 document/detection/dataset-build-rules.md）
-│   ├── <version>/                     ft_e2、ft_r1、ft_r2、ft_r2_auto：每個版本自成一份 YOLO 資料集（images/ labels/ data.yaml export_record.json）
-│   ├── eval/{fair_val,refine_val}/    固定評估集（人工 GT，內容不可改）
-│   ├── sources/                       標註來源：cvat_backups、review、pseudo、human_labels
+│   ├── datasets/<version>/            v1.0.0、v1.1.0、v2.1.0、v2.0.0：每個版本自成一份 YOLO 資料集（images/ labels/ data.yaml manifest.json）
+│   ├── benchmarks/{fair_val,refine_val}/  固定評估集（人工 GT，內容不可改）
+│   ├── sources/                       annotated/{cvat_backups,review,human_labels}（人工標註來源）、pseudo_labeled/（模型偽標籤）
+│   ├── staging/                       暫存區（需要時才建立）
 │   └── temp/                          隔離區（原因與還原指令見 temp/DO_NOT_USE.md）
 ├── reid/                              共用裁切 crops/、資料集版本 v1／v2／v3（各含 splits、metadata、清單檔）、_workspace/（舊版面與已隔離內容）
 └── reports/                           稽核報表（例如 reports/reid/）

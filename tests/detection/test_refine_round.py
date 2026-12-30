@@ -320,7 +320,7 @@ def _export(tmp_path: Path, human: int = 3, auto: int = 20) -> Path:
     for stem in stems:
         (root / "images" / "train" / f"{stem}.jpg").write_bytes(b"")
     (root / "images" / "val" / "v0.jpg").write_bytes(b"")
-    (root / "export_record.json").write_text(json.dumps({"replaced_stems": [f"h{i}" for i in range(human)]}), encoding="utf-8")
+    (root / "manifest.json").write_text(json.dumps({"replaced_stems": [f"h{i}" for i in range(human)]}), encoding="utf-8")
     (root / "data.yaml").write_text("path: x\ntrain: images/train\nval: images/val\nnames:\n  0: person\n", encoding="utf-8")
     return root
 
@@ -612,9 +612,9 @@ def test_label_model_is_the_last_accepted_model_else_the_reference() -> None:
 
 
 def test_check_dir_is_named_after_the_label_weights(tmp_path: Path) -> None:
-    first = refine.check_dir_for("ft_e2", Path("models/detection/yolo11x_base.pt"))
-    second = refine.check_dir_for("ft_e2", Path("runs/x/r1_t4/weights/last.pt"))
-    assert first != second and first.name == "ft_e2__yolo11x_base" and second.name == "ft_e2__r1_t4"
+    first = refine.check_dir_for("v1.0.0", Path("models/detection/yolo11x_base.pt"))
+    second = refine.check_dir_for("v1.0.0", Path("runs/x/r1_t4/weights/last.pt"))
+    assert first != second and first.name == "v1.0.0__yolo11x_base" and second.name == "v1.0.0__r1_t4"
 
 
 def test_treatment_report_counts_every_box_by_class_and_treatment(tmp_path: Path) -> None:

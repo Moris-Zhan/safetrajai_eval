@@ -27,7 +27,7 @@ def _eval_json(name: str, scores: dict[str, tuple[float, float]]) -> dict:
 
 
 def _record(name: str, env: str, ultralytics: str, parameters: int, total_ms: float) -> dict:
-    return {"model": name, "environment": env, "export": "ft_r2", "epochs": 100, "freeze": None,
+    return {"model": name, "environment": env, "export": "v2.1.0", "epochs": 100, "freeze": None,
             "packages": {"ultralytics": ultralytics, "torch": "2.7.1+cu128"},
             "weights": {"source": f"src:{name}.pt", "sha256": "a" * 64, "trained_sha256": "b" * 64},
             "parameters": parameters, "latency_ms": {"inference": total_ms - 1, "total": total_ms}}

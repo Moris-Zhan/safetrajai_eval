@@ -19,9 +19,9 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from safetrajai.detection_layout import DETECTION_ROOT
+from safetrajai.detection_layout import DATASETS_ROOT
 from safetrajai.paths import PROJECT_ROOT
-EXPORTS = DETECTION_ROOT
+EXPORTS = DATASETS_ROOT
 RUNS = PROJECT_ROOT / "runs" / "detection" / "finetune"
 DEFAULT_WEIGHTS = PROJECT_ROOT / "models" / "detection" / "yolo11x_base.pt"
 
@@ -136,7 +136,7 @@ def main() -> None:
     options["freeze_bn"] = freeze_bn
 
     run_dir = RUNS / args.name
-    export_record = json.loads((EXPORTS / args.export / "export_record.json").read_text(encoding="utf-8"))
+    export_record = json.loads((EXPORTS / args.export / "manifest.json").read_text(encoding="utf-8"))
     (run_dir / "train_record.json").write_text(json.dumps({
         "started_utc": started, "finished_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "weights": str(args.weights), "export": args.export, "train_list": str(args.train_list) if args.train_list else None, "options": options, "git_commit": commit,

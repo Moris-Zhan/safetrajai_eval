@@ -3,12 +3,12 @@
 `select` picks frames about two seconds apart from every raw video, drops frames that
 training, validation, the fair-camera evaluation or the refine evaluation already use, drops whole
 evaluation cameras, drops a window around an evaluation clip, and caps cameras that would dominate
-the pool. It writes dataset/detection/sources/pseudo/<version>/selection.json for the labelling step.
+the pool. It writes dataset/detection/sources/pseudo_labeled/<version>/selection.json for the labelling step.
 
 `label` runs the teacher detector on the selected frames (this loads the model and uses the GPU): a box at or above
 --label-conf becomes a label, a weaker box down to --ignore-conf is painted gray (114) and left unlabelled, labels
 inside the camera mask are dropped, and the mask is painted. It writes images/, labels/, manifest.csv and
-label_record.json under dataset/detection/sources/pseudo/<version>/<name>/.
+label_record.json under dataset/detection/sources/pseudo_labeled/<version>/<name>/.
 
 Usage:
     python document/detection/scripts/data/build_pseudo_pool.py select --version pl1 \
@@ -34,7 +34,7 @@ from safetrajai.classes import CLASS_NAMES
 from safetrajai.detection.pool import (
     Box, Detection, candidate_frames, cap_evenly, evenly_spaced, parse_frame_stem, split_by_confidence,
     summarize_labels)
-from safetrajai.detection_layout import FAIR_VAL_ROOT, PSEUDO_ROOT, REFINE_VAL_ROOT
+from safetrajai.detection_layout import FAIR_VAL_ROOT, PSEUDO_ROOT, REFINE_VAL_ROOT, version_root
 from safetrajai.paths import PROJECT_ROOT
 
 _export_spec = importlib.util.spec_from_file_location(
@@ -43,10 +43,9 @@ export = importlib.util.module_from_spec(_export_spec)
 _export_spec.loader.exec_module(export)
 
 VIDEO_ROOT = PROJECT_ROOT / "dataset" / "raw" / "videos"
-DETECTION_ROOT = PROJECT_ROOT / "dataset" / "detection"
 USED_SOURCES: Dict[str, Path] = {
     "train_list": PROJECT_ROOT / "runs" / "detection" / "finetune" / "refine" / "lists" / "r2_t2.txt",
-    "val": DETECTION_ROOT / "ft_r2" / "images" / "val",
+    "val": version_root("v2.1.0") / "images" / "val",
     "fair_val": FAIR_VAL_ROOT / "images",
     "refine_val": REFINE_VAL_ROOT / "images" / "val",
 }
@@ -259,7 +258,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     select = sub.add_parser("select", help="write selection.json (CPU only)")
-    select.add_argument("--version", required=True, help="folder name under dataset/detection/sources/pseudo/")
+    select.add_argument("--version", required=True, help="folder name under dataset/detection/sources/pseudo_labeled/")
     select.add_argument("--exclude-camera", nargs="*", default=[], help="cameras whose videos are never used")
     select.add_argument("--skip", nargs="*", default=[], metavar="CAMERA:TIMESTAMP:START-END",
                         help="inclusive frame window of one video to drop (evaluation clip plus a buffer)")
@@ -267,7 +266,7 @@ def main() -> None:
     select.add_argument("--margin", type=int, default=5, help="drop frames this close to an already used frame")
     select.add_argument("--overwrite", action="store_true")
     label = sub.add_parser("label", help="label the selected frames with the base model (loads the model, uses the GPU)")
-    label.add_argument("--version", required=True, help="folder under dataset/detection/sources/pseudo/ holding selection.json")
+    label.add_argument("--version", required=True, help="folder under dataset/detection/sources/pseudo_labeled/ holding selection.json")
     label.add_argument("--name", default="labelled", help="output folder inside the version folder")
     label.add_argument("--weights", type=Path, default=export.WEIGHTS, help="teacher detector weights")
     label.add_argument("--label-conf", type=float, default=0.5, help="confidence from which a box becomes a label")

@@ -4,26 +4,26 @@
 
 狀態：v3 為止的規則已定案（使用者 2026-11-23、2026-11-24 逐項回覆「都先照建議」或指定修改）。v4 為計畫，尚未執行。2026-11-25 起，之後的資料製作與調教方向以 [`finetune-plan.md`](reports/finetune-plan.md) 為準（目標：在 cctv_all8 與公平鏡頭上贏過基準模型；第 9 節 ft_v4 的方向由它取代）。
 
-用途：說明從原始影片到 YOLO 微調資料集（`dataset/detection/<version>/`）的每個步驟與裁決規則，以及評估要怎麼做才公平。類別邊界（什麼算 car、scooter、small_truck…）另見 [`guide.md`](guide.md#偵測標註規則類別邊界)，CVAT 操作見 [`guide.md`](guide.md#cvat-操作手冊偵測資料集覆核用)。
+用途：說明從原始影片到 YOLO 微調資料集（`dataset/detection/datasets/<version>/`）的每個步驟與裁決規則，以及評估要怎麼做才公平。類別邊界（什麼算 car、scooter、small_truck…）另見 [`guide.md`](guide.md#偵測標註規則類別邊界)，CVAT 操作見 [`guide.md`](guide.md#cvat-操作手冊偵測資料集覆核用)。
 
-## 0. 資料夾結構（2026-12-23 起：以版本為單位）
+## 0. 資料夾結構（2026-12-30 起：任務優先、以版本為單位）
 
 原始影片在 `dataset/raw/videos/`；追蹤評估資料集（附人工 GT，含 C000025 的調參與保留序列）在 `dataset/track/`（原 `dataset/eval/`）。偵測相關資料都在 `dataset/detection/` 之下，一個訓練版本就是一份自成一體的 YOLO 資料集；固定評估集與標註來源各自獨立。所有路徑常數集中在 `safetrajai.detection_layout`，腳本不要自己拼字串。
 
 | 資料夾 | 內容 | 標籤來源 |
 |---|---|---|
-| `<version>/`（`ft_e2`、`ft_r1`、`ft_r2`、`ft_r2_auto`） | 給 Ultralytics 訓練的版本：`images/{train,val}/`、`labels/{train,val}/`、`data.yaml`、`export_record.json`（另有 `annotations_snapshot.json`、`partial_pending.json` 等版本專屬檔） | 依各版本的 `export_record.json` |
-| `eval/fair_val/` | 公平驗證集（C000012、C000056），含 `data.yaml`、`manifest.csv`、`cvat_task.json` | 人工標註 |
-| `eval/refine_val/` | 精煉驗證幀（`images/val`、`labels/val`、`lists/`），由 change `iterative-label-refinement` 建立 | 人工（凍結版本） |
-| `sources/pseudo/<version>/` | 從原始影片取樣的影格（`images/<seq>/`）、模型偽標籤（`labels/<seq>/`）、`manifest.csv`；目前只有 `pilot_v1` | 模型，未經人工 |
-| `sources/review/<round>/` | 覆核輪次的 CVAT task 資料（`train_pilot`、`train_r2`）：影像、`manifest.csv`、`prefill.json`、`cvat_task.json` | 人工覆核 |
-| `sources/human_labels/<name>/` | 凍結的人工標籤集（`hl_v1`：`labels.json`、`split.json`、`record.json`） | 人工（凍結版本） |
-| `sources/cvat_backups/` | CVAT task 備份與備份監看程式的狀態檔 | — |
+| `datasets/<version>/`（`v1.0.0`、`v1.1.0`、`v2.1.0`、`v2.0.0`） | 給 Ultralytics 訓練的版本：`images/{train,val}/`、`labels/{train,val}/`、`data.yaml`、`manifest.json`（另有 `annotations_snapshot.json`、`partial_pending.json` 等版本專屬檔） | 依各版本的 `manifest.json` |
+| `benchmarks/fair_val/` | 公平驗證集（C000012、C000056），含 `data.yaml`、`manifest.csv`、`cvat_task.json` | 人工標註 |
+| `benchmarks/refine_val/` | 精煉驗證幀（`images/val`、`labels/val`、`lists/`），由 change `iterative-label-refinement` 建立 | 人工（凍結版本） |
+| `sources/pseudo_labeled/<version>/` | 從原始影片取樣的影格（`images/<seq>/`）、模型偽標籤（`labels/<seq>/`）、`manifest.csv`；目前只有 `pilot_v1` | 模型，未經人工 |
+| `sources/annotated/review/<round>/` | 覆核輪次的 CVAT task 資料（`train_pilot`、`train_r2`）：影像、`manifest.csv`、`prefill.json`、`cvat_task.json` | 人工覆核 |
+| `sources/annotated/human_labels/<name>/` | 凍結的人工標籤集（`hl_v1`：`labels.json`、`split.json`、`record.json`） | 人工（凍結版本） |
+| `sources/annotated/cvat_backups/` | CVAT task 備份與備份監看程式的狀態檔 | — |
 | `temp/` | 隔離區（所有過時版本：`ft_v1`、`ft_v1_trial`、`ft_v2`、`ft_v2_pseudo`、`ft_v3`、`ft_v3_trial`、`ft_v3_rep3`、`ft_v3_tiny`、`ft_e0`、`ft_e1`、`r2_prelabel_v1`、`train_r2_floor5`），原路徑、原因與還原指令見 `temp/DO_NOT_USE.md` | — |
 
-新的精煉輸出照這個結構：匯出的訓練集寫到 `dataset/detection/<version>/`（`version_root()` 會拒絕 `eval`、`sources`、`temp` 等保留名稱），評估集在 `eval/`，標註來源在 `sources/`。
+新的精煉輸出照這個結構：匯出的訓練集寫到 `dataset/detection/datasets/<version>/`（`version_root()` 會拒絕 `datasets`、`benchmarks`、`sources`、`staging`、`temp` 等保留名稱），評估集在 `benchmarks/`，標註來源在 `sources/annotated/`，偽標籤在 `sources/pseudo_labeled/`。
 
-目前只保留 `ft_e2`（train 2,869／val 816 幀：`ft_e0` 的影格，其中試點 150 幀與第二輪 850 幀換成人工標籤）作為精煉的起點，加上精煉輪次產生的 `ft_r1`、`ft_r2`、`ft_r2_auto`；`ft_e0`、`ft_v3` 等已隔離到 `temp/`。2026-12-23 搬遷時，`data.yaml`、`runs/detection/` 的訓練紀錄與清單檔（`args.yaml`、`train_record.json`、`lists/*.txt`）、`models/detection/*.json` 旁檔中的路徑都已改寫為新路徑；`.log` 與 `labels.cache`（Ultralytics 會自動重建）沒有改。搬遷紀錄見 `dataset/detection/sources/migration_report.md`。
+目前只保留 `v1.0.0`（train 2,869／val 816 幀：`ft_e0` 的影格，其中試點 150 幀與第二輪 850 幀換成人工標籤）作為精煉的起點，加上精煉輪次產生的 `v1.1.0`、`v2.1.0`、`v2.0.0`；`ft_e0`、`ft_v3` 等已隔離到 `temp/`。2026-12-23 搬遷時，`data.yaml`、`runs/detection/` 的訓練紀錄與清單檔（`args.yaml`、`train_record.json`、`lists/*.txt`）、`models/detection/*.json` 旁檔中的路徑都已改寫為新路徑；`.log` 與 `labels.cache`（Ultralytics 會自動重建）沒有改。搬遷紀錄見 `dataset/detection/sources/migration_report.md`。
 
 ## 1. 總流程
 
@@ -58,8 +58,48 @@
 ## 5. 版本規則
 
 - 已訓練過的版本不覆蓋；試匯出才用 `--overwrite`。
-- 每個版本的 `export_record.json` 記錄各類別框數、被遮罩丟掉的框、挖掘幀統計。
+- 每個版本的 `manifest.json` 記錄各類別框數、被遮罩丟掉的框、挖掘幀統計。
 - 實驗預算以資料版本重新計算，上一版的額度用完不延用。
+
+### 疊加版本（`v3.0.0`，別名 `new_base_line`）
+
+疊加版本由 `build_stacked_version.py` 建立：base 版本的全部 train 與 val 影格，加上偽標籤池 `sources/pseudo_labeled/<pool>/labelled/` 內檔名不以評估鏡頭（C000025、C000012、C000056）開頭的影格，完整複製、不使用連結。規則：
+
+- val 與 base 逐檔相同（檔名、大小、sha256），不加入任何偽標籤。
+- 評估鏡頭的影格不進 train（`test_detection_training_images_never_come_from_an_evaluation_camera` 檢查所有版本）；被排除的影格逐一記在 `manifest.json` 的 `pseudo.excluded_stems`。
+- 人工標註幀清單 `replaced_stems` 原樣沿用，偽標籤幀不屬於人工幀；訓練清單用 `refine_round.py` 的 `build_train_list`，人工幀重複 3、自動幀比例 1.0。
+- 偽標籤是基準模型的預測（不是人工標註），門檻與遮罩設定記在 `pseudo` 區塊。
+
+`v3.0.0` 的組成：base `v2.1.0`（train 1,764／val 816）加偽標籤池 `pl1` 的 3,249 幀（池共 3,339 幀，排除 C000025 的 90 幀），train 5,013／val 816；訓練清單 6,073 行（530×3＋1,234＋3,249）。
+
+`manifest.json` 欄位：
+
+| 欄位 | 內容 |
+|---|---|
+| `version`、`alias` | 版本名稱與別名 |
+| `base` | 父版本；`previous_name`、`legacy_base` 不承襲 |
+| `frames` | 各切分影格數 |
+| `created_at` | 建立時間（UTC） |
+| `replaced`、`replaced_stems`、`removed`、`removed_stems`、`val`、`labels`、`human_frames` | 承襲 base |
+| `pseudo.source`、`pseudo.weights`、`pseudo.label_conf`、`pseudo.ignore_conf`、`pseudo.mask_drop_ratio`、`pseudo.imgsz` | 偽標籤池名稱、教師權重與標註設定 |
+| `pseudo.selection` | 池的挑幀參數 |
+| `pseudo.frames_added`、`pseudo.boxes_per_class` | 加入的影格數與各類別框數 |
+| `pseudo.excluded_prefixes`、`pseudo.excluded_stems` | 被排除的鏡頭與影格 |
+
+資料夾版面：
+
+```text
+dataset/detection/
+  datasets/
+    v1.0.0/ v1.1.0/ v2.0.0/ v2.1.0/      # 既有版本
+    v3.0.0/                               # 疊加版本
+      images/{train,val}/                 # train 5,013、val 816
+      labels/{train,val}/
+      data.yaml  manifest.json  README.md
+  sources/pseudo_labeled/pl1/             # 偽標籤池（唯讀來源）
+    selection.json  labelled/{images,labels,label_record.json}
+  staging/                                # 複製進行中使用 <name>.tmp，成功後改名，失敗時保留
+```
 
 ## 6. person 補充（挖掘與人工審查）
 
@@ -92,7 +132,7 @@
 
 - `--person-repeat N`：在版本資料夾寫 `train_repeat.txt`，含 person 框的訓練幀列 N 次，`data.yaml` 的 `train` 改指向它（絕對路徑）。影像檔本身不複製。
 - `--tiny-person-pseudo`：在 pilot 訓練幀補上基準模型的 person 偽標籤（信心 ≥ `--tiny-person-conf`，預設 0.25；有效高度 ≤ `--tiny-person-max-height`，預設 32 像素）。與已保留的框或塗灰區域 IoU ≥ 0.5 的丟掉。這些框沒有人工審查，CVAT 審查時被刪掉的誤檢可能被加回來，所以只當實驗，結果要與 person 誤報數一起看。挖掘幀不套用（那些幀的 person 已人工審查）。
-- 兩者的設定都記在 `export_record.json`（`person_repeat`、`tiny_person_pseudo`）。
+- 兩者的設定都記在 `manifest.json`（`person_repeat`、`tiny_person_pseudo`）。
 
 ### v3 雜訊底線與 person 遺忘實驗結果（2026-11-24，`runs/detection/finetune/eval_v3c/results.json`）
 

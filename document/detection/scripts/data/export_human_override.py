@@ -9,9 +9,9 @@ human-label set instead: only its train-role frames are painted over the base, a
 refinement validation frame or closer than 30 s to one is removed. Evaluation cameras are refused.
 
 Usage (conda env track_eval):
-    python document/detection/scripts/data/export_human_override.py --base ft_e0 --name ft_e2 --round train_r2
-    python document/detection/scripts/data/export_human_override.py --base ft_e2 --name ft_r1 --labels hl_v1 --split train
-    python document/detection/scripts/train/train_finetune.py --export ft_e2 --name ft_e2_s0 --optimizer AdamW --lr0 1e-5 \
+    python document/detection/scripts/data/export_human_override.py --base ft_e0 --name v1.0.0 --round train_r2
+    python document/detection/scripts/data/export_human_override.py --base v1.0.0 --name v1.1.0 --labels hl_v1 --split train
+    python document/detection/scripts/train/train_finetune.py --export v1.0.0 --name v1.0.0_s0 --optimizer AdamW --lr0 1e-5 \
         --freeze 10 --epochs 50 --freeze-bn --seed 0
 """
 
@@ -29,11 +29,11 @@ from typing import Mapping, Sequence
 import cv2
 import numpy as np
 
-from safetrajai.detection_layout import DETECTION_ROOT, version_root
+from safetrajai.detection_layout import DATASETS_ROOT, version_root
 from safetrajai.paths import PROJECT_ROOT
 DETECTION_SCRIPTS = PROJECT_ROOT / "document" / "detection" / "scripts"
 
-EXPORTS = DETECTION_ROOT
+EXPORTS = DATASETS_ROOT
 
 
 def _load(name: str, path: Path):
@@ -130,11 +130,11 @@ def export_override(base: Path, out: Path,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--base", default="ft_e2", help="base export under dataset/detection/")
-    parser.add_argument("--name", required=True, help="new export name, e.g. ft_e2")
+    parser.add_argument("--base", default="v1.0.0", help="base export under dataset/detection/")
+    parser.add_argument("--name", required=True, help="new export name, e.g. v1.0.0")
     parser.add_argument("--round", default=None, help="review round whose done frames are used with the pilot "
                                                       "(default train_r2 when --labels is not given)")
-    parser.add_argument("--labels", help="frozen human-label version under dataset/detection/sources/human_labels/")
+    parser.add_argument("--labels", help="frozen human-label version under dataset/detection/sources/annotated/human_labels/")
     parser.add_argument("--split", choices=["train"], help="with --labels: use its train-role frames")
     args = parser.parse_args()
     if args.labels and (args.round or args.split != "train"):
@@ -167,8 +167,8 @@ def main() -> None:
         if out.exists():
             shutil.rmtree(out)
         raise
-    base_record = json.loads((base / "export_record.json").read_text(encoding="utf-8"))
-    (out / "export_record.json").write_text(json.dumps({
+    base_record = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+    (out / "manifest.json").write_text(json.dumps({
         "version": args.name, "base": args.base, **source,
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "frames": {"train": counts["train"], "val": counts["val"]}, "replaced": counts["replaced"],

@@ -32,11 +32,11 @@ Rules (agreed in the export-design review):
     refine_round.py check): stable boxes are labels, low-confidence boxes gray, and each suspect box follows its
     sub-agent verdict from --agent-cache when that judgment kind is adopted in --calibration (agent_verdicts.treat_frame);
     everything else is gray. --agent-budget-boxes N marks suspects without a verdict as over budget once N verdicts exist.
-    The per-class treatment counts go to export_record.json.
-  * No resampling here; per-class box counts are written to export_record.json.
+    The per-class treatment counts go to manifest.json.
+  * No resampling here; per-class box counts are written to manifest.json.
 
-Output: dataset/detection/<version>/{images,labels}/{train,val}/, data.yaml,
-        export_record.json, annotations_snapshot.json
+Output: dataset/detection/datasets/<version>/{images,labels}/{train,val}/, data.yaml,
+        manifest.json, annotations_snapshot.json
 
 Usage (conda env track_eval, needs cv2/numpy/yaml):
     python document/detection/scripts/data/export_training_set.py --version ft_v1_trial
@@ -376,7 +376,7 @@ def main() -> None:
 
     skipped_stems: Set[str] = set()
     if args.skip_stems_of:
-        skipped_stems = set(json.loads((args.skip_stems_of / "export_record.json").read_text(encoding="utf-8"))["replaced_stems"])
+        skipped_stems = set(json.loads((args.skip_stems_of / "manifest.json").read_text(encoding="utf-8"))["replaced_stems"])
 
     def treated_boxes(stem: str) -> Tuple[List[Box], List[Box]]:
         if stem in skipped_stems:
@@ -573,7 +573,7 @@ def main() -> None:
                            if args.labels_weights else None),
         "pseudo_labels": args.pseudo_labels, "annotations_source": str(args.annotations), "box_issues": str(args.box_issues),
     }
-    (out_root / "export_record.json").write_text(json.dumps(record, indent=1, ensure_ascii=False), encoding="utf-8")
+    (out_root / "manifest.json").write_text(json.dumps(record, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(record, indent=1, ensure_ascii=False))
 
 

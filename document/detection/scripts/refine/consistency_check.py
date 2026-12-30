@@ -13,7 +13,7 @@ Variants: 640 (the label model's own boxes), 640 flipped horizontally, 512, 800 
 Neighbours: +-2 frames of the same video, predicted at 640 with the same weights.
 
 Usage (conda env track_eval; reads original video frames, prints the number of frames to decode first):
-    python document/detection/scripts/refine/consistency_check.py --weights models/detection/yolo11x_base.pt --export ft_r1 \\
+    python document/detection/scripts/refine/consistency_check.py --weights models/detection/yolo11x_base.pt --export v1.1.0 \\
         --sequence C000043_20250514071352 --out runs/detection/finetune/refine/check/C000043_20250514071352.jsonl
 """
 from __future__ import annotations
@@ -24,9 +24,9 @@ from collections import Counter
 from pathlib import Path
 from typing import Mapping, Optional, Sequence
 
-from safetrajai.detection_layout import DETECTION_ROOT, HUMAN_LABELS_ROOT
+from safetrajai.detection_layout import DATASETS_ROOT, HUMAN_LABELS_ROOT
 from safetrajai.paths import PROJECT_ROOT
-EXPORTS = DETECTION_ROOT
+EXPORTS = DATASETS_ROOT
 VIDEOS = PROJECT_ROOT / "dataset" / "raw" / "videos"
 
 MIN_CONF = 0.1
@@ -149,7 +149,7 @@ def read_frames(video: Path, indices: Sequence[int]) -> dict:
 
 def auto_frames(export: Path, sequence_tag: Optional[str]) -> list[str]:
     """Train frames of an export that are not human-labelled (the ones with auto labels), optionally of one sequence."""
-    human = set(json.loads((export / "export_record.json").read_text(encoding="utf-8"))["replaced_stems"])
+    human = set(json.loads((export / "manifest.json").read_text(encoding="utf-8"))["replaced_stems"])
     stems = sorted(p.stem for p in (export / "images" / "train").glob("*.jpg") if p.stem not in human)
     return [s for s in stems if sequence_tag is None or s.removeprefix("m_").rpartition("_")[0] == sequence_tag]
 
