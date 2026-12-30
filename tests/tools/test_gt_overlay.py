@@ -12,7 +12,10 @@ import pytest
 from safetrajai.paths import PROJECT_ROOT
 
 REPO_ROOT = PROJECT_ROOT
-SNAPSHOT = Path(__file__).parent / "fixtures" / "gt_overlay" / "draw_gt_on_frame.json"
+SNAPSHOT_DIR = Path(__file__).parent / "fixtures" / "gt_overlay"
+# OpenCV 5 renders text differently from OpenCV 4 (box outlines are identical), so each major version has its own snapshot.
+SNAPSHOTS = {"4": SNAPSHOT_DIR / "draw_gt_on_frame.json", "5": SNAPSHOT_DIR / "draw_gt_on_frame.opencv5.json"}
+SNAPSHOT = SNAPSHOTS.get(cv2.__version__.split(".")[0])
 SCRIPTS = ("visualize_gt_on_video", "visualize_gt_on_class_video")
 VARIANTS = {
     "class": {},
@@ -59,6 +62,8 @@ def load_script(name: str):
 def test_draw_matches_the_snapshot_taken_from_the_scripts() -> None:
     from safetrajai.visualization.gt_overlay import draw_gt_on_frame
 
+    if SNAPSHOT is None:
+        pytest.skip(f"no snapshot for OpenCV {cv2.__version__}")
     expected = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     assert draw_digests(draw_gt_on_frame) == expected
 
