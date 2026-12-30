@@ -43,7 +43,7 @@ def _load(name: str, path: Path):
     return module
 
 
-prop = _load("propagate_labels", PROJECT_ROOT / "cvat" / "review" / "propagate_labels.py")
+prop = _load("propagate_labels", PROJECT_ROOT / "cvat" / "scripts" / "review" / "propagate_labels.py")
 review = prop.review
 pilot = _load("build_train_pilot", Path(__file__).with_name("build_train_pilot.py"))
 

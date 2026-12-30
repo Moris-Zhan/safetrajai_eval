@@ -13,7 +13,6 @@ FAIR_VAL_ROOT: Path = BENCHMARKS_ROOT / "fair_val"
 REFINE_VAL_ROOT: Path = BENCHMARKS_ROOT / "refine_val"
 
 ANNOTATED_ROOT: Path = SOURCES_ROOT / "annotated"
-CVAT_BACKUPS_ROOT: Path = ANNOTATED_ROOT / "cvat_backups"
 REVIEW_ROOT: Path = ANNOTATED_ROOT / "review"
 HUMAN_LABELS_ROOT: Path = ANNOTATED_ROOT / "human_labels"
 PSEUDO_ROOT: Path = SOURCES_ROOT / "pseudo_labeled"

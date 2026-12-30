@@ -18,7 +18,6 @@
 | `sources/pseudo_labeled/<version>/` | 從原始影片取樣的影格（`images/<seq>/`）、模型偽標籤（`labels/<seq>/`）、`manifest.csv`；目前只有 `pilot_v1` | 模型，未經人工 |
 | `sources/annotated/review/<round>/` | 覆核輪次的 CVAT task 資料（`train_pilot`、`train_r2`）：影像、`manifest.csv`、`prefill.json`、`cvat_task.json` | 人工覆核 |
 | `sources/annotated/human_labels/<name>/` | 凍結的人工標籤集（`hl_v1`：`labels.json`、`split.json`、`record.json`） | 人工（凍結版本） |
-| `sources/annotated/cvat_backups/` | CVAT task 備份與備份監看程式的狀態檔 | — |
 | `temp/` | 隔離區（所有過時版本：`ft_v1`、`ft_v1_trial`、`ft_v2`、`ft_v2_pseudo`、`ft_v3`、`ft_v3_trial`、`ft_v3_rep3`、`ft_v3_tiny`、`ft_e0`、`ft_e1`、`r2_prelabel_v1`、`train_r2_floor5`），原路徑、原因與還原指令見 `temp/DO_NOT_USE.md` | — |
 
 新的精煉輸出照這個結構：匯出的訓練集寫到 `dataset/detection/datasets/<version>/`（`version_root()` 會拒絕 `datasets`、`benchmarks`、`sources`、`staging`、`temp` 等保留名稱），評估集在 `benchmarks/`，標註來源在 `sources/annotated/`，偽標籤在 `sources/pseudo_labeled/`。
@@ -45,7 +44,7 @@
 ## 3. 人工審查與修正規則
 
 - 標籤以 CVAT 匯出的快照為準，不用原始偽標籤 txt；匯出時會把快照複製到版本資料夾，確保能重現。
-- 被刪除的整組框（群組刪除）記錄在 `runs/detection/label_review/box_issues.csv`，原座標留在最早期備份快照（`runs/detection/label_review/backups/task3_pre_corrections_*.json`）。
+- 被刪除的整組框（群組刪除）記錄在 `cvat/outputs/review/box_issues.csv`，原座標留在最早期備份快照（`cvat/outputs/review/backups/task3_pre_corrections_*.json`）。
 - 類別邊界依 [`guide.md`](guide.md#偵測標註規則類別邊界)；人工 GT 內容不可修改。
 
 ## 4. 遮罩與忽略區
@@ -171,7 +170,7 @@ dataset/detection/
 
   - 遺忘的幾乎都是小 person：C000012 的 person 全是小目標。
   - 誤報數本身也受 seed 影響很大：v3 只換 seed，C000012 的誤報就從 3 變成 50。
-- **基準模型在 C000056 的 212 個 person 誤報抽查**（2026-11-25，`runs/detection/label_review/fp_review_{sample.json,responses.jsonl}`）：
+- **基準模型在 C000056 的 212 個 person 誤報抽查**（2026-11-25，`cvat/outputs/review/fp_review_{sample.json,responses.jsonl}`）：
   - 依信心分三層（< 0.25 有 79 個、0.25～0.5 有 95 個、≥ 0.5 有 38 個），每層隨機抽 17 個（seed 0）。使用者答了 48 題，結果依層大小加權。
   - **騎士一律算 scooter**（使用者裁決，2026-11-25；與 [`guide.md`](guide.md#偵測標註規則類別邊界)「騎士不另外標 person」一致）。使用者原本把 11 個機車騎士判成「GT 漏標」，這些騎士的 GT 都有 scooter 框（IoU 0.81～0.99），所以改計為「其他類別」。照原作答，漏標比例會是 33%。
 
@@ -211,7 +210,7 @@ v3 只比 v2 多約 1.4 倍的訓練幀，達不到預期的 3～4 倍；規模�
 ```bash
 # 匯出 ft_v3（驗證 = C000012 + C000056 是預設）
 python document/detection/scripts/data/export_training_set.py --version ft_v3 \
-  --restore-group-deleted runs/detection/label_review/backups/task3_pre_corrections_20261113T033126Z.json \
+  --restore-group-deleted cvat/outputs/review/backups/task3_pre_corrections_20261113T033126Z.json \
   --mined-person-frames
 
 # 訓練（與 E0 相同設定，固定 50 epoch、不早停）
@@ -228,11 +227,11 @@ python document/detection/scripts/train/eval_finetune.py --export ft_v3 --out ru
 python document/detection/scripts/data/count_detection_errors.py --export ft_v3 --out runs/detection/finetune/errors_v3 \
   base=models/detection/yolo11x_base.pt v3_e0=runs/detection/finetune/ft_v3_e0/weights/last.pt
 
-# 誤報抽查：先輸出逐框誤報清單（最低信心門檻），再開分層抽樣的審查頁（連接埠 8771，權杖沿用 runs/detection/label_review/server_token）
+# 誤報抽查：先輸出逐框誤報清單（最低信心門檻），再開分層抽樣的審查頁（連接埠 8771，權杖沿用 cvat/outputs/review/server_token）
 python document/detection/scripts/data/count_detection_errors.py --export ft_v3 --out runs/detection/finetune/errors_v3 --dump-fp person \
   base=models/detection/yolo11x_base.pt
-python cvat/review/serve_fp_review.py --fp runs/detection/finetune/errors_v3/fp_base_person.json --camera C000056
-python cvat/review/serve_fp_review.py --fp runs/detection/finetune/errors_v3/fp_base_person.json --camera C000056 --summary
+python cvat/scripts/review/serve_fp_review.py --fp runs/detection/finetune/errors_v3/fp_base_person.json --camera C000056
+python cvat/scripts/review/serve_fp_review.py --fp runs/detection/finetune/errors_v3/fp_base_person.json --camera C000056 --summary
 ```
 
 訓練當機（segfault）時，用同一個指令加 `--resume` 接續；`optimizer` 保持 auto 時，Ultralytics 會忽略 `lr0`，所以要明確指定 AdamW。

@@ -5,7 +5,7 @@ import importlib.util
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location(
-    "train_pilot_review", PROJECT_ROOT / "cvat" / "review" / "train_pilot_review.py")
+    "train_pilot_review", PROJECT_ROOT / "cvat" / "scripts" / "review" / "train_pilot_review.py")
 review = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(review)
 

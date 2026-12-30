@@ -40,7 +40,7 @@ python track_eval.py --config config/tracking/bytetrack.yaml # baseline: stage1 
 | `tools/` | 網頁選點器、GT／追蹤疊圖影片 | [HOW-to-USE](tools/HOW-to-USE.md) | [guide](tools/guide.md) | — |
 | `project/` | 安裝、資料目錄慣例、測試與 CI、config 參考、上傳與推送流程 | — | [guide](project/guide.md)、[config-reference](project/config-reference.md)、[workflow](project/workflow.md) | [reports/](project/reports/) |
 
-CVAT 標註工具（`cvat/review/`、`cvat/nuclio/`）不在本資料夾，使用說明見 [`cvat/HOW-to-USE.md`](../cvat/HOW-to-USE.md)。
+CVAT 標註工具（`cvat/scripts/review/`、`cvat/serverless/`）不在本資料夾，使用說明見 [`cvat/HOW-to-USE.md`](../cvat/HOW-to-USE.md)。
 
 ## 常見情境速查
 

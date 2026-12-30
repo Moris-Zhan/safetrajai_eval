@@ -9,7 +9,7 @@ from the other answered boxes (leave-one-out) and the smallest similarity at whi
 verdict agrees with the user at least --min-agreement of the time is used. Boxes below it stay
 pending for manual review. "unsure" answers are never copied.
 
-Output: runs/detection/label_review/person_embeddings.npz (cache) and runs/detection/label_review/person_verdicts.json
+Output: cvat/outputs/review/person_embeddings.npz (cache) and cvat/outputs/review/person_verdicts.json
   {threshold, loo_agreement, coverage, boxes: {"f12-0": {verdict, source: manual|propagated|pending, sim}}}
 
 Usage (conda env track_eval, needs cv2/torch/timm):
@@ -25,7 +25,7 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 
 from safetrajai.paths import PROJECT_ROOT
-REVIEW_DIR = PROJECT_ROOT / "runs" / "detection" / "label_review"
+REVIEW_DIR = PROJECT_ROOT / "cvat" / "outputs" / "review"
 VIDEOS = PROJECT_ROOT / "dataset" / "raw" / "videos"
 PAD_FRACTION = 0.3
 BATCH = 64

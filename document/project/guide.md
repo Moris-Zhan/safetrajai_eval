@@ -35,7 +35,7 @@ dataset/
 ├── detection/                         偵測微調資料（路徑常數在 safetrajai.detection_layout；說明見 document/detection/dataset-build-rules.md）
 │   ├── datasets/<version>/            v1.0.0、v1.1.0、v2.1.0、v2.0.0：每個版本自成一份 YOLO 資料集（images/ labels/ data.yaml manifest.json）
 │   ├── benchmarks/{fair_val,refine_val}/  固定評估集（人工 GT，內容不可改）
-│   ├── sources/                       annotated/{cvat_backups,review,human_labels}（人工標註來源）、pseudo_labeled/（模型偽標籤）
+│   ├── sources/                       annotated/{review,human_labels}（人工標註來源；CVAT 備份在 cvat/data/backups/）、pseudo_labeled/（模型偽標籤）
 │   ├── staging/                       暫存區（需要時才建立）
 │   └── temp/                          隔離區（原因與還原指令見 temp/DO_NOT_USE.md）
 ├── reid/                              共用裁切 crops/、資料集版本 v1／v2／v3（各含 splits、metadata、清單檔）、_workspace/（舊版面與已隔離內容）
@@ -101,7 +101,7 @@ dataset/
 | `tests/reid/` | `test_reid_*.py`：manifest、切分、污染標記、自動排除、抽查、碎片合併、編碼、融合、外觀距離統計、訓練、驗收、資料集版本 |
 | `tests/conflict/` | 衝突指標（`test_conflict_metrics.py`）、stage3 序列、Homography／georef（`test_homography_*.py`、`test_geocode_cameras.py`、`test_satellite_download.py`、`test_scale_match.py`）、計數線、鳥瞰與盲區、熱區圖 |
 | `tests/tools/` | 網頁選點器（`test_picker_*.py`）與 GT 疊圖 |
-| `tests/cvat/` | `cvat/review/` 的覆核工具：review server、person review、train pilot review、驗收抽樣、標註傳播、CVAT 備份 |
+| `tests/cvat/` | `cvat/scripts/review/` 的覆核工具：review server、person review、train pilot review、驗收抽樣、標註傳播、CVAT 備份 |
 | `tests/project/` | smoke、文件涵蓋（`test_readme_coverage.py`：`document/*/scripts/` 的每支腳本與 `config/` 的每份設定都必須出現在 `README.md` 或任一份 `HOW-to-USE.md`；新增入口卻沒寫文件時會失敗，確實不適合列入的才寫進該檔的 `EXEMPT`，要附理由）、金鑰讀取、`models/` 目錄配置、golden 序列名稱對照 |
 
 測試檔名在整個 `tests/` 內不能重複（資料夾沒有 `__init__.py`，pytest 以檔名當模組名稱）；快照 fixture 放在使用它的任務資料夾的 `fixtures/` 底下。

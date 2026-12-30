@@ -43,13 +43,13 @@ python document/detection/scripts/refine/refine_round.py decide --trial <rN_tK> 
 | 步驟 | 指令 | 輸入 | 輸出 | 下一步 |
 | --- | --- | --- | --- | --- |
 | 1 | `sample_and_pseudolabel.py` | `config/datasets.yaml` 的 `detection_source` 影片 | `dataset/detection/sources/pseudo_labeled/<version>/` | `track_pilot_videos.py` |
-| 1 | `track_pilot_videos.py` | 同一份 10 支影片 | `runs/detection/label_review/pilot_v1_tracking/` | 匯入 CVAT |
-| 1 | `mine_person_frames.py` | 原始影片（排除評估鏡頭） | `runs/detection/label_review/person_candidates.json` | person 覆核 |
+| 1 | `track_pilot_videos.py` | 同一份 10 支影片 | `cvat/outputs/review/pilot_v1_tracking/` | 匯入 CVAT |
+| 1 | `mine_person_frames.py` | 原始影片（排除評估鏡頭） | `cvat/outputs/review/person_candidates.json` | person 覆核 |
 | 1 | `build_stacked_version.py` | `datasets/<base>/`、`sources/pseudo_labeled/<pool>/` | `datasets/<name>/`（疊加版本） | `train_finetune.py` |
 | 2 | `build_fair_val.py` | pilot_v1 驗證序列 | `dataset/detection/benchmarks/fair_val/` | `create_fair_val_task.py` |
 | 2 | `build_train_pilot.py` | pilot_v1 訓練鏡頭的幀 | `dataset/detection/sources/annotated/review/<round>/` | `create_train_pilot_task.py` |
 | 2 | `prelabel_round.py` | 已完成的覆核幀 | 暫時底稿 `prefill_<name>.json` | `apply_prelabel.py` |
-| 3 | `propagate_person_answers.py` | person 覆核答案 | `runs/detection/label_review/person_verdicts.json` | `export_training_set.py` |
+| 3 | `propagate_person_answers.py` | person 覆核答案 | `cvat/outputs/review/person_verdicts.json` | `export_training_set.py` |
 | 4 | `export_training_set.py` | CVAT 快照、遮罩、偽標籤 | `dataset/detection/datasets/<version>/` | `train_finetune.py` |
 | 4 | `export_human_override.py` | 既有 export、人工標籤 | 新 export（人工幀覆蓋） | `train_finetune.py` |
 | 4 | `compare_label_style.py` | tune GT、export | 風格與門檻報告 JSON | 決定是否採用 export |
@@ -75,7 +75,7 @@ python document/detection/scripts/refine/refine_round.py decide --trial <rN_tK> 
 
 ```bash
 python document/detection/scripts/data/sample_and_pseudolabel.py --interval-sec 1.0 --version pilot_v2   # 取樣間隔（預設 1.5 秒）與版本名稱
-python document/detection/scripts/data/track_pilot_videos.py                                            # 無參數，輸出到 runs/detection/label_review/pilot_v1_tracking/
+python document/detection/scripts/data/track_pilot_videos.py                                            # 無參數，輸出到 cvat/outputs/review/pilot_v1_tracking/
 python document/detection/scripts/data/mine_person_frames.py --seconds 1 --seconds-c000054 3            # C000054 有 31 支長影片，另設間隔
 ```
 
@@ -140,7 +140,7 @@ python document/detection/scripts/data/prelabel_round.py prefill --name r2_prela
 
 ## 步驟 3：CVAT／本機覆核輪次
 
-底稿建好後，用 `cvat/review/` 的腳本建 CVAT 任務、在覆核頁修正、寫回 CVAT 並備份，完整指令見 [`cvat/HOW-to-USE.md`](../../cvat/HOW-to-USE.md)。挖掘的 person 候選由 `serve_person_review.py` 覆核，再用 `propagate_person_answers.py` 以 DINOv2 外觀相似度把人工答案延伸到相似框；門檻以留一法（leave-one-out）校準，低於門檻的框留待人工。
+底稿建好後，用 `cvat/scripts/review/` 的腳本建 CVAT 任務、在覆核頁修正、寫回 CVAT 並備份，完整指令見 [`cvat/HOW-to-USE.md`](../../cvat/HOW-to-USE.md)。挖掘的 person 候選由 `serve_person_review.py` 覆核，再用 `propagate_person_answers.py` 以 DINOv2 外觀相似度把人工答案延伸到相似框；門檻以留一法（leave-one-out）校準，低於門檻的框留待人工。
 
 ```bash
 python document/detection/scripts/data/propagate_person_answers.py --min-agreement 0.95   # 複製判決需達到的留一法一致率
@@ -152,7 +152,7 @@ python document/detection/scripts/data/propagate_person_answers.py --min-agreeme
 
 ```bash
 python document/detection/scripts/data/export_training_set.py --version ft_v3 \
-  --restore-group-deleted runs/detection/label_review/backups/task3_pre_corrections_20261113T033126Z.json \
+  --restore-group-deleted cvat/outputs/review/backups/task3_pre_corrections_20261113T033126Z.json \
   --mined-person-frames                                                                      # 群框刪除幀塗灰保留，加入挖掘的 person 幀
 python document/detection/scripts/data/export_human_override.py --base ft_e0 --name v1.0.0 --round train_r2   # 用覆核輪次的人工幀覆蓋
 python document/detection/scripts/data/export_human_override.py --base v1.0.0 --name v1.1.0 --labels hl_v1 --split train   # 改用凍結的人工標籤集
@@ -306,6 +306,6 @@ python document/detection/scripts/data/write_version_readme.py --version v2.1.0 
 - **訓練途中隨機 segfault** — 根本原因未查明（`CUDA_LAUNCH_BLOCKING=1` 無效）。用同一個指令加 `--resume` 從 `weights/last.pt` 接續，或調低 `--workers`；`refine_round.py train` 內建續跑迴圈，當機後自動從 `weights/last.pt` 接續，沒有 checkpoint 時從頭重跑。評估前確認有 `train_record.json`。
 - **訓練或評估遲遲不開始** — `refine_round.py` 與 `bench_detectors.py` 會先等其他工作釋放 GPU 記憶體（`wait_for_gpu`，每 60 秒檢查一次，使用量低於 2000 MiB 才開始），不會停掉其他程式；等待是正常的。
 - **出現 `refused:` 並結束** — 評估鏡頭（C000025、C000012、C000056）的幀不可進入訓練幀或子代理判斷，`refine_round.py` 與 `export_human_override.py` 遇到時會拒絕執行（`agent_verdicts.py` 則直接排除這些幀）；確認輸入沒有包含這些鏡頭。
-- **CVAT SDK 印出 `SDK version` 警告** — `cvat_client_venv` 的 SDK 與伺服器版本不同時會出現，`sync_train_pilot.sh` 會濾掉這行；不影響執行。
+- **CVAT SDK 印出 `SDK version` 警告** — `cvat/.venv` 的 SDK 與伺服器版本不同時會出現，`sync_train_pilot.sh` 會濾掉這行；不影響執行。
 
 標註類別邊界與 CVAT 操作見 [`guide.md`](guide.md)，資料集製作規則見 [`dataset-build-rules.md`](dataset-build-rules.md)，歷史紀錄與決策見 [`reports/`](reports/finetune-plan.md)。

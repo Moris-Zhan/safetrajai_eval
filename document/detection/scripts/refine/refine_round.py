@@ -51,7 +51,7 @@ GAP_SECONDS = 30.0
 ROUNDS = ("train_pilot", "train_r2")
 
 RUN_ROOT = PROJECT_ROOT / "runs" / "detection" / "finetune" / "refine"
-GROUP_SNAPSHOT = PROJECT_ROOT / "runs" / "detection" / "label_review" / "backups" / "task3_pre_corrections_20261113T033126Z.json"
+GROUP_SNAPSHOT = PROJECT_ROOT / "cvat" / "outputs" / "review" / "backups" / "task3_pre_corrections_20261113T033126Z.json"
 STATE_FILE = RUN_ROOT / "state.json"
 NOISE_FLOOR = 0.005
 REFINE_MARGIN = 2 * NOISE_FLOOR
@@ -369,7 +369,7 @@ def reviewed_frames() -> tuple[list[dict], dict]:
     names the snapshot files the answers were read against."""
     prelabel = _load("prelabel_round", DETECTION_SCRIPTS / "data" / "prelabel_round.py")
     prop = prelabel.prop
-    work = PROJECT_ROOT / "runs" / "detection" / "label_review"
+    work = PROJECT_ROOT / "cvat" / "outputs" / "review"
     problems: list[str] = []
     frames: list[dict] = []
     sources: dict = {}

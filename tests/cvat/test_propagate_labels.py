@@ -1,4 +1,4 @@
-"""Suggestions copied from reviewed frames of the same sequence (cvat/review/propagate_labels.py)."""
+"""Suggestions copied from reviewed frames of the same sequence (cvat/scripts/review/propagate_labels.py)."""
 
 import importlib.util
 
@@ -6,7 +6,7 @@ import numpy as np
 
 from safetrajai.paths import PROJECT_ROOT
 
-_spec = importlib.util.spec_from_file_location("propagate_labels", PROJECT_ROOT / "cvat" / "review" / "propagate_labels.py")
+_spec = importlib.util.spec_from_file_location("propagate_labels", PROJECT_ROOT / "cvat" / "scripts" / "review" / "propagate_labels.py")
 prop = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(prop)
 review = prop.review

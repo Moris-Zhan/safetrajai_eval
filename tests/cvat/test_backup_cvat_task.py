@@ -5,7 +5,7 @@ import importlib.util
 from safetrajai.paths import PROJECT_ROOT
 
 _spec = importlib.util.spec_from_file_location(
-    "backup_cvat_task", PROJECT_ROOT / "cvat" / "review" / "backup_cvat_task.py")
+    "backup_cvat_task", PROJECT_ROOT / "cvat" / "scripts" / "review" / "backup_cvat_task.py")
 backup = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(backup)
 

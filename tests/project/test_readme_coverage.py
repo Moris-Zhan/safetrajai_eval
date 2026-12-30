@@ -1,6 +1,6 @@
 """README and the command index must mention every script and scenario config (spec readme-command-coverage).
 
-Only reads README.md, every HOW-to-USE.md under document/ and cvat/, and the file names under document/, cvat/review/, cvat/nuclio/ and config/;
+Only reads README.md, every HOW-to-USE.md under document/ and cvat/, and the file names under document/, cvat/scripts/, cvat/serverless/ and config/;
 never touches dataset/, models/, runs/.
 """
 
@@ -25,7 +25,7 @@ EXEMPT: Mapping[str, str] = {
 
 
 def entry_point_names() -> list[str]:
-    roots = (REPO_ROOT / "document", REPO_ROOT / "cvat" / "review", REPO_ROOT / "cvat" / "nuclio")  # not cvat/deploy (upstream)
+    roots = (REPO_ROOT / "document", REPO_ROOT / "cvat" / "scripts" / "review", REPO_ROOT / "cvat" / "scripts", REPO_ROOT / "cvat" / "serverless")  # not cvat/deploy (upstream)
     scripts = sorted(path.name for root in roots for path in root.rglob("*.py") if path.name != "__init__.py")
     config_dirs = ("", "tracking", "grid_search", "reid", "collision")
     configs = sorted(path.name for d in config_dirs for path in (REPO_ROOT / "config" / d).glob("*.yaml"))

@@ -45,7 +45,7 @@ def test_layout_roots_are_children_of_detection_root() -> None:
     assert layout.REFINE_VAL_ROOT.parent == layout.BENCHMARKS_ROOT
     assert layout.ANNOTATED_ROOT.parent == layout.SOURCES_ROOT
     assert layout.PSEUDO_ROOT == layout.SOURCES_ROOT / "pseudo_labeled"
-    for path in (layout.CVAT_BACKUPS_ROOT, layout.REVIEW_ROOT, layout.HUMAN_LABELS_ROOT):
+    for path in (layout.REVIEW_ROOT, layout.HUMAN_LABELS_ROOT):
         assert path.parent == layout.ANNOTATED_ROOT
 
 
@@ -148,7 +148,7 @@ def test_live_code_has_no_legacy_layout_paths() -> None:
 def test_real_dataset_follows_the_task_first_layout() -> None:
     assert not any((layout.DETECTION_ROOT / name).exists() for name in ("exports", "human", "refine", "pseudo", "eval"))
     assert [path.name for path in layout.DETECTION_ROOT.iterdir() if path.is_dir() and (path / "data.yaml").is_file()] == []
-    for root in (layout.FAIR_VAL_ROOT, layout.REFINE_VAL_ROOT, layout.CVAT_BACKUPS_ROOT, layout.REVIEW_ROOT, layout.PSEUDO_ROOT, layout.HUMAN_LABELS_ROOT):
+    for root in (layout.FAIR_VAL_ROOT, layout.REFINE_VAL_ROOT, layout.REVIEW_ROOT, layout.PSEUDO_ROOT, layout.HUMAN_LABELS_ROOT):
         assert root.is_dir(), root
     for benchmark in (layout.FAIR_VAL_ROOT, layout.REFINE_VAL_ROOT):
         assert (benchmark / "data.yaml").is_file(), benchmark
@@ -165,7 +165,7 @@ def _version_defaults_in_scripts() -> list[tuple[str, str, str]]:
     import ast
 
     found = []
-    for folder in ("document/detection/scripts", "cvat/review"):
+    for folder in ("document/detection/scripts", "cvat/scripts/review"):
         for path in sorted((PROJECT_ROOT / folder).rglob("*.py")):
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if not (isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "add_argument"):
@@ -175,6 +175,33 @@ def _version_defaults_in_scripts() -> list[tuple[str, str, str]]:
                 if ("--export" in flags or "--base" in flags) and isinstance(default, str):
                     found.append((path.name, flags[0], default))
     return found
+
+
+def _missing_absolute_paths(folder: Path) -> list[str]:
+    """Absolute paths of this repository written inside the yaml and list files of `folder` that do not exist."""
+    pattern = re.compile(re.escape(str(PROJECT_ROOT)) + r"/[^\s\"',}\]]+")
+    missing: set[str] = set()
+    for path in sorted(folder.rglob("*")):
+        if path.suffix in (".yaml", ".yml", ".txt") and path.parent.name != "labels" and path.is_file():
+            missing.update(found for found in pattern.findall(path.read_text(encoding="utf-8"))
+                           if not Path(found).exists())
+    return sorted(missing)
+
+
+def test_missing_absolute_paths_finds_a_path_that_points_at_a_moved_folder(tmp_path: Path) -> None:
+    (tmp_path / "lists").mkdir()
+    (tmp_path / "data_a.yaml").write_text(f"train: {PROJECT_ROOT}/dataset/detection/eval/refine_val/lists/a.txt\n",
+                                          encoding="utf-8")
+    (tmp_path / "lists" / "a.txt").write_text(f"{tmp_path}/images/a.jpg\n{PROJECT_ROOT}/pyproject.toml\n",
+                                              encoding="utf-8")
+    assert _missing_absolute_paths(tmp_path) == [f"{PROJECT_ROOT}/dataset/detection/eval/refine_val/lists/a.txt"]
+
+
+def test_every_absolute_path_inside_the_benchmark_yaml_and_list_files_exists() -> None:
+    benchmarks = layout.DETECTION_ROOT / "benchmarks"
+    if not benchmarks.is_dir():
+        pytest.skip("no benchmarks folder in this checkout")
+    assert _missing_absolute_paths(benchmarks) == []
 
 
 def test_default_versions_named_by_scripts_exist_in_the_layout() -> None:

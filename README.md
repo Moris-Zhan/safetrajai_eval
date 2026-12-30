@@ -197,7 +197,7 @@ Refines the detector's training labels in three phases. Phase 1: the current wei
 - Missed objects (phase-2 measurement) are not auto-fixed: re-detected candidates are only about 55% precise. Suggested mask polygons were confirmed instead (`config/detection_masks/`), but masks tried in experiment E1 (2026-11-30) lowered fair_val by about 0.03 on both seeds, so every later export is built without masks; masks are left for a separate experiment.
 - Exports split by sequence (validation: C000012 and C000056, the cameras the baseline never saw), refuse the evaluation camera C000025, and paint ignore regions gray.
 - Appearance sampling judges one representative track per group; that verdict cannot be applied safely to the rest of the group. The static-cluster check is valid for scooters only: parked cars are real and must not be flagged.
-- The CVAT client (`cvat_sdk`) lives in its own venv (`cvat/deploy/cvat_client_venv`), separate from `track_eval`.
+- The CVAT client (`cvat_sdk`) lives in its own venv (`cvat/.venv`), separate from `track_eval`.
 
 </details>
 
@@ -344,9 +344,9 @@ Web pickers for camera configuration and GT overlay visualization: [`document/to
 | Service | Script | Default port | Purpose |
 |---|---|---|---|
 | Picker | `document/tools/scripts/picker/serve_picker.py` | 8765 | Serves the web pickers for camera configuration ([`document/tools/guide.md`](document/tools/guide.md#網頁選點器make_pickerpy)) |
-| Review | `cvat/review/serve_review.py` | 8766 | Per-track review of the CVAT pseudo-labels, one class at a time |
-| Audit | `cvat/review/serve_audit.py` | 8767 | Audit of Claude's own review judgments; `/summary` reports the disagreement rate per sample group against a 5% threshold |
-| Masks | `cvat/review/serve_masks.py` | 8768 | Confirm and edit the suggested "unreliable annotation" mask polygons per camera (drag vertices, add or delete polygons); saves to `runs/detection/label_review/phase2/masks_confirmed/` and never touches CVAT |
+| Review | `cvat/scripts/review/serve_review.py` | 8766 | Per-track review of the CVAT pseudo-labels, one class at a time |
+| Audit | `cvat/scripts/review/serve_audit.py` | 8767 | Audit of Claude's own review judgments; `/summary` reports the disagreement rate per sample group against a 5% threshold |
+| Masks | `cvat/scripts/review/serve_masks.py` | 8768 | Confirm and edit the suggested "unreliable annotation" mask polygons per camera (drag vertices, add or delete polygons); saves to `cvat/outputs/review/phase2/masks_confirmed/` and never touches CVAT |
 
 CVAT itself runs locally on port 8080; start, stop and check commands are in [`document/detection/guide.md`](document/detection/guide.md#cvat-操作手冊偵測資料集覆核用).
 

@@ -1,0 +1,14 @@
+# CVAT 本體（上游 compose／原始碼）與 nuctl 執行檔 — 不進版控；本機的 compose 疊加檔 deploy/docker-compose.override.yml 要進版控
+deploy/cvat/
+bin/
+
+# CVAT SDK venv（python3.10 + cvat-sdk 2.79.0，不能搬移，換位置要重建）
+.venv/
+.cache/
+
+# 資料與輸出：CVAT 備份、匯入匯出檔、覆核輸出（含 CCTV 影像）
+data/
+outputs/
+
+# nuclio 函式部署前複製進來的權重
+serverless/**/model/

@@ -1,0 +1,11 @@
+# Local overrides for the upstream CVAT compose files in cvat/deploy/cvat/.
+# Use it as the last -f file (see cvat/HOW-to-USE.md), for example:
+#   docker compose -p cvat -f docker-compose.yml -f components/serverless/docker-compose.serverless.yml \
+#     -f ../docker-compose.override.yml up -d
+#
+# cvat_vector (log shipping to ClickHouse) cannot start here: the in-pod Docker daemon cannot bind-mount
+# components/analytics/vector/vector.toml from /mnt/moris, so `up -d` used to exit 1. The profile keeps it
+# out of every normal `up`; labeling does not need it.
+services:
+  cvat_vector:
+    profiles: ["disabled"]

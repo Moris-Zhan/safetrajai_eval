@@ -7,7 +7,7 @@ import pytest
 
 from safetrajai.paths import PROJECT_ROOT
 
-_spec = importlib.util.spec_from_file_location("review_server", PROJECT_ROOT / "cvat" / "review" / "review_server.py")
+_spec = importlib.util.spec_from_file_location("review_server", PROJECT_ROOT / "cvat" / "scripts" / "review" / "review_server.py")
 server = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(server)
 
