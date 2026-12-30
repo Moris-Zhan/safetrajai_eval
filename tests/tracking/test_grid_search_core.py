@@ -202,6 +202,9 @@ class FakeCapture:
     def __init__(self, path: str) -> None:
         self.path = path
 
+    def isOpened(self) -> bool:
+        return True
+
     def get(self, prop: int) -> float:
         return 640.0
 
