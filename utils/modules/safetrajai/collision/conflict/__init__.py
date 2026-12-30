@@ -317,7 +317,8 @@ def run_conflict_analysis_for_sequence(
         "limitations": _limitations(ccfg, fps, acceleration_available),
     }
     if ccfg.bev_video.enabled:
-        summary["bev_video"] = bev_video_output(out_dir, cfg, seq_output_dir, kins, events, ccfg, fps, bounds, H, blind.drawn if blind else None)
+        summary["bev_video"] = bev_video_output(
+            out_dir, cfg, seq_output_dir, kins, events, ccfg, fps, bounds, H, blind.drawn if blind else None, roi=roi)
         summary["limitations"].append({
             "code": "bev_video_fps",
             "detail": "bev.mp4 的輸出 fps 固定為 5（既有 VideoWriterWithFfmpeg 行為，未修正）；序列不是 5 fps 時，播放速度與實際時間不同。",

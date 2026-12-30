@@ -41,3 +41,28 @@ def test_summary_params_do_not_change_when_the_option_is_present() -> None:
 
     assert "bev_video" not in _params(load_conflict_config({"enabled": True}))
     assert "bev_video" not in _params(load_conflict_config({"enabled": True, "bev_video": True}))
+
+
+def test_background_defaults_to_satellite() -> None:
+    assert load_conflict_config(None).bev_video.background == "satellite"
+    assert load_conflict_config({"bev_video": True}).bev_video.background == "satellite"
+    assert load_conflict_config({"bev_video": {"enabled": True}}).bev_video.background == "satellite"
+
+
+def test_background_plain_is_accepted() -> None:
+    cfg = load_conflict_config({"bev_video": {"enabled": True, "background": "plain"}})
+
+    assert cfg.bev_video == BevVideoConfig(enabled=True, background="plain")
+
+
+@pytest.mark.parametrize("value", ["google", "", 1, True, None])
+def test_bad_background_is_rejected_naming_the_field(value) -> None:
+    with pytest.raises(ValueError, match=r"conflict_analysis\.bev_video\.background"):
+        load_conflict_config({"bev_video": {"enabled": True, "background": value}})
+
+
+def test_summary_params_do_not_change_with_background() -> None:
+    from safetrajai.collision.conflict import _params
+
+    plain = _params(load_conflict_config({"enabled": True, "bev_video": {"enabled": True, "background": "plain"}}))
+    assert plain == _params(load_conflict_config({"enabled": True}))

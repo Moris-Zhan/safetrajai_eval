@@ -23,6 +23,8 @@ from typing import Any, Dict, List, Sequence, Tuple
 import cv2
 import numpy as np
 from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
+from matplotlib.cm import ScalarMappable
+from matplotlib.colors import Normalize
 from matplotlib.figure import Figure
 
 
@@ -128,6 +130,51 @@ def write_pet_legacy_log(
 # 3. 熱區圖 PNG
 # =============================================================================
 
+def _collision_heatmap_figure(
+    points: Sequence[Tuple[float, float]],
+    background_bgr: np.ndarray,
+    radius: int,
+    alpha: float,
+    dpi: int,
+    title: str,
+) -> Figure:
+    height, width = background_bgr.shape[:2]
+    heatmap = np.zeros((height, width), dtype=np.float32)
+
+    for x, y in points:
+        if 0 <= int(y) < height and 0 <= int(x) < width:
+            cv2.circle(heatmap, (int(x), int(y)), radius, 1, -1)
+
+    heatmap = cv2.GaussianBlur(heatmap, (0, 0), sigmaX=radius)
+    heatmap_normalized = cv2.normalize(heatmap, None, 0, 1, cv2.NORM_MINMAX)
+    heatmap_color = cv2.applyColorMap((heatmap_normalized * 255).astype(np.uint8), cv2.COLORMAP_JET)
+    heatmap_color = cv2.cvtColor(heatmap_color, cv2.COLOR_BGR2RGB)
+
+    background_rgb = cv2.cvtColor(background_bgr, cv2.COLOR_BGR2RGB)
+    overlay = cv2.addWeighted(background_rgb, 1 - alpha, heatmap_color, alpha, 0)
+
+    figsize = (width / dpi, height / dpi)
+    fig = Figure(figsize=figsize, dpi=dpi)
+    fig.set_facecolor("black")
+    canvas = FigureCanvas(fig)  # noqa: F841 - 建立 Agg canvas 供 savefig 使用
+
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.imshow(overlay)
+    ax.axis("off")
+
+    # The colorbar must describe the JET-coloured, min-max normalised heat, not the RGB overlay
+    cax = fig.add_axes([0.95, 0.05, 0.03, 0.9])
+    cbar = fig.colorbar(ScalarMappable(norm=Normalize(0, 1), cmap="jet"), cax=cax)
+    cbar.set_label("Relative conflict density (normalized)", fontsize=10, color="white", labelpad=10)
+    cbar.ax.tick_params(labelsize=10, colors="white")
+    cbar.ax.yaxis.set_ticks_position("left")
+    cbar.ax.yaxis.set_label_position("left")
+
+    ax.set_title(title, color="white")
+
+    return fig
+
+
 def draw_collision_heatmap(
     points: Sequence[Tuple[float, float]],
     background_bgr: np.ndarray,
@@ -152,39 +199,7 @@ def draw_collision_heatmap(
         output_path.unlink(missing_ok=True)
         return False
 
-    height, width = background_bgr.shape[:2]
-    heatmap = np.zeros((height, width), dtype=np.float32)
-
-    for x, y in points:
-        if 0 <= int(y) < height and 0 <= int(x) < width:
-            cv2.circle(heatmap, (int(x), int(y)), radius, 1, -1)
-
-    heatmap = cv2.GaussianBlur(heatmap, (0, 0), sigmaX=radius)
-    heatmap_normalized = cv2.normalize(heatmap, None, 0, 1, cv2.NORM_MINMAX)
-    heatmap_color = cv2.applyColorMap((heatmap_normalized * 255).astype(np.uint8), cv2.COLORMAP_JET)
-    heatmap_color = cv2.cvtColor(heatmap_color, cv2.COLOR_BGR2RGB)
-
-    background_rgb = cv2.cvtColor(background_bgr, cv2.COLOR_BGR2RGB)
-    overlay = cv2.addWeighted(background_rgb, 1 - alpha, heatmap_color, alpha, 0)
-
-    figsize = (width / dpi, height / dpi)
-    fig = Figure(figsize=figsize, dpi=dpi)
-    fig.set_facecolor("black")
-    canvas = FigureCanvas(fig)  # noqa: F841 - 建立 Agg canvas 供 savefig 使用
-
-    ax = fig.add_axes([0, 0, 1, 1])
-    im = ax.imshow(overlay)
-    ax.axis("off")
-
-    cax = fig.add_axes([0.95, 0.05, 0.03, 0.9])
-    cbar = fig.colorbar(im, cax=cax)
-    cbar.set_label("Collision Count (color intensity)", fontsize=10, color="white", labelpad=10)
-    cbar.ax.tick_params(labelsize=10, colors="white")
-    cbar.ax.yaxis.set_ticks_position("left")
-    cbar.ax.yaxis.set_label_position("left")
-
-    ax.set_title(title, color="white")
-
+    fig = _collision_heatmap_figure(points, background_bgr, radius, alpha, dpi, title)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(str(output_path), dpi=dpi, facecolor=fig.get_facecolor())
     return True

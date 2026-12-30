@@ -1,4 +1,7 @@
-"""Optional outputs of the conflict analysis: bird's-eye video and blind area (both off by default)."""
+"""Optional outputs of the conflict analysis: bird's-eye video and blind area (both off by default).
+
+Both draw on the satellite image, or on a solid canvas of the same size with `bev_video.background: plain`.
+"""
 
 from __future__ import annotations
 
@@ -46,6 +49,19 @@ def _satellite_background(cfg, camera_cfg) -> Optional[np.ndarray]:
     return cv2.imread(str(image_path)) if image_path.exists() else None
 
 
+PLAIN_BACKGROUND_BGR = (40, 40, 40)
+
+
+def _bev_background(cfg, camera_cfg, ccfg: ConflictConfig) -> Optional[np.ndarray]:
+    """Canvas of the bird's-eye outputs: the satellite image, or with `plain` a solid canvas of the same size."""
+    if ccfg.bev_video.background != "plain":
+        return _satellite_background(cfg, camera_cfg)
+    if camera_cfg.satellite is None:
+        return None
+    width, height = camera_cfg.satellite.output_size
+    return np.full((height, width, 3), PLAIN_BACKGROUND_BGR, dtype=np.uint8)
+
+
 @dataclass(frozen=True)
 class BlindAreaOutput:
     summary: Dict[str, Any]                                   # the `blind_area` block of summary.json
@@ -58,7 +74,7 @@ def blind_area_output(out_dir: Path, cfg, seq_output_dir: Path, ccfg: ConflictCo
     camera_cfg = load_camera_config_for_sequence(cfg.homography_camera_dir, seq_output_dir.name)
     if camera_cfg.camera_view_point is None:
         return BlindAreaOutput({"written": False, "skipped_reason": "no_camera_view_point"})
-    background = _satellite_background(cfg, camera_cfg)
+    background = _bev_background(cfg, camera_cfg, ccfg)
     if background is None:
         return BlindAreaOutput({"written": False, "skipped_reason": "no_satellite_image"})
     viewpoint = (float(camera_cfg.camera_view_point[0]), float(camera_cfg.camera_view_point[1]))
@@ -94,11 +110,15 @@ def mean_blind_ratio(ratio_by_frame: Dict[int, float], start: int, end: int) -> 
 
 
 def bev_video_output(out_dir: Path, cfg, seq_output_dir: Path, kins, events, ccfg: ConflictConfig, fps: float,
-                     bounds: Tuple[int, int], H: np.ndarray, blind: Optional[BevBlindArea] = None) -> Dict[str, Any]:
+                     bounds: Tuple[int, int], H: np.ndarray, blind: Optional[BevBlindArea] = None,
+                     roi: Optional[np.ndarray] = None) -> Dict[str, Any]:
     camera_cfg = load_camera_config_for_sequence(cfg.homography_camera_dir, seq_output_dir.name)
-    background = _satellite_background(cfg, camera_cfg)
+    background = _bev_background(cfg, camera_cfg, ccfg)
     if background is None:
         return {"written": False, "skipped_reason": "no_satellite_image"}
     links = tuple(BevEvent(e.start_frame, e.end_frame, e.i, e.j) for e in events)
     counting = _bev_counting(cfg, seq_output_dir, bounds, H)
-    return write_bev_video(out_dir / "bev.mp4", background, bev_tracks(kins), ccfg.bev_video, fps, links, counting, blind)
+    # A plain canvas has no road context, so it shows the analysed ROI instead
+    outline = project_points(roi, H) if roi is not None and ccfg.bev_video.background == "plain" else None
+    return write_bev_video(out_dir / "bev.mp4", background, bev_tracks(kins), ccfg.bev_video, fps, links, counting, blind,
+                           roi_outline=outline)

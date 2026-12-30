@@ -229,3 +229,23 @@ def test_two_vehicles_at_the_same_spot_both_keep_a_readable_label() -> None:
 
     assert text_pixels(both, "car") >= 0.9 * alone["car"]
     assert text_pixels(both, "bus") >= 0.9 * alone["bus"]
+
+
+def test_roi_outline_is_drawn_at_the_scaled_position() -> None:
+    from safetrajai.collision.conflict.bev import ROI_OUTLINE_BGR
+
+    outline = np.array([[40, 40], [240, 40], [240, 240], [40, 240]], dtype=float)
+    image = draw_bev_frame(BLANK, 0.5, 1, [track()], 10, roi_outline=outline)
+
+    assert tuple(image[120, 70]) == ROI_OUTLINE_BGR         # bottom edge (y=240 -> 120); the top edge sits under the legend
+    assert tuple(image[70, 120]) == ROI_OUTLINE_BGR         # right edge (x=240 -> 120)
+    assert tuple(image[110, 110]) == (0, 0, 0)              # inside stays untouched
+
+
+def test_no_roi_outline_by_default() -> None:
+    from safetrajai.collision.conflict.bev import ROI_OUTLINE_BGR
+
+    image = draw([track()], frame=1)
+
+    below_legend = image[100:]
+    assert not (below_legend == np.array(ROI_OUTLINE_BGR, dtype=np.uint8)).all(axis=2).any()

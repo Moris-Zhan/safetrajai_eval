@@ -30,6 +30,7 @@ _WHITE = (255, 255, 255)
 _EVENT_LINK_BGR = (0, 0, 255)
 _COUNTING_LINE_BGR = (0, 255, 255)
 _PANEL_BGR = (30, 30, 30)
+ROI_OUTLINE_BGR = (200, 200, 200)
 _SHADOW_KEEP = 0.5            # share of the base map that stays visible inside a blind-area shadow
 _VIEWPOINT_BGR = _WHITE
 
@@ -161,6 +162,7 @@ def _draw_counting(out: np.ndarray, scale: float, frame: int, counting: BevCount
 def draw_bev_frame(
     image: np.ndarray, scale: float, frame: int, tracks: Sequence[BevTrack], tail_frames: int,
     *, events: Sequence[BevEvent] = (), counting: "BevCounting | None" = None, blind: "BevBlindArea | None" = None,
+    roi_outline: "np.ndarray | None" = None,
 ) -> np.ndarray:
     """A copy of `image` with the tracks present at `frame` (trail of the last `tail_frames` frames, id, speed)."""
     out = image.copy()
@@ -168,6 +170,8 @@ def draw_bev_frame(
     radius = max(2, int(round(10 * font)))
     if blind is not None:
         _draw_blind_area(out, scale, frame, blind)
+    if roi_outline is not None:
+        cv2.polylines(out, [np.rint(roi_outline * scale).astype(np.int32).reshape(-1, 1, 2)], True, ROI_OUTLINE_BGR, 1)
     if counting is not None:
         _draw_counting(out, scale, frame, counting)
     for event in events:
@@ -211,6 +215,7 @@ def bev_tracks(kins: Sequence[Kinematics]) -> Tuple[BevTrack, ...]:
 def write_bev_video(
     out_path: Path, background: np.ndarray, tracks: Sequence[BevTrack], cfg: BevVideoConfig, fps: float,
     events: Sequence[BevEvent] = (), counting: "BevCounting | None" = None, blind: "BevBlindArea | None" = None,
+    roi_outline: "np.ndarray | None" = None,
 ) -> Dict[str, Any]:
     """Write `out_path` from the first to the last frame that has a track; returns what was written."""
     if not tracks:
@@ -227,7 +232,8 @@ def write_bev_video(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     writer = VideoWriterWithFfmpeg(out_path, 5, out_w, out_h)
     for frame in range(first, last + 1):
-        writer.write(draw_bev_frame(base, scale, frame, tracks, tail_frames, events=events, counting=counting, blind=blind))
+        writer.write(draw_bev_frame(base, scale, frame, tracks, tail_frames, events=events, counting=counting, blind=blind,
+                                    roi_outline=roi_outline))
     writer.close()
     info = {"written": True, "frames": last - first + 1, "size": [out_w, out_h], "scale": scale,
             "tail_frames": tail_frames, "event_links": len(events)}

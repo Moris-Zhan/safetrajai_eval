@@ -211,6 +211,7 @@ conflict_analysis:
   #   enabled: true
   #   max_side_px: 960       # 影片長邊上限（像素）；只縮小，不放大
   #   tail_s: 3.0            # 尾跡長度（秒）；實際幀數 = round(tail_s × fps)
+  #   background: satellite  # 底圖：satellite（衛星圖）或 plain（同尺寸純色，不需衛星圖檔）
 ```
 
 未知欄位會報錯。需 `stages.run_stage3: true`。
@@ -221,7 +222,7 @@ conflict_analysis:
 
 ### 3. 畫面內容
 
-- 底圖：衛星圖，依 `max_side_px` 縮小，長寬取偶數（H.264 需要）。
+- 底圖：衛星圖，依 `max_side_px` 縮小，長寬取偶數（H.264 需要）。`background: plain` 時改用深灰純色底圖，尺寸取攝影機設定 `satellite` 的 `size × scale`，疊加座標不變，不讀衛星圖檔；衛星圖含第三方版權與標誌，對外公開的畫面請用 `plain`。攝影機設定沒有 `satellite` 欄位時仍記為 `no_satellite_image`。盲區分析使用同一個底圖設定。
 - 軌跡：依類別上色的尾跡、軌跡 ID 與速度（km/h）；畫面左上為類別圖例（深色底）。
 - 衝突事件：事件開始到結束的幀，在配對的兩個物體之間畫紅色連線。
 - 計數線（同時開啟 `counting:` 且該鏡頭有計數線檔時）：黃色線段；右上角面板顯示各線各方向的累計數。`counting:` 關閉時畫面不含這些元素。

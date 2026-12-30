@@ -29,6 +29,7 @@ DEFAULT_OBJECT_MASS_KG: Mapping[str, float] = {
 }
 DEFAULT_ANGLE_TYPES: Tuple[Tuple[float, str], ...] = ((30.0, "Rear-end"), (85.0, "Lane-change"), (180.0, "Crossing"))
 TTC_DISTANCE_MODES = ("fixed", "class_length")
+BEV_BACKGROUNDS = ("satellite", "plain")
 
 
 def _pair(a: str, b: str) -> Tuple[str, str]:
@@ -45,6 +46,7 @@ class BevVideoConfig:
     enabled: bool = False
     max_side_px: int = 960
     tail_s: float = 3.0
+    background: str = "satellite"
 
 
 @dataclass(frozen=True)
@@ -131,7 +133,7 @@ def _class_pairs(value: Any) -> FrozenSet[Tuple[str, str]]:
 
 
 def _bev_video(value: Any) -> BevVideoConfig:
-    """`bev_video: true` or a block {enabled, max_side_px, tail_s}."""
+    """`bev_video: true` or a block {enabled, max_side_px, tail_s, background}."""
     if isinstance(value, bool):
         return BevVideoConfig(enabled=value)
     if not isinstance(value, Mapping):
@@ -148,7 +150,11 @@ def _bev_video(value: Any) -> BevVideoConfig:
     tail = value.get("tail_s", BevVideoConfig.tail_s)
     if isinstance(tail, bool) or not isinstance(tail, (int, float)) or not tail > 0:
         raise ValueError(f"conflict_analysis.bev_video.tail_s 必須大於 0，目前是 {tail!r}")
-    return BevVideoConfig(enabled=enabled, max_side_px=max_side, tail_s=float(tail))
+    background = value.get("background", BevVideoConfig.background)
+    if background not in BEV_BACKGROUNDS or not isinstance(background, str):
+        raise ValueError(
+            f"conflict_analysis.bev_video.background 只支援 {BEV_BACKGROUNDS}，目前是 {background!r}")
+    return BevVideoConfig(enabled=enabled, max_side_px=max_side, tail_s=float(tail), background=background)
 
 
 def _blind_area(value: Any) -> BlindAreaConfig:

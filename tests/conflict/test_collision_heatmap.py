@@ -128,3 +128,30 @@ def test_stage3_draws_satellite_heatmaps_when_the_image_exists(
     (out_dir / "pet_collision_heatmap_satellite.png").unlink()
     collision.run_collision_detection_for_sequence(seq_dir, cfg, fps=10.0, bounds=(120, 160))
     assert not list(out_dir.glob("*_satellite.png"))
+
+
+def colorbar_pixel(image_bgr: np.ndarray, row_fraction: float) -> np.ndarray:
+    """BGR pixel in the colorbar column (axes at 95%-98% of the width, 5%-95% of the height)."""
+    height, width = image_bgr.shape[:2]
+    return image_bgr[int(height * row_fraction), int(width * 0.965)].astype(int)
+
+
+def test_colorbar_uses_the_jet_scale_of_the_heat(tmp_path: Path) -> None:
+    output_path = tmp_path / "heatmap.png"
+    draw_collision_heatmap([(200, 240)] * 3, np.full((480, 640, 3), 90, dtype=np.uint8), output_path)
+    image = cv2.imread(str(output_path))
+    top_b, top_g, top_r = colorbar_pixel(image, 0.07)
+    bottom_b, bottom_g, bottom_r = colorbar_pixel(image, 0.93)
+    assert top_r > 100 and top_b < 60 and top_g < 60, "top of the colorbar must be JET red"
+    assert bottom_b > 100 and bottom_r < 60 and bottom_g < 60, "bottom of the colorbar must be JET blue"
+    # JET is bright green mid-scale (G ~255); the old viridis colorbar was teal there (G ~145)
+    assert colorbar_pixel(image, 0.5)[1] > 200, "middle of the colorbar must be JET green, not viridis teal"
+
+
+def test_colorbar_label_is_relative_density() -> None:
+    from safetrajai.collision.output import _collision_heatmap_figure
+
+    fig = _collision_heatmap_figure([(200, 240)], np.full((480, 640, 3), 90, dtype=np.uint8), 15, 0.5, 100, "t")
+    label = fig.axes[1].get_ylabel()
+    assert "Count" not in label
+    assert label == "Relative conflict density (normalized)"

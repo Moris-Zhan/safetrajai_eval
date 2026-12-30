@@ -157,6 +157,7 @@ python document/conflict/scripts/migrate/migrate_homography_config.py           
 | `conflict_analysis.min_fps_for_acceleration` | `10` | fps 低於此值時不計算加速度類指標（MTTC、DR、MaxD、DRAC 超限、CI） |
 | `conflict_analysis.event_threshold_s` | `2.5` | TTC 或 MTTC 低於此值的幀才構成事件（秒） |
 | `conflict_analysis.bev_video` | 關閉 | 鳥瞰影片；區塊寫法可調 `max_side_px`、`tail_s` |
+| `conflict_analysis.bev_video.background` | `satellite` | 鳥瞰影片與盲區的底圖；`plain` 改用與衛星圖同尺寸的純色底圖，不需衛星圖檔，可公開 |
 | `conflict_analysis.blind_area` | 關閉 | 盲區分析；區塊寫法可調 `occluder_classes` |
 | `counting.enabled` | 沒有區塊時關閉 | 計數線流量 |
 | `config/homography/<camera>.yaml` | — | `matrix_tag`、`satellite`、`latlon`、`scale_check`、`camera_view_point` 等 |
