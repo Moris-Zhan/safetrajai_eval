@@ -120,6 +120,12 @@ def evaluate_weights(run_val: Callable[[Path, int], object], sets: Mapping[str, 
                         for name, files in sets.items()} for size in image_sizes}
 
 
+def weights_entry(weights: Path, ultralytics_version: str, sizes: Mapping[str, object]) -> dict:
+    """One weights entry of the --sets output; the Ultralytics version lets a judgement refuse to compare scores
+    that came from different validation programs."""
+    return {"weights": str(weights), "ultralytics": ultralytics_version, "sizes": sizes}
+
+
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--export", help="export version whose images/val is the evaluation set (export mode)")
@@ -148,6 +154,7 @@ def parse_weights(items: Sequence[str]) -> List[tuple]:
 
 
 def run_sets(args: argparse.Namespace) -> None:
+    import ultralytics
     from ultralytics import YOLO
 
     out = args.out.resolve()
@@ -162,7 +169,7 @@ def run_sets(args: argparse.Namespace) -> None:
             return model.val(data=str(data), imgsz=imgsz, batch=args.batch, workers=0, verbose=False, plots=False,
                              project=str(work / "runs"), name=f"{name}_{data.stem}_{imgsz}", exist_ok=True)
 
-        results[name] = {"weights": str(weights), "sizes": evaluate_weights(run_val, sets, args.imgsz)}
+        results[name] = weights_entry(weights, ultralytics.__version__, evaluate_weights(run_val, sets, args.imgsz))
         out.write_text(json.dumps(results, indent=1, ensure_ascii=False), encoding="utf-8")
         for size, per_set in results[name]["sizes"].items():
             print(name, size, {key: round(value["all"]["map50_95"], 4) for key, value in per_set.items()}, flush=True)

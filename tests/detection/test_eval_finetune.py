@@ -77,6 +77,12 @@ def test_evaluate_weights_runs_every_set_and_image_size() -> None:
     assert len(calls) == 6
 
 
+def test_weights_entry_records_the_ultralytics_version_next_to_the_old_keys(tmp_path: Path) -> None:
+    sizes = {"640": {"fair_val": {"all": {"map50_95": 0.5}}}}
+    entry = evaluate.weights_entry(tmp_path / "last.pt", "8.4.253", sizes)
+    assert entry == {"weights": str(tmp_path / "last.pt"), "ultralytics": "8.4.253", "sizes": sizes}
+
+
 def test_parse_args_keeps_the_old_interface() -> None:
     args = evaluate.parse_args(["--export", "ft_v3", "--out", "o", "base=a.pt", "v3=b.pt"])
     assert args.sets is None and args.export == "ft_v3" and args.weights == ["base=a.pt", "v3=b.pt"]

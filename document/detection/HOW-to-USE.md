@@ -60,7 +60,8 @@ python document/detection/scripts/refine/refine_round.py decide --trial <rN_tK> 
 | 6 | `refine_round.py` | 人工標籤、export、評估結果 | `dataset/detection/sources/annotated/human_labels/`、`runs/detection/finetune/refine/` | 下一輪 |
 | 6 | `consistency_check.py` | 標籤產生模型、export | `<sequence>.jsonl` | `agent-prepare` |
 | 6 | `agent_verdicts.py` | 可疑框 | 拼圖、`batch_<k>.json`、`agent_cache.jsonl` | `export` |
-| 7 | `bench_detectors.py` | 訓練清單、export | `runs/detection/finetune/bench/<model>/` | `build_eval_report.py` |
+| 7 | `bench_detectors.py` | 訓練清單（`train-list` 子命令產生）、export | `runs/detection/finetune/bench/<model>/`；加 `--run-id` 時為 `bench/<model>__<run-id>/` | `accept_catch_up.py`、`build_eval_report.py` |
+| 7 | `accept_catch_up.py` | 候選與基準的 `eval_finetune.py --sets` 輸出（需同一 Ultralytics 版本） | 判定 JSON | 驗收報告 |
 | 7 | `build_eval_report.py` | 精煉與比較的 JSON | 評測報告 md／html | — |
 | — | `migrate_detection_layout.py` | 舊版 `dataset/detection/` | 版本式結構 | — |
 | — | `migrate_detection_layout_v2.py` | 版本式結構 | 任務優先結構（`datasets/`、`benchmarks/`、`sources/annotated/`） | `rewrite_run_paths.py` |
@@ -221,10 +222,18 @@ python document/detection/scripts/refine/refine_round.py accept --model r2_t2   
 ```bash
 python document/detection/scripts/train/bench_detectors.py run --model yolo12n_smoke --export v2.1.0 \
   --train-list runs/detection/finetune/refine/lists/r2_t2.txt                                # --model 可選 rtdetr_x / yolo11x_coco / yolo12n_smoke / yolo12x / yolo26x / yolov13x
+python document/detection/scripts/train/bench_detectors.py train-list --export v3.0.0 \
+  --out runs/detection/finetune/v3/lists/v3.0.0.txt                                          # 由 manifest 的 replaced_stems 產生訓練清單；--human-repeat 3 --auto-ratio 1.0 --seed 0；含評估鏡頭檔名或檔案已存在就中止
+python document/detection/scripts/train/bench_detectors.py run --model yolo11x_coco --export v3.0.0 \
+  --train-list runs/detection/finetune/v3/lists/v3.0.0.txt --run-id v3_s0                    # --run-id：輸出到 bench/yolo11x_coco__v3_s0；該資料夾已有 bench_record.json 就中止，不沿用舊結果
+python document/detection/scripts/train/accept_catch_up.py \
+  --candidate yolo11x_coco=runs/detection/finetune/bench/yolo11x_coco__v3_s0/eval.json \
+  --reference yolo11x_base=runs/detection/finetune/v3/baseline/eval_8.3.141.json \
+  --out runs/detection/finetune/v3/judgements/yolo11x_coco__v3_s0.json                      # 追上基準判定；fair_val mAP50-95 ≥ 基準−0.02 且 refine_val 每類 mAP50 ≥ 基準−0.05，tune 只回報；版本不同或未知則拒絕（結束碼 2）
 python document/detection/scripts/train/build_eval_report.py                                 # 預設寫 models/detection/評測報告_標籤精煉與多架構比較.md 與 runs/detection/finetune/refine/report/index.html
 ```
 
-> **注意**：`track_eval` 固定 `ultralytics==8.3.141`，`det_bench` 是 8.4.253；同一份權重在兩個版本的驗證程式下 mAP 不同，排名只在同一個驗證程式內比較。
+> **注意**：`track_eval` 固定 `ultralytics==8.3.141`，`det_bench` 是 8.4.253；同一份權重在兩個版本的驗證程式下 mAP 不同，排名只在同一個驗證程式內比較。`eval_finetune.py --sets` 的輸出從此記錄 `ultralytics` 版本，`accept_catch_up.py` 靠它拒絕跨版本比較；舊的評估檔沒有這個欄位，要用新版重評才能判定。`bench_record.json` 另有 `run` 區塊（資料版本、訓練清單 sha256、seed、解析度、批次、GPU、訓練時間、啟動次數；取不到的為 `unknown`）。
 
 ## 遷移工具（已執行，僅供重現）
 
