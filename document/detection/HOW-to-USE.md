@@ -75,6 +75,32 @@ python document/detection/scripts/data/mine_person_frames.py --seconds 1 --secon
 
 > **注意**：`mine_person_frames.py` 永遠不讀評估鏡頭（C000025，以及 `--exclude` 預設的 C000012、C000056）。
 
+`build_pseudo_pool.py select` 為「讓其他偵測器追上基準模型」的偽標籤資料挑幀（只讀檔案，不載入模型、不用 GPU）：每支原始影片約每 2 秒取一幀，排除訓練、驗證、`fair_val`、`refine_val` 已用幀的前後 5 幀，整支排除驗證鏡頭，挖掉評估片段與其前後緩衝，並限制單一鏡頭的張數。輸出 `dataset/detection/sources/pseudo/<version>/selection.json`，供之後的標註步驟使用。
+
+```bash
+python document/detection/scripts/data/build_pseudo_pool.py select --version pl1 \
+    --exclude-camera C000012 C000056 \
+    --skip C000025:20251209145630:461-582 \
+    --cap C000054=2500
+# --exclude-camera：驗證用鏡頭，整支排除
+# --skip：評估片段（原始影片第 486 到 557 幀）加前後各 25 幀緩衝
+# --cap：C000054 的 31 個檔只算一個鏡頭，限制張數避免資料過度集中
+```
+
+> **注意**：此腳本與 `mine_person_frames.py` 不同，會讀 C000025 的原始影片（使用者 2026-12-30 同意，評估片段本身已排除）。這是同一個鏡頭、不同時段的幀，不是獨立場景，用它訓練後的追蹤分數不能當成對未見鏡頭的泛化結果。
+
+`build_pseudo_pool.py label` 用基準模型（預設 `models/detection/yolo11x_base.pt`，imgsz 640）標註挑好的幀，**會載入模型並使用 GPU**：信心 ≥ `--label-conf` 的框成為標籤，介於 `--ignore-conf` 與 `--label-conf` 之間的框塗灰（114）且不給標籤，低於 `--ignore-conf` 的框不使用；落在鏡頭遮罩內的標籤被丟棄，遮罩區同樣塗灰。輸出 `images/`、`labels/`、`manifest.csv` 與 `label_record.json`（參數、各類別框數、含各類別的張數、遮罩丟棄數）。
+
+```bash
+python document/detection/scripts/data/build_pseudo_pool.py label --version pl1 --limit 50 --name probe   # 先用 50 幀測速，輸出到 probe/
+python document/detection/scripts/data/build_pseudo_pool.py label --version pl1                            # 全部幀，輸出到 labelled/
+# --limit：只標註這麼多幀，平均分散在整份挑幀結果上；測速用
+# --name：輸出資料夾名稱，測速與正式不要共用
+# --label-conf 0.5 --ignore-conf 0.25：預設值；--overwrite 才會覆蓋已存在的輸出
+```
+
+> **注意**：C000025 與 C000026 沒有鏡頭遮罩設定，這兩個鏡頭的標籤不會被遮罩丟棄。
+
 ## 步驟 2：建立覆核底稿
 
 `build_fair_val.py` 從 C000012、C000056 的驗證序列平均抽幀，產生公平鏡頭評估 GT 的基準模型底稿（建一次）。`build_train_pilot.py` 從訓練鏡頭挑出主動（active）與隨機（random）兩部分的幀，底稿帶 `low_conf`／`overlap`／`check_class` 旗標；`--random 0` 是只用主動分數的後續輪次。`prelabel_round.py` 用已覆核的幀訓練暫時底稿模型，確認比基準模型需要更少修改後，替還沒開啟的幀產生新底稿；它不是微調候選。
