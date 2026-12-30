@@ -67,7 +67,7 @@ CI runs only `tests/project/test_smoke.py` (`.github/workflows/smoke-test.yml`):
 
 | Area | Evidence |
 |---|---|
-| Reproducible evaluation | HOTA / CLEAR / Identity on the manually labeled C000025 ground truth, with tune and holdout kept apart ([baseline scores](document/tracking/baseline-scores.md)) |
+| Reproducible evaluation | HOTA / CLEAR / Identity on the manually labeled C000025 ground truth over all 6 sequences ([matrix report](document/tracking/reports/2026-12-29-detector-reid-tracking-matrix.md), [baseline scores](document/tracking/baseline-scores.md)) |
 | Refactoring without behavior change | The golden comparison runs 6 scenarios plus grid search and homography validation end to end; self-comparison tolerance is 0 ([`tests/golden/TOLERANCE.md`](tests/golden/TOLERANCE.md)) |
 | Per-class tracking | Detections are grouped by class before the Hungarian matching; each class has its own thresholds and retention frames; methods overridden from ultralytics are frozen by an AST check in the smoke tests |
 | Conflict-event analysis | TTC / PET with Homography; only cameras with `scale_check: passed` are converted to meters, the rest stay in pixels and never fall back to a default scale |
@@ -109,33 +109,39 @@ Detectors evaluated on the 6 project classes (2026-12-24). `fair_val` is indepen
 - "—": `yolo11x_base` params and latency were not measured separately. FLOPs were not recorded.
 - †: YOLO26x is scored with the 8.4.253 validator, the only one that decodes it correctly (on one `fair_val` frame the 8.3.141 validator returned 9 boxes with top confidence 0.735, against 18 boxes and 0.86 under 8.4.253). The trained YOLO26x weights were not kept, so no 8.3.x score exists without retraining.
 - Latency includes pre- and post-processing, measured in the `det_bench` env (YOLOv13x in `det_bench_v13`); the hardware is not recorded in the report.
-- Tracking on the tune sequences (overall HOTA, BoTSORT without Re-ID): `yolo11x_base` 0.8449, `r2_t2` 0.8279, YOLO11x (COCO) 0.7170. The fine-tuned detector scores higher on `fair_val` but tracks slightly worse on C000025.
+- Tracking on all 6 C000025 sequences (overall HOTA, BoTSORT without Re-ID): `yolo11x_base` 0.8387, `r2_t2` 0.8252, YOLO11x (COCO) 0.6880. The fine-tuned detector scores higher on `fair_val` but tracks slightly worse on C000025.
 - Validator 8.4.253 gives different scores for the same weights: `r2_t2` fair_val mAP50-95 is 0.5320 (8.3.x: 0.5390), YOLO11x 0.3696 (8.3.x: 0.4320), YOLO12x 0.3675 (8.3.x: 0.4059), RT-DETR-x 0.3379 (8.3.x: 0.3215). The YOLO26x† row mixes validators, so read its gap to the other rows as approximate.
 
 </details>
 
 ### Tracking accuracy: C000025
 
-Tracking scenarios on the evaluation camera C000025, `tune` subset (4 sequences, 2,549 ground-truth detections after the ROI), overall over all classes. Only the detector weights are replaced in each scenario config (2026-12-21).
+Tracking on the evaluation camera C000025, all 6 sequences (3,890 ground-truth detections after the ROI), overall over all classes, scores on a 0–100 scale (2026-12-29). The first three rows are the original scenarios with the detector weights replaced by `yolo11x_base.pt`; the other rows are the best tracker and Re-ID combination of each detector in the [matrix report](document/tracking/reports/2026-12-29-detector-reid-tracking-matrix.md), which has all 28 combinations.
 
-| Scenario | Tracker | Re-ID | Detector | tune<br><sup>HOTA | tune<br><sup>DetA | tune<br><sup>AssA | tune<br><sup>IDSW |
+| Scenario | Tracker | Re-ID | Detector | HOTA | DetA | AssA | IDSW |
 |---|---|---|---|---:|---:|---:|---:|
-| [`bytetrack.yaml`](config/tracking/bytetrack.yaml) | ByteTrack | off | `yolo11x_base` | 78.70 | 76.49 | 82.29 | 17 |
-| [`botsort_noreid.yaml`](config/tracking/botsort_noreid.yaml) | BoTSORT | off | `yolo11x_base` | **84.49** | 82.28 | **87.85** | **7** |
-| [`botsort_reid.yaml`](config/tracking/botsort_reid.yaml) | BoTSORT | per class, YOLO encoder | `yolo11x_base` | 83.49 | **82.34** | 85.69 | 17 |
+| [`bytetrack.yaml`](config/tracking/bytetrack.yaml) | ByteTrack | off | `yolo11x_base` | 79.03 | 76.77 | 82.79 | 23 |
+| [`botsort_noreid.yaml`](config/tracking/botsort_noreid.yaml) | BoTSORT | off | `yolo11x_base` | 83.79 | 81.65 | **87.20** | **11** |
+| [`botsort_reid.yaml`](config/tracking/botsort_reid.yaml) | BoTSORT | per class, YOLO encoder | `yolo11x_base` | 83.07 | 81.62 | 85.73 | 22 |
+| matrix `yolo11x_base__botsort_dinov2` | BoTSORT | per class, DINOv2 encoder | `yolo11x_base` | **83.88** | **81.87** | 87.11 | **11** |
+| matrix `r2_t2__botsort_dinov2` | BoTSORT | per class, DINOv2 encoder | `r2_t2` | 82.56 | 80.89 | 85.34 | 14 |
+| matrix `yolo11x_coco__botsort_native` | BoTSORT | per class, YOLO encoder (native) | `yolo11x_coco` | 69.07 | 63.96 | 75.84 | 15 |
+| matrix `yolov13x__botsort_dinov2` | BoTSORT | per class, DINOv2 encoder | `yolov13x` | 67.93 | 62.02 | 76.34 | 16 |
+| matrix `yolo12x__botsort_none` | BoTSORT | off | `yolo12x` | 65.81 | 59.07 | 75.07 | 15 |
+| matrix `yolo26x__botsort_none` | BoTSORT | off | `yolo26x` | 64.71 | 58.28 | 73.12 | 21 |
+| matrix `rtdetr_x__botsort_dinov2` | BoTSORT | per class, DINOv2 encoder | `rtdetr_x` | 64.51 | 58.33 | 73.20 | 27 |
 
 <details>
 <summary>Table notes and evaluation protocol</summary>
 
-- Source: `runs/detection/finetune/refine/track/reference/track_eval.json` (not in git), written by `refine_round.py track`; the scenario configs in `config/tracking/` are used unchanged except for the detector weights, the split and the output folder.
-- The holdout subset was not run for these scenarios: it is reserved for the formal acceptance, which has not been run.
-- The Re-ID acceptance baseline `botsort_reid_timm.yaml` (detector `yolo11x_dennis.pt`) is not in this table because only per-class scores were recorded for it; see the per-class table below.
+- Source: `runs/tracking/model_matrix/matrix_20261229/results.jsonl` (matrix rows) and `runs/tracking/model_matrix/matrix_20261229/legacy/results.jsonl` (the two older scenarios); `runs/` is not in git. ByteTrack uses `bytetrack.yaml` with only the detector weights, the detection cache and the output folder replaced (the cache gives the same HOTA as live inference, gap 0.0000 on the parity check). `botsort_noreid.yaml` and `botsort_reid.yaml` were re-run live on all 6 sequences with `yolo11x_base.pt` in place of `yolo11x_dennis.pt`; they keep their own settings (gmc `ecc`, frame rate 30).
+- Matrix rows derive from `botsort_reid_timm.yaml` (gmc `sparseOptFlow`, frame rate from the video) with only the detector, Re-ID level and output folder changed, so they are not the same settings as the two older BoTSORT scenarios. For `yolo11x_base`, the native and DINOv2 Re-ID rows tie (83.88); each detector's best row is shown. Differences of a few tenths of HOTA between Re-ID levels have no repeated runs behind them.
 - Per-frame tracking time was measured only in the 2026-10-12 Re-ID comparison on all 6 sequences: 0.0081 s with Re-ID off and 0.0767 s with `dinov2s_v3` on (`botsort_reid_timm.yaml`), 0.839 s and 1.181 s for the older `botsort_noreid` / `botsort_reid` structure ([`baseline-scores.md`](document/tracking/baseline-scores.md)).
 - `yolo11x_base.pt` and `yolo11x_dennis.pt` are listed by their file names; they were not compared byte for byte.
-- Per-class table: the tune subset has no bus ground truth (its only bus lies outside the ROI and is ignored); the holdout subset has no truck ground truth. The bus score comes from a single track of 21 frames and is only a single-case signal.
+- Per-class table: bus has only 21 ground-truth detections (a single track), so its score is a single-case signal.
 - Scores come from one camera and 6 short sequences, so they cannot be compared with published MOT benchmark numbers.
 - **Evaluation camera**: C000025 (Zhonghua 3rd Rd. and Minsheng 2nd Rd., north-east corner), 6 sequences of 15 seconds, about 5 fps, 640×480, 6 classes. Dataset id `cctv_all8_v1`, `role: eval`, used for evaluation only.
-- **Subsets**: `tune` (4 sequences) is for parameter tuning and acceptance comparisons; `holdout` (2 sequences) is for final confirmation only and must not be used for tuning (`fusion_distance_stats.py` refuses to read it).
+- **Subsets**: the tracking scores here use all 6 sequences. The `tune` (4 sequences) and `holdout` (2 sequences) split under `dataset/track/cctv_all8_v1/splits/` is kept for the label-refinement acceptance (holdout is never used for tuning); it is not used to report these scores.
 - **ROI**: stage2 marks manual ground truth outside the ROI as ignore (UA-DETRAC style), matches predictions to all ground truth one-to-one at IoU ≥ 0.5, and then removes the ignored matches, so false positives only come from inside the ROI.
 - **Detection evaluation**: uses the manual ground truth as the reference and currently applies no ROI; the report says "ROI: not applied (full frame)".
 - **Grid-search score** is `HOTA.AssA_mean`, an association metric, not HOTA. The reports also give an arithmetic mean over sequences that have ground truth, and the two can disagree.
@@ -144,32 +150,18 @@ Tracking scenarios on the evaluation camera C000025, `tune` subset (4 sequences,
 </details>
 
 <details>
-<summary>Detector × scenario (tune HOTA / IDSW)</summary>
+<summary>Per-class baseline (<code>yolo11x_base</code>, BoTSORT without Re-ID, 6 sequences)</summary>
 
-| Detector | `bytetrack` | `botsort_noreid` | `botsort_reid` |
+`botsort_reid_timm.yaml` with Re-ID off for all 6 classes, detector `yolo11x_base.pt` (matrix combination `yolo11x_base__botsort_none`, 2026-12-29).
+
+| Class | HOTA | IDSW | GT detections |
 |---|---:|---:|---:|
-| `yolo11x_base` (reference) | **78.70** / 17 | **84.49** / **7** | **83.49** / **17** |
-| `r1_t4` (refinement round 1) | 77.66 / 24 | 83.00 / 17 | 81.92 / 27 |
-| `r2_t2` (refinement round 2) | 77.66 / 21 | 82.79 / 14 | 81.75 / 27 |
-| YOLO11x (COCO, 100 epochs) | 67.66 / **15** | 71.70 / 13 | 71.14 / 23 |
-
-Source: `runs/detection/finetune/refine/track/<detector>/track_eval.json` (2026-12-21 to 2026-12-23). The fine-tuned detectors score higher on `fair_val` (see [Detection checkpoints](#detection-checkpoints)) but track slightly worse on C000025.
-
-</details>
-
-<details>
-<summary>Per-class acceptance baseline (<code>botsort_reid_timm</code>)</summary>
-
-`botsort_reid_timm.yaml` with Re-ID off for all 6 classes, detector `yolo11x_dennis.pt` (2026-10-12).
-
-| Class | tune HOTA | tune IDSW | holdout HOTA | holdout IDSW |
-|---|---:|---:|---:|---:|
-| person | 87.10 | 0 | 92.10 | 0 |
-| car | 88.82 | 2 | 83.75 | 1 |
-| scooter | 76.68 | 4 | 76.41 | 2 |
-| small_truck | 88.70 | 0 | 96.72 | 0 |
-| bus | n/a | 0 | 94.97 | 0 |
-| truck | 93.54 | 0 | n/a | 0 |
+| person | 88.02 | 0 | 234 |
+| car | 87.06 | 3 | 2084 |
+| scooter | 76.37 | 8 | 1324 |
+| small_truck | 92.85 | 0 | 146 |
+| bus | 94.53 | 0 | 21 |
+| truck | 93.54 | 0 | 81 |
 
 </details>
 
